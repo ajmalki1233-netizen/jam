@@ -1,0 +1,67 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Last Lighthouse</title>
+<meta name="description" content="Stock the keeper’s cottage by day. Guide ships and guard the coast by night.">
+<style>
+:root{--ink:#0c1c24;--ivory:#f7ecd4;--brass:#d9b071;--serif:"Palatino Linotype","Book Antiqua",Palatino,"URW Palladio L",Georgia,serif}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#10232d;color:var(--ivory);font:17px/1.5 var(--serif);overflow:hidden}
+body>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#menu{position:absolute;inset:0;display:grid;place-items:center;background:#07141bb0;overflow:auto;padding:18px}
+article{padding:28px 34px 26px;background:linear-gradient(#1a2f38f7,#0e212af7);border:1px solid #8f7750;outline:1px solid #8f775055;outline-offset:-6px;border-radius:3px;width:min(560px,100%);max-height:95vh;overflow:auto;box-shadow:0 18px 60px #040c10b0}
+h1,h2,p{margin:0 0 14px}h2{font:400 36px/1.05 var(--serif);color:#f8deb0;text-wrap:balance}
+h1 img{display:block;width:100%}
+button{font:600 16px var(--serif);cursor:pointer;background:#2b4149;color:var(--ivory);border:1px solid #8f7750;border-radius:3px;padding:10px 18px;margin:4px 6px 4px 0;transition:background-color .15s}
+button.go{color:#1a2226;background:#e9c385;border-color:#e9c385}
+button:hover:enabled{background:#3a545d}button.go:hover:enabled{background:#f8d9a2}
+button:focus-visible,input:focus-visible{outline:2px solid #fbe3b4;outline-offset:2px}button:disabled{opacity:.45;cursor:default}
+label{display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid #6b7d7e40}
+input{accent-color:var(--brass);max-width:38%}
+#menu.title{justify-items:start;background:linear-gradient(90deg,#081820e8,#0c1f2990 38%,transparent 66%);padding-left:6vw}
+.title article{background:none;border:0;outline:0;box-shadow:none;padding:0;width:min(470px,44vw)}
+.title .lead{display:block;max-width:32ch;font-size:18px;text-shadow:0 1px 4px #071319}
+#hud{pointer-events:none;position:absolute;inset:0;font-size:15px;line-height:1.4}
+#strip,#scope,#guide,#notice,#prompt,#look{position:absolute;background:#0c1c24d9;border-radius:3px;padding:7px 13px}
+#strip{left:18px;top:16px;width:226px;padding:10px 14px 9px;border:1px solid #8f775088;font-variant-numeric:tabular-nums}
+#strip header{display:flex;justify-content:space-between;align-items:baseline;font-size:20px;line-height:1.1;color:#f8deb0;margin-bottom:7px}
+#strip div{display:grid;grid-template-columns:62px 1fr 30px;align-items:center;gap:7px;font-size:14px}
+#strip div>span:last-child{text-align:right}
+meter{appearance:none;width:100%;height:7px;border:0;background:#2d434b;border-radius:2px;overflow:hidden}
+meter::-webkit-meter-bar{height:7px;background:#2d434b;border:0;border-radius:2px}
+meter::-webkit-meter-optimum-value{background:var(--brass)}meter::-webkit-meter-suboptimum-value,meter::-webkit-meter-even-less-good-value{background:#dd7358}
+meter::-moz-meter-bar{background:var(--brass)}
+#strip footer{display:flex;justify-content:space-between;margin-top:6px;padding-top:6px;border-top:1px solid #8f775055;font-size:14px}
+#scope{right:18px;top:16px;min-width:180px;font-variant-numeric:tabular-nums}
+#scope div{display:grid;grid-template-columns:1fr auto;gap:2px 14px;align-items:center}#scope div+div{margin-top:6px}#scope meter{grid-column:1;min-width:150px}
+#guide{left:18px;top:150px;max-width:226px;color:#fbe7bd}
+#look{left:50%;top:16px;transform:translateX(-50%);white-space:nowrap}
+#notice{bottom:17%;left:50%;transform:translateX(-50%);color:#ffe2a6;font-size:18px;text-align:center}
+#prompt{bottom:8%;left:50%;transform:translateX(-50%);text-align:center;font-size:17px;white-space:nowrap}
+#prompt b{display:inline-block;min-width:25px;padding:0 7px;margin-right:8px;background:var(--ivory);color:var(--ink);border-radius:3px;font-weight:700}
+#scope:empty,#notice:empty,#guide:empty,#prompt:empty{display:none}
+#cross{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:6px;height:6px;background:#fff8e1;border-radius:50%;box-shadow:0 0 0 1.5px #0c1c2499;transition:transform .12s}
+#cross.on{transform:translate(-50%,-50%) scale(2);background:var(--brass)}
+#touch{position:absolute;inset:auto 2% 2%;display:flex;gap:6px;justify-content:flex-end;pointer-events:none}
+#touch button{pointer-events:auto;padding:10px 14px;margin:0}#touch #break{order:-1;margin-right:auto}
+/* Taking the light: the view closes in and a bearing tape slides down. */
+#vig,#hurt{position:absolute;inset:0;opacity:0}#vig{background:radial-gradient(ellipse at center,transparent 52%,#030a0fd0);transition:opacity .9s}
+#hurt{background:radial-gradient(ellipse at center,transparent 45%,#8c2a1cb0)}
+#tape{position:absolute;top:14px;left:50%;width:min(380px,36vw);translate:-50% 0;border-bottom:1px solid #d9b07199;opacity:0;transform:translateY(-26px);transition:opacity .45s,transform .45s}
+#ring{position:absolute;top:50%;left:50%;width:74px;height:74px;translate:-50% -50%;border-radius:50%;opacity:0;transform:scale(1.7) rotate(-50deg);transition:opacity .5s,transform .7s cubic-bezier(.2,.9,.3,1.2);background:conic-gradient(#f6cf88 calc(var(--p,0)*360deg),#f7ecd44d 0);mask:radial-gradient(closest-side,transparent 92%,#000 94%);-webkit-mask:radial-gradient(closest-side,transparent 92%,#000 94%)}
+.aim #vig{opacity:1}.aim #tape,.aim #ring{opacity:1;transform:none;transition-delay:.45s}.aim #look{top:76px}
+#notice:not(:empty){animation:rise .35s ease-out}article{animation:settle .35s ease-out}
+@keyframes rise{from{opacity:0;translate:0 6px}}@keyframes settle{from{opacity:0;translate:0 16px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-height:470px){
+ #tape{top:8px}.aim #look{top:52px}#ring{width:58px;height:58px}
+ #menu{padding-block:8px}article{padding:12px 20px}h2{font-size:26px;margin-bottom:6px}article p{font-size:14px;margin-bottom:8px}label{font-size:14px;padding:2px 0}button{font-size:14px;padding:6px 12px}
+ .title .lead{font-size:14px;margin-block:4px 8px}.title article{width:min(330px,42vw)}
+ #strip{left:10px;top:8px;width:190px;padding:6px 10px}#strip header{font-size:16px;margin-bottom:3px}#strip div,#strip footer{font-size:12px}#strip footer{margin-top:3px;padding-top:3px}
+ #scope{right:10px;top:8px;font-size:13px}#guide{left:10px;top:112px;font-size:13px;max-width:190px}#prompt{bottom:18%;font-size:14px}#notice{bottom:29%;font-size:15px}
+ .aim #prompt{bottom:2%;font-size:12px;padding:4px 10px}.aim #notice{bottom:13%}
+}
+@media(orientation:portrait){.title article{width:min(80vw,470px)}#menu.title{background:#10212b90}}
+</style>
+<div id="hud" hidden><div id="vig"></div><div id="hurt"></div><div id="strip"></div><div id="scope"></div><div id="guide"></div><div id="notice"></div><div id="prompt"></div><div id="look" hidden>Hold and drag to look · click to capture the mouse</div><canvas id="tape" width="760" height="72"></canvas><div id="ring"></div><div id="cross"></div></div>
+<div id="touch" hidden><button id="use">Interact</button><button id="break">Pause</button></div>
+<section id="menu"></section>
+<script src="three.min.js"></script><script src="props.js"></script><script src="materials.js"></script><script src="creatures.js"></script><script src="world.js"></script><script src="motion.js"></script><script src="sounds.js"></script><script src="game.js"></script></html>

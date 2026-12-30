@@ -1,0 +1,25 @@
+*{box-sizing:border-box;margin:0}
+body{background:#0c0a0b;color:#fff;font:16px/1.4 "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;padding:0 32px 32px}
+header{display:flex;align-items:center;justify-content:space-between;height:104px}
+header a{display:block;border-radius:6px}header circle{transform-origin:27px 13px;transition:transform .3s cubic-bezier(.3,1.8,.5,1)}header a:hover circle{transform:translateY(-3px) scale(1.15)}
+header p{color:#b5adb0;font-size:17px}
+#wall{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:calc((100vw - 100px)/4*.62);gap:12px}
+#wall a{position:relative;overflow:hidden;border-radius:8px;background:#1d181a;color:inherit;text-decoration:none;isolation:isolate}
+#wall a:first-child{grid-area:span 2/span 2}
+/* Until there are four games, they share the whole window. */
+#wall:not(:has(a:nth-child(4))){grid-auto-flow:column;grid-template-columns:1.75fr;grid-auto-columns:1fr;grid-auto-rows:max(420px,calc(100vh - 136px))}
+#wall:not(:has(a:nth-child(4))) a{grid-area:auto}
+img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .35s,transform .6s cubic-bezier(.2,.7,.2,1)}
+.pixel img{image-rendering:pixelated}.pixel img:first-child{object-position:78% 50%}
+.play{opacity:0}
+.label{position:absolute;inset:auto 0 0;padding:72px 20px 16px;background:linear-gradient(transparent,#0c0a0bb8)}
+h2{font-size:21px;line-height:1.15;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+#wall a:first-child h2,#wall:not(:has(a:nth-child(4))) h2{font-size:36px}
+.genre{color:#d6cfd1;margin-top:3px}
+.text{max-width:44ch;display:grid;max-height:0;opacity:0;transition:max-height .35s,opacity .25s,margin .35s}
+a:is(:hover,:focus-visible) .play{opacity:1}
+#wall a:is(:hover,:focus-visible) img{transform:scale(1.03)}
+a:is(:hover,:focus-visible) .text{max-height:90px;opacity:1;margin-top:8px}
+a:focus-visible{outline:3px solid #f2325b;outline-offset:3px}
+@media(max-width:900px){#wall,#wall:not(:has(a:nth-child(4))){grid-auto-flow:row;grid-template-columns:1fr 1fr;grid-auto-rows:46vw}#wall a:first-child{grid-area:auto/span 2}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}

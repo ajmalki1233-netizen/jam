@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Time Breaker</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none}
+body{margin:0;background:#070b18;color:#fff6db;font:16px 'Trebuchet MS',sans-serif;overflow:hidden;--gold:#ffce78;--ice:#63ffec}
+main{position:absolute;inset:0;margin:auto;width:min(100vw,177.7vh);height:min(100vh,56.27vw);container-type:size;image-rendering:pixelated;background:url(dial.png) center/100% 100%}
+canvas,section,#cover,main.crt:after{position:absolute;inset:0;width:100%;height:100%}
+#cover{background:linear-gradient(90deg,#070a1df2 2%,#0a10259c 43%,transparent 69%),url(night.png) center/cover}
+main.crt:after{content:"";pointer-events:none;background:repeating-linear-gradient(transparent 0 3px,#01051825 3px 4px),radial-gradient(ellipse,transparent 54%,#03051552)}
+[hidden]{display:none!important}
+section{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5cqh;font-size:2.55cqh;isolation:isolate;background:#050a1bd4;text-shadow:0 .28cqh #040b18}
+section:empty{background:none}
+.title{background:none;width:52%;left:1%;gap:2.1cqh}
+h1,h2{margin:0 0 2cqh;line-height:0}
+h1{margin-bottom:5cqh}
+h1 canvas,h2 canvas{position:static;width:auto;height:7cqh;filter:drop-shadow(0 .8cqh #05091b)}
+h1 canvas{height:26cqh}
+small,button{font:bold 2.2cqh 'Courier New',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
+button{cursor:pointer;background:#16233f;color:#e5edef;border:.32cqh solid #6e88a6;box-shadow:0 .55cqh #070b19,inset 0 -.55cqh #0e152d;min-width:34cqh;height:7cqh;padding:0 2cqh;text-shadow:0 .26cqh #0008}
+button.primary{background:#ffda87;color:#221b2b;border-color:#fff0b6;box-shadow:0 .55cqh #612e38,inset 0 -.55cqh #d98942;text-shadow:none}
+button:hover,button:focus-visible{outline:.34cqh solid var(--ice);outline-offset:.42cqh;filter:brightness(1.1)}
+button:active{transform:translateY(.38cqh)}
+.title button{width:40cqh;height:8cqh;font-size:2.85cqh}
+.title button:before{content:"";display:inline-block;margin-right:1.6cqh;border:.8cqh solid transparent;border-left:1cqh solid currentColor}
+.panel:before{content:"";position:absolute;z-index:-1;width:82cqh;height:88cqh;background:#0b1429f7;box-shadow:0 0 0 .4cqh #060818,0 0 0 .7cqh #617896,0 1.6cqh #030918;border-block:.42cqh solid var(--gold)}
+label,p{width:66cqh;display:flex;align-items:center;justify-content:space-between;padding:1.22cqh 1cqh;margin:0;border-bottom:1px solid #334962}
+input{width:26cqh;height:3cqh;accent-color:#39d8c9;margin:0}
+label:focus-within,b{color:var(--ice)}
+.panel div:not(.actions){font-size:2.24cqh;max-width:63cqh;text-align:center;color:#c1cde1;margin:1cqh 0}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:1.9cqh;margin-top:1cqh}
+.actions button{min-width:30cqh}
+.row{display:flex;gap:3cqh;margin-top:3cqh}
+.card{width:42cqh;height:40cqh;padding:2cqh;background:linear-gradient(#1d3450,#101932);border-top-color:var(--gold);transition:transform .15s}
+.card:hover,.card:focus-visible{transform:translateY(-1cqh)}
+.card i{display:block;width:12cqh;height:12cqh;background:url(relics.png) 0 0/500% 100%;margin:0 auto 3cqh;filter:drop-shadow(0 0 1.8cqh #48ada844)}
+.card span{display:block;font:2.4cqh 'Trebuchet MS',sans-serif;text-transform:none;letter-spacing:0;color:var(--ice);margin-top:2cqh}
+#touch{position:absolute;inset:0;pointer-events:none}
+#touch button{position:absolute;pointer-events:auto;min-width:0;width:17%;height:9cqh;right:2%;bottom:4%;font-size:2.6cqh}
+#touch button:first-child{bottom:16%}
+section.panel{gap:1.05cqh}
+.card small{display:block;margin-top:2.4cqh;font-size:1.85cqh;color:#b9cce4}
+#touch button:nth-child(3){left:2%;bottom:16%}
+#touch button:last-child{left:2%;right:auto}
+@media(orientation:portrait){body:after{content:"Rotate for landscape play";position:absolute;top:10%;width:100%;text-align:center}}
+@media(max-height:520px){main.crt:after{opacity:.45}}
+</style>
+<main><div id="cover"></div><canvas></canvas><div id="touch" hidden><button>Freeze</button><button>Dash</button><button>Swap</button><button>Pause</button></div><section></section></main>
+<script src="game.js"></script><script src="draw.js"></script><script src="ui.js"></script></html>
