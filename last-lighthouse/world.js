@@ -7,32 +7,34 @@ try{renderer=new T.WebGLRenderer({antialias:true})}catch{}
 const graphics=!!renderer
 if(graphics){
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping
- renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true
  document.body.prepend(renderer.domElement)
 }
 scene.fog=new T.FogExp2(0x8ea5a4,.009)
 const ambient=new T.HemisphereLight(0xbfd9ea,0x7d7358,2.0),sun=new T.DirectionalLight(0xffe2aa,2.45)
 sun.position.set(-34,37,32);scene.add(ambient,sun)
- sun.castShadow=true;sun.shadow.mapSize.set(2048,2048)
+ sun.castShadow=true;sun.shadow.autoUpdate=false;sun.shadow.needsUpdate=true;sun.shadow.mapSize.set(2048,2048)
  Object.assign(sun.shadow.camera,{left:-26,right:26,top:25,bottom:-25,near:1,far:125});sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.045
 let seed=4917
 function rand(){seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}
-// materials.js holds one painted sheet: plaster, timber, stone, turf quadrants.
-const tiles=[0,1,2,3].map(()=>{const t=new T.Texture();t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.MirroredRepeatWrapping;t.anisotropy=8;t.mean={value:.4};return t})
-const sheet=new Image()
-sheet.onload=()=>tiles.forEach((t,i)=>{
- const c=document.createElement('canvas'),n=c.width=c.height=sheet.width/2,g=c.getContext('2d',{willReadFrequently:true})
- g.drawImage(sheet,-(i%2)*n,-(i>>1)*n)
- const d=g.getImageData(0,0,n,n).data;let sum=0,k=0
- for(let j=0;j<d.length;j+=404,k++)sum+=Math.pow((d[j]*.3+d[j+1]*.59+d[j+2]*.11)/255,2.2)
- t.mean.value=sum/k;t.image=c;t.needsUpdate=true
+// The painted surfaces in materials.js: 0 plaster, 1 timber, 2 rock, 3 turf, 4 hide, 5 barnacles, 6 rusted paint, 7 sackcloth, 8 bark. Two sheets of four and one tile.
+const tiles=Array.from({length:9},()=>{const t=new T.Texture();t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.MirroredRepeatWrapping;t.anisotropy=8;t.mean={value:.4};return t})
+;[[surfaceSheet,2,8,1,0],[hideSheet,4,5,6,7],[turfTile,3]].forEach(([src,...list])=>{
+ const sheet=new Image()
+ sheet.onload=()=>list.map(i=>tiles[i]).forEach((t,i)=>{
+  const c=document.createElement('canvas'),n=c.width=c.height=sheet.width/(list.length>1?2:1),g=c.getContext('2d',{willReadFrequently:true})
+  g.drawImage(sheet,-(i%2)*n,-(i>>1)*n)
+  const d=g.getImageData(0,0,n,n).data;let sum=0,k=0
+  for(let j=0;j<d.length;j+=404,k++)sum+=Math.pow((d[j]*.3+d[j+1]*.59+d[j+2]*.11)/255,2.2)
+  t.mean.value=sum/k;t.image=c;t.needsUpdate=true
+ })
+ sheet.src=src
 })
-sheet.src=materialSheet
 // Object-space triplanar mapping at true scale, soft edges on every box, and per-piece variation.
 function finish(m,{tile,size=1,mono=0,bump=.0025,moss=0}={}){
  if(tile!==undefined)m.map=tiles[tile]
  m.onBeforeCompile=o=>{
-  Object.assign(o.uniforms,{tileSize:{value:1/size},mono:{value:mono},bump:{value:bump*size},moss:{value:moss},mean:tile===undefined?{value:1}:tiles[tile].mean})
+  Object.assign(o.uniforms,{tileSize:{value:1/size},mono:{value:mono},bump:{value:bump*size},fine:{value:tile===2?.35:0},moss:{value:moss},mean:tile===undefined?{value:1}:tiles[tile].mean})
   o.vertexShader=o.vertexShader.replace('#include <common>',`#include <common>
    attribute vec3 inset;varying vec3 vP;varying vec3 vSeed;`)
   .replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
@@ -48,7 +50,7 @@ function finish(m,{tile,size=1,mono=0,bump=.0025,moss=0}={}){
    vP=transformed*sc;
    if(dot(inset,inset)>0.){if(sc.y>sc.x&&sc.y>=sc.z)vP=vP.yxz;else if(sc.z>sc.x)vP=vP.zyx;vP+=vSeed*7.;}`)
   o.fragmentShader=o.fragmentShader.replace('#include <common>',`#include <common>
-   uniform float tileSize;uniform float mono;uniform float bump;uniform float moss;uniform float mean;varying vec3 vP;varying vec3 vSeed;`)
+   uniform float tileSize;uniform float mono;uniform float bump;uniform float moss;uniform float fine;uniform float mean;varying vec3 vP;varying vec3 vSeed;`)
   .replace('#include <map_fragment>',`float relief=0.;
    #ifdef USE_MAP
     vec3 q=vP*tileSize,w=abs(cross(dFdx(vP),dFdy(vP)));w=pow(w/max(length(w),1e-9),vec3(5.));w/=w.x+w.y+w.z;
@@ -61,7 +63,14 @@ function finish(m,{tile,size=1,mono=0,bump=.0025,moss=0}={}){
    #ifdef USE_MAP
     vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float det=dot(sx,r1)*faceDirection;
     float near=1.-smoothstep(5.,16.,length(vViewPosition));
-    normal=normalize(abs(det)*normal-sign(det)*bump*near*(dFdx(relief)*r1+dFdy(relief)*r2));
+    if(near>0.&&bump>0.){
+     // Heights a texel or a pixel apart on the side of the texture box that faces us: smooth at any distance.
+     vec3 gx=dFdx(q),gy=dFdy(q);bool X=w.x>w.y&&w.x>w.z,Y=w.y>w.z;vec2 uv=X?q.zy:Y?q.xz:q.xy,ux=X?gx.zy:Y?gx.xz:gx.xy,uy=X?gy.zy:Y?gy.xz:gy.xy;
+     float texel=1./float(textureSize(map,0).x),kx=max(1.,texel/max(length(ux),1e-7)),ky=max(1.,texel/max(length(uy),1e-7));const vec3 L=vec3(.3,.59,.11);
+     float h=dot(textureGrad(map,uv,ux,uy).rgb,L),hx=(dot(textureGrad(map,uv+ux*kx,ux,uy).rgb,L)-h)/kx,hy=(dot(textureGrad(map,uv+uy*ky,ux,uy).rgb,L)-h)/ky;
+     if(fine>0.){vec2 v2=uv*4.3+.37,a=ux*4.3,b=uy*4.3;float kk=max(kx/4.3,1.),k2=max(ky/4.3,1.),n=dot(textureGrad(map,v2,a,b).rgb,L);diffuseColor.rgb*=mix(1.,.45+.55*n/mean,near*fine);
+      hx+=.3*(dot(textureGrad(map,v2+a*kk,a,b).rgb,L)-n)/kk;hy+=.3*(dot(textureGrad(map,v2+b*k2,a,b).rgb,L)-n)/k2;}
+     vec3 nn=normal-sign(det)*bump*near/mean*(hx*r1+hy*r2)/max(abs(det),1e-14);float big=dot(nn,nn);if(big>.01&&big<400.)normal=nn/sqrt(big);}
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.115,.145,.06)*relief,moss*smoothstep(.55,.9,(vec4(normal,0.)*viewMatrix).y));
    #endif`)
  }
@@ -69,13 +78,13 @@ function finish(m,{tile,size=1,mono=0,bump=.0025,moss=0}={}){
 }
 const surface3=(color,o)=>finish(new T.MeshStandardMaterial({color,roughness:.9}),o)
 const wood=surface3(0xffffff,{tile:1,size:1.5}),dark=surface3(0x4a3427,{tile:1,size:1.5,mono:1})
-const cream=surface3(0xffffff,{tile:0,size:2.6}),red=surface3(0x77463c,{tile:0,size:1.7,mono:.85,bump:.0008})
-const slate=surface3(0xffffff,{tile:2,size:2.4,bump:.004}),boulder=surface3(0xffffff,{tile:2,size:3.4,bump:.005,moss:.8}),grass=surface3(0xffffff,{tile:3,size:3.2,bump:0})
+const cream=surface3(0xffffff,{tile:0,size:2.6,bump:.0016}),red=surface3(0x77463c,{tile:0,size:1.7,mono:.85,bump:.0008})
+const slate=surface3(0xffffff,{tile:2,size:1.7,bump:.0024}),boulder=surface3(0xffffff,{tile:2,size:2.1,bump:.0026,moss:.8}),grass=surface3(0xffffff,{tile:3,size:3.2,bump:0})
 const brass=surface3(0xb98a4c,{tile:0,size:.8,mono:.8,bump:.0008});brass.roughness=.48
 function mat(color,emissive=0){return finish(new T.MeshStandardMaterial({color,emissive,roughness:.72}))}
 const metal=mat(0x29383a),glass=new T.MeshBasicMaterial({color:0x7cbdbe,transparent:true,opacity:.14,depthWrite:false,side:T.DoubleSide})
 const amber=mat(0xf4c580,0xdf8e39),monster=mat(0x224b54,0x081d26),eye=mat(0x9fefd9,0x47aeae),white=mat(0xf0f4cb,0xcac1a1)
-const warm=new T.PointLight(0xffb76a,13,11,1.5);warm.position.set(0,2.72,7.9);scene.add(warm)
+const warm=new T.PointLight(0xffcb94,12,11,1.5);warm.position.set(0,2.72,7.9);scene.add(warm)
 const lantern=new T.PointLight(0xffd68c,15,12,1.45);lantern.position.set(0,11.4,0);scene.add(lantern)
 const base=new T.Vector3()
 function mesh(geo,material,x=0,y=0,z=0,p=scene){
@@ -118,28 +127,30 @@ function rod(a,b,r,m,p){
 function between(x,z,u,v,y,h,w,m){
  const o=box((x+u)*.5,y,(z+v)*.5,Math.hypot(u-x,v-z),h,w,m);o.rotation.y=-Math.atan2(v-z,u-x);return o
 }
-function sign(text,x,y,z,w=2,r=0){
+// Every shelf has its colour, and everything that belongs on it wears the same one.
+const shelfWord=['FUEL','FOOD','SCRAP'],shelfTint=['#f2ae4a','#93cf78','#86bdea']
+function sign(text,x,y,z,w=2,r=0,tint=''){
  const c=document.createElement('canvas');c.width=512;c.height=128
- const g=c.getContext('2d');g.fillStyle='#253636';g.fillRect(0,0,512,128)
- g.strokeStyle='#c29664';g.lineWidth=7;g.strokeRect(9,9,494,110)
- g.fillStyle='#ffe3a7';g.font='600 46px "Palatino Linotype","Book Antiqua",Georgia,serif';g.textAlign='center';g.textBaseline='middle';g.fillText(text,256,65,462)
+ const g=c.getContext('2d');g.fillStyle=tint||'#253636';g.fillRect(0,0,512,128)
+ g.strokeStyle=tint?'#1b2a2c':'#c29664';g.lineWidth=7;g.strokeRect(9,9,494,110)
+ g.fillStyle=tint?'#14201f':'#ffe3a7';g.font=(tint?'700 74px':'600 46px')+' "Palatino Linotype","Book Antiqua",Georgia,serif';g.textAlign='center';g.textBaseline='middle';g.fillText(text,256,65,462)
  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace
  mesh(new T.PlaneGeometry(w,w*.25),new T.MeshStandardMaterial({map:tex,emissive:0xffffff,emissiveMap:tex,emissiveIntensity:.22,roughness:.8}),x,y,z).rotation.y=r
 }
 const noise=`float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return s;}`
-const horizonDay='vec3(.52,.62,.65)',horizonNight='vec3(.022,.042,.064)' // linear, matches the fog below
+const horizonDay='vec3(.52,.62,.65)',horizonNight='vec3(.0065,.0125,.020)' // linear, matches the fog below
 // Swell: amplitude, x, z, speed.
 const swell=[[.27,.11,.07,.9],[.17,-.19,.13,1.25],[.09,.31,.29,-1.7]]
 const seaLevel=-2.3,sea=(x,z,t)=>seaLevel+swell.reduce((h,[a,u,v,w])=>h+a*Math.sin(x*u+z*v+t*w),0)
 const swellCode=swell.map(([a,u,v,w])=>'{float q=v.x*'+u.toFixed(3)+'+v.y*'+v.toFixed(3)+'+time*'+w.toFixed(3)+';h+='+a.toFixed(3)+'*sin(q);g+='+a.toFixed(3)+'*cos(q)*vec2('+u.toFixed(3)+','+v.toFixed(3)+');}').join('')
-const oceanUniform={time:{value:0},night:{value:0},ray:{value:new T.Vector3(0,-.12,-1)},sweep:{value:0}}
+const oceanUniform={time:{value:0},night:{value:0},ray:{value:new T.Vector3(0,-.12,-1)},sweep:{value:0},cone:{value:new T.Vector2(.93,.96)},tight:{value:0}}
 const water=new T.ShaderMaterial({
  uniforms:oceanUniform,
  vertexShader:`varying vec3 p;uniform float time;
  void main(){p=(modelMatrix*vec4(position,1.)).xyz;vec2 v=p.xz,g=vec2(0.);float h=0.;${swellCode}p.y+=h;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
- fragmentShader:`varying vec3 p;uniform float time;uniform float night;uniform vec3 ray;uniform float sweep;
+ fragmentShader:`varying vec3 p;uniform float time;uniform float night;uniform vec3 ray;uniform float sweep;uniform float tight;uniform vec2 cone;
  ${noise}
  float wave(vec2 v){return fbm(v*.17+vec2(time*.07,-time*.05))*2.2+fbm(v*.62+vec2(-time*.16,time*.11))*.62;}
  void main(){float d=distance(p.xz,cameraPosition.xz),e=.12+d*.012;vec2 v=p.xz;
@@ -149,18 +160,20 @@ const water=new T.ShaderMaterial({
  vec3 n=normalize(vec3((w-wave(v+vec2(e,0.)))/e*.75*fade-g.x*2.2,1.,(w-wave(v+vec2(0.,e)))/e*.75*fade-g.y*2.2));
  vec3 eyeDir=normalize(cameraPosition-p),r=reflect(-eyeDir,n);
  float fres=.03+.97*pow(1.-max(dot(n,eyeDir),0.),5.);
- vec3 deep=mix(vec3(.045,.135,.16),vec3(.008,.03,.045),night),lit=mix(vec3(.13,.29,.30),vec3(.02,.06,.075),night);
- vec3 sky=mix(mix(${horizonDay},vec3(.33,.49,.60),clamp(r.y*1.6,0.,1.)),mix(${horizonNight},vec3(.015,.035,.075),clamp(r.y*1.6,0.,1.)),night);
+ vec3 deep=mix(vec3(.045,.135,.16),vec3(.0015,.006,.010),night),lit=mix(vec3(.13,.29,.30),vec3(.004,.014,.019),night);
+ float gold=4.*night*(1.-night);vec3 sky=vec3(.30,.11,.02)*gold*pow(1.-max(r.y,0.),4.)+mix(mix(${horizonDay},vec3(.33,.49,.60),clamp(r.y*1.6,0.,1.)),mix(${horizonNight},vec3(.004,.010,.022),clamp(r.y*1.6,0.,1.)),night);
  vec3 c=mix(mix(deep,lit,smoothstep(.75,1.95,h)),sky,clamp(fres,0.,.82));
  vec3 key=normalize(mix(vec3(-.58,.6,.55),vec3(-.58,.23,-.65),night));
- c+=pow(max(dot(r,key),0.),mix(90.,50.,night))*mix(vec3(1.,.87,.62)*.8,vec3(.35,.45,.55)*.55,night);
+ c+=pow(max(dot(r,key),0.),mix(90.,50.,night))*mix(vec3(1.,.87,.62)*.8,vec3(.35,.45,.55)*.075,night);
  float cap=smoothstep(1.72,2.05,h)*smoothstep(.42,.72,vn(v*2.7+time*.3));
  float shore=length(v*vec2(1.,.86))/(1.-.53*exp(-pow((atan(v.y,v.x)-1.5708)/.38,2.))),lace=smoothstep(.36,.62,fbm(v*.85-vec2(time*.13)));
  // Breakers: bands that roll in toward the island and fade up the shore.
  float set=fract(shore*.095+time*.085+vn(v*.06)*.9),surf=(1.-smoothstep(44.,50.,shore))*lace*.7+(1.-smoothstep(52.,68.,shore))*smoothstep(.78,.97,set)*smoothstep(1.,.97,set)*(.35+.65*lace);
- c+=(cap*.55*fade+surf*.75)*mix(vec3(.68,.76,.74),vec3(.10,.15,.18),night);
- float beam=smoothstep(.9915,.9942,dot(normalize(p-vec3(0.,11.51,0.)),ray))*sweep; // cos(beamSpread) is .9932
- c+=vec3(.30,.22,.10)*beam*(.10+.30*h);
+ c+=(cap*.55*fade+surf*.75)*mix(vec3(.68,.76,.74),vec3(.030,.046,.056),night);
+ // The lamp on the water: lit body colour, bright foam and a glitter path back toward the lens.
+ vec3 ld=p-vec3(0.,11.51,0.);float ll=length(ld);ld/=ll;
+ float beam=smoothstep(cone.x,cone.y,dot(ld,ray))*sweep*mix(1.25,4.2,tight)/(1.+ll*.009);
+ c+=beam*(vec3(.13,.17,.13)*(.35+.42*h)+vec3(.8,.7,.5)*(cap*.5+surf*.55)+vec3(1.,.86,.6)*(pow(max(dot(r,-ld),0.),24.)*.9+pow(max(dot(n,-ld),0.),3.)*.16));
  c=mix(c,mix(${horizonDay},${horizonNight},night),smoothstep(60.,330.,d));gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -175,15 +188,17 @@ mesh(new T.SphereGeometry(415,36,20),new T.ShaderMaterial({
  fragmentShader:`varying vec3 d;uniform float night;uniform float time;
  ${noise}
  void main(){vec3 q=normalize(d);float h=max(0.,q.y);
- vec3 day=mix(${horizonDay},vec3(.22,.40,.55),pow(h,.55)),dark=mix(${horizonNight},vec3(.004,.010,.024),pow(h,.45));
+ vec3 day=mix(${horizonDay},vec3(.22,.40,.55),pow(h,.55)),dark=mix(${horizonNight},vec3(.0016,.0038,.0085),pow(h,.45));
  vec2 u=q.xz/(h+.16)*1.15+vec2(time*.004,0.);
  float c=fbm(u+fbm(u*1.7)*.7),thick=smoothstep(.42,.78,c),under=smoothstep(.5,.95,fbm(u+vec2(.16,-.14)+fbm(u*1.7)*.7));
  float sunny=pow(max(0.,dot(q,normalize(vec3(-.58,.6,.55)))),6.),moon=max(0.,dot(q,normalize(vec3(-.58,.23,-.65))));
  day=mix(day,mix(vec3(.93,.90,.83),vec3(.50,.57,.61),under)+sunny*vec3(.3,.2,.05),thick*smoothstep(.0,.16,h)*.9);
  day+=sunny*vec3(.16,.11,.03)+pow(1.-h,9.)*vec3(.07,.05,.01);
- dark+=(pow(moon,31.)*vec3(.13,.16,.20)+smoothstep(.9987,.9992,moon)*vec3(.8,.84,.78))*(1.-thick*.75);
- dark+=thick*smoothstep(0.,.16,h)*mix(vec3(.022,.035,.05),vec3(.10,.13,.17),pow(moon,8.));
- gl_FragColor=vec4(mix(day,dark,night),1.);
+ dark+=(pow(moon,60.)*vec3(.022,.03,.042)+smoothstep(.9991,.9995,moon)*vec3(.34,.37,.36))*(1.-thick*.75);
+ dark+=thick*smoothstep(0.,.16,h)*mix(vec3(.0045,.0075,.011),vec3(.016,.022,.031),pow(moon,12.));
+ // Golden hour: the last light runs along the horizon while day turns to night.
+ float low=pow(1.-h,6.),west=pow(max(0.,dot(normalize(q.xz+1e-4),vec2(-.726,.688))),2.);
+ gl_FragColor=vec4(mix(day,dark,night)+4.*night*(1.-night)*low*mix(vec3(.10,.045,.03),vec3(.62,.24,.045),west)*(1.+thick*.5),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`
@@ -197,17 +212,20 @@ function ground(x,z){
  return away*(1.05+.75*Math.sin(x*.19+1.3)*Math.cos(z*.16)+.35*Math.sin(x*.41-z*.33))
 }
 function land(){
- const n=96,rings=30,verts=[0,0,0],ix=[]
+ // Tint over the painted turf: trodden earth on the path, sand by the water, damp and dry patches between.
+ const n=96,rings=30,verts=[0,0,0],tint=[1,1,1],ix=[]
  for(let k=1;k<=rings+1;k++)for(let i=0;i<n;i++){
    const a=i*tau/n,edge=(44+4*Math.sin(a*5)+2*Math.sin(a*9))*cove(a),r=edge*(k>rings?1.08:.96*k/rings)
    const x=r*Math.cos(a),z=r*Math.sin(a)*1.16
    verts.push(x,k>rings?-3.6:ground(x,z)-.18*ease(.7,1,k/rings),z)
+   const sand=ease(.8,.97,k/rings),worn=(1-ease(.7,2.6,Math.abs(x)))*ease(11,13,z),dry=.5+.5*Math.sin(x*.23+1)*Math.cos(z*.19+x*.07)
+   const at=(green,dust,earth,beach)=>(green+(dust-green)*dry)*(1-Math.max(sand,worn))+(sand>worn?beach*sand:earth*worn);tint.push(at(.78,1.12,1.2,1.75),at(.98,1.04,1,1.55),at(.72,.8,.82,1.3))
  }
  for(let i=0;i<n;i++){
    const j=(i+1)%n;ix.push(0,j+1,i+1)
    for(let k=0;k<rings;k++){const a=1+i+k*n,b=1+j+k*n;ix.push(a,b,b+n,a,b+n,a+n)}
  }
- const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setIndex(ix);geo.computeVertexNormals()
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setAttribute('color',new T.Float32BufferAttribute(tint,3));geo.setIndex(ix);geo.computeVertexNormals();grass.vertexColors=true
  mesh(geo,grass).receiveShadow=true
 }
 land()
@@ -215,18 +233,49 @@ land()
 const coat=(o,extra)=>finish(Object.assign(new T.MeshStandardMaterial({vertexColors:true,...extra}),{}),o)
 const skins={
  wood:coat({tile:1,size:1.5,bump:.002},{roughness:.88}),paint:coat({tile:0,size:1.3,mono:.8,bump:.0012},{roughness:.72}),metal:coat({tile:0,size:.8,mono:.6,bump:.0008},{roughness:.42}),
- cloth:coat({tile:0,size:.5,mono:.5,bump:.001},{roughness:1,side:T.DoubleSide}),stone:coat({tile:2,size:1.8,bump:.004},{roughness:.95}),
- glow:new T.MeshBasicMaterial({vertexColors:true}),glass:new T.MeshStandardMaterial({vertexColors:true,emissive:0xdfa049,emissiveIntensity:.18,roughness:.12,transparent:true,opacity:.72})
+ cloth:coat({tile:7,size:.13,mono:.9,bump:.0012},{roughness:1,side:T.DoubleSide}),stone:coat({tile:2,size:1.4,bump:.0024},{roughness:.95}),bark:coat({tile:8,size:.8,mono:.5,bump:.005},{roughness:1,color:new T.Color(1.45,1.38,1.3)}),
+ leaf:new T.MeshStandardMaterial({vertexColors:true,roughness:.95,side:T.DoubleSide}),glow:new T.MeshBasicMaterial({vertexColors:true}),glass:new T.MeshStandardMaterial({vertexColors:true,emissive:0xdfa049,emissiveIntensity:.18,roughness:.12,transparent:true,opacity:.72})
 }
 const unpack=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0)),propGeo={}
+skins.leaf.onBeforeCompile=o=>{
+ o.uniforms.time=oceanUniform.time;parts(o)
+ o.vertexShader=o.vertexShader.replace('#include <common>','#include <common>\nuniform float time;')
+ .replace('#include <begin_vertex>',`#include <begin_vertex>
+  transformed.xz+=max(0.,position.y)*.022*vec2(sin(time*1.6+position.x*3.+modelMatrix[3].x),cos(time*1.25+position.z*3.+modelMatrix[3].z));`)
+ o.fragmentShader=o.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);')
+}
+// Leafy twigs on cards, one picture per kind of tree: pine, oak, hawthorn, rowan. Colour and shape come as two sheets.
+const sprays=Array.from({length:4},()=>{const t=new T.Texture();t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t})
+{const load=src=>new Promise(done=>{const i=new Image();i.onload=()=>done(i);i.src=src})
+ Promise.all([load(foliageSheet),load(foliageShape)]).then(([paint,shape])=>sprays.forEach((t,i)=>{
+  const n=paint.width/2,read=o=>{const c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d',{willReadFrequently:true});g.translate(0,n);g.scale(1,-1);g.drawImage(o,-(i%2)*n,-(i>>1)*n);return g.getImageData(0,0,n,n)}
+  const out=read(paint),cut=read(shape).data;for(let k=0;k<cut.length;k+=4)out.data[k+3]=cut[k]
+  t.isDataTexture=true;t.image={data:new Uint8Array(out.data.buffer),width:n,height:n};t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.needsUpdate=true
+ }))}
+sprays.forEach((map,i)=>{
+ const m=skins['spray'+i]=new T.MeshStandardMaterial({vertexColors:true,map,alphaTest:.42,roughness:.9,side:T.DoubleSide})
+ m.onBeforeCompile=o=>{
+  o.uniforms.time=oceanUniform.time
+  o.vertexShader=o.vertexShader.replace('#include <common>','#include <common>\nuniform float time;').replace('#include <begin_vertex>',`#include <begin_vertex>
+   float gust=.6+.4*sin(time*.5+modelMatrix[3].x);transformed+=gust*vec3(.05*sin(time*1.3+position.x*1.1+position.z),.03*sin(time*1.9+position.x*2.3),.05*cos(time*1.1+position.z*1.3))+uv.y*.035*vec3(sin(time*4.1+position.x*7.),cos(time*3.7+position.z*9.),sin(time*3.3+position.y*8.));`)
+  // Small far leaves would thin out with the mip levels, so the cut loosens with distance. Leaves glow a little against the light.
+  o.fragmentShader=o.fragmentShader.replace('#include <alphatest_fragment>',`vec2 td=vMapUv*512.;diffuseColor.a*=1.+.3*max(0.,.5*log2(max(dot(dFdx(td),dFdx(td)),dot(dFdy(td),dFdy(td)))));
+   #include <alphatest_fragment>`).replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);').replace('#include <opaque_fragment>','outgoingLight+=diffuseColor.rgb*reflectedLight.indirectDiffuse*.45;\n#include <opaque_fragment>')
+ }
+})
 const skins0=surface3(0xb59a68,{tile:0,size:.3,mono:.9,bump:.001})
 function geometry(name){
  return propGeo[name]??=propParts[name].map(([kind,pos,nor,col,ix])=>{
    const g=new T.BufferGeometry()
    g.setAttribute('position',new T.BufferAttribute(Float32Array.from(new Int16Array(unpack(pos).buffer),v=>v/4000),3));g.setAttribute('normal',new T.BufferAttribute(new Int8Array(unpack(nor).buffer),3,true))
-   g.setAttribute('color',new T.BufferAttribute(Float32Array.from(unpack(col),v=>(v/255)**2.2),3));g.setIndex(new T.BufferAttribute(new Uint16Array(unpack(ix).buffer),1));return [kind,g]
+   g.setAttribute('color',new T.BufferAttribute(Float32Array.from(unpack(col),v=>(v/255)**2.2),3));g.setIndex(new T.BufferAttribute(new Uint16Array(unpack(ix).buffer),1))
+   // A leaf card is six corners from stalk to tip, in this order.
+   if(kind.startsWith('spray')){const card=[0,0,1,0,1,.5,0,.5,1,1,0,1],n=g.attributes.position.count;g.setAttribute('uv',new T.BufferAttribute(Float32Array.from({length:n*2},(_,i)=>card[i%12]),2))}
+   return [kind,g]
  })
 }
+// The turn that lays something flat on the ground at a point; much 1 follows the slope fully.
+const slopeTurn=(x,z,much=1)=>new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3((ground(x-.3,z)-ground(x+.3,z))*much,.6,(ground(x,z-.3)-ground(x,z+.3))*much).normalize())
 function prop(name,x=0,y=0,z=0,turn=0,p=scene){
  const o=group(x,y,z,p);o.rotation.y=turn
  for(const [kind,g] of geometry(name)){const m=mesh(g,skins[kind],0,0,0,o);m.castShadow=kind!=='glow'&&kind!=='glass';m.receiveShadow=true}
@@ -236,19 +285,58 @@ function prop(name,x=0,y=0,z=0,turn=0,p=scene){
 function props(name,spots){
  return geometry(name).map(([kind,g])=>{
    const o=new T.InstancedMesh(g,skins[kind],spots.length);o.castShadow=o.receiveShadow=true
-   spots.forEach(([x,y,z,turn=0,a=1,b=a,c=a],i)=>{dummy.position.set(x,y,z).add(base);dummy.rotation.set(0,turn,0);dummy.scale.set(a,b,c);dummy.updateMatrix();o.setMatrixAt(i,dummy.matrix)});scene.add(o);return o
+   spots.forEach(([x,y,z,turn=0,a=1,b=a,c=a,lie=0],i)=>{dummy.position.set(x,y,z).add(base);dummy.rotation.set(0,turn,0);if(lie)dummy.quaternion.premultiply(slopeTurn(x,z,lie));dummy.scale.set(a,b,c);dummy.updateMatrix();o.setMatrixAt(i,dummy.matrix)});scene.add(o);return o
  })
 }
 const dummy=new T.Object3D()
 const rockGeo=geometry('rock0')[0][1],rockKinds=[0,1,2].map(i=>geometry('rock'+i)[0][1])
 const inWay=(x,z)=>z>0&&Math.abs(x)<5.6
 boulder.vertexColors=slate.vertexColors=true
-const stones=rockKinds.map(g=>{const o=new T.InstancedMesh(g,boulder,55);o.castShadow=o.receiveShadow=true;scene.add(o);return o})
-for(let i=0;i<165;i++){
- const a=rand()*tau,r=33+rand()*16
- dummy.position.set(r*Math.cos(a)*cove(a),-.7+rand()*.7,r*1.12*Math.sin(a)*cove(a));dummy.rotation.set(rand(),rand()*tau,rand())
- dummy.scale.set(.8+rand()*3,.55+rand()*1.7,.8+rand()*2.5);if(inWay(dummy.position.x,dummy.position.z))dummy.position.y=-9
- dummy.updateMatrix();stones[i%3].setMatrixAt(i/3|0,dummy.matrix)
+const stones=rockKinds.map(g=>{const o=new T.InstancedMesh(g,boulder,72);o.castShadow=o.receiveShadow=true;o.count=0;scene.add(o);return o})
+// Where the tide leaves things, as [x, z].
+const finds=[[-9,20],[-14.75,16.5],[9,21],[14,16],[19,9],[23,1],[18,-7.5],[-12,9],[-20,8],[-24.5,-1.75],[-22,-12],[12,-16],[-10,-19],[3,-22],[7,14],[-9.5,2]]
+// Land, beach and the shelf that drops away under the sea.
+function bed(x,z){
+ const a=Math.atan2(z/1.16,x),k=Math.hypot(x,z/1.16)/((44+4*Math.sin(a*5)+2*Math.sin(a*9))*cove(a))
+ return k<.96?ground(x,z)-.18*ease(.7,1,k):mix3(-.18,-3.6,Math.min(1,(k-.96)/.12))-Math.max(0,k-1.08)*14
+}
+const mix3=(a,b,t)=>a+(b-a)*t
+// Trees, driftwood and beach finds have their own ground; no stone may take it. [x, z, room]
+const trees=[['pinebent',13.5,1.5,.3,1.2],['oak',-13,-6,-.4,1.05],['oldthorn',-17,3.5,.2,1.1],['pine',8,-15,.5,1],['rowan',17,13,-.2,.95],['hawthorn',-9.5,-15,.1,1.15]],drift=[[12,19.5,.4,1],[-12.5,18.6,2.2,1.2],[24,5,1.2,1.1],[-24,5,.2,1.3],[-15,-20,1,1.2],[6,-23.5,2.8,1]]
+const kept=[...trees.map(p=>[p[1],p[2],1.5]),...drift.map(p=>[p[0],p[1],1.7]),...finds.map(p=>[...p,.75]),[25,-12,4],[5.6,22.4,2.2],[9.4,10.9,2.9]]
+// Seat one stone: broad side down, its middle at the lowest ground around it, so half of it is always buried and nothing hangs in the air.
+let stoneCount=0
+function seat(x,z,w,d,show,turn,lean=.1){
+ if(inWay(x,z)||kept.some(([a,b,r])=>Math.hypot(a-x,b-z)<r+Math.max(w,d)*.9))return
+ let low=9;for(let k=0;k<8;k++){const a=k*tau/8;low=Math.min(low,bed(x+w*.7*Math.cos(a),z+d*.7*Math.sin(a)))}
+ low=Math.max(low,seaLevel-1);const top=Math.max(bed(x,z),seaLevel)+show,y=low-.05,o=stones[stoneCount%3]
+ dummy.position.set(x,y,z);dummy.rotation.set((rand()-.5)*2*lean,turn+(rand()-.5)*.5,(rand()-.5)*2*lean,'YXZ');dummy.scale.set(w,(top-y)/.86,d);dummy.updateMatrix()
+ if(o.count<72){o.setMatrixAt(o.count++,dummy.matrix);stoneCount++}
+}
+// An outcrop: one mother stone, slabs broken off against it, rubble at its feet, all bedded in the same direction.
+function outcrop(x,z,s,turn,slabs=3,rubble=7){
+ seat(x,z,s,s*.72,s*.62,turn,.08)
+ for(let i=0;i<slabs;i++){const a=turn+.5+i*tau/slabs+rand()*.5,r=s*(.8+rand()*.25);seat(x+r*Math.cos(a),z+r*.85*Math.sin(a),s*(.5+rand()*.16),s*(.36+rand()*.12),s*(.24+rand()*.16),turn,.13)}
+ for(let i=0;i<rubble;i++){const a=i*2.4+turn,r=s*(1.25+rand()*.65);seat(x+r*Math.cos(a),z+r*Math.sin(a),s*(.13+rand()*.12),s*(.12+rand()*.1),s*(.07+rand()*.07),turn+rand()*3,.2)}
+}
+// Headlands along the shore with open beach between them, then a few outcrops inland.
+for(const [deg,s,out=.95] of [[-172,2.9],[-153,3.6,.99],[-134,2.1,.93],[-118,3.3],[-97,2.5,1],[-80,3.7],[-58,2.2,.93],[-41,3.4,.98],[-22,2.6],[-3,3.5,.97],[15,2.3],[33,3.1,.96],[52,2.4],[128,2.6],[146,3.4,.97],[165,2.4,.94]]){
+ const a=deg*Math.PI/180,r=(44+4*Math.sin(a*5)+2*Math.sin(a*9))*cove(a)*out;outcrop(r*Math.cos(a),r*Math.sin(a)*1.16,s,-a+.5)
+}
+for(const [px,pz,s,t] of [[12.6,-6,2.3,.4],[-18.6,-9.2,2.5,1.1],[1.8,-18.4,2.2,.2],[19.4,4.4,1.7,1.9],[-7.6,-10.2,1.5,.8],[16.6,-14.2,2.4,.5],[-20.4,12.8,2,2.4],[14,7.6,1.4,1.2]])outcrop(px,pz,s,t,2,3)
+// Plants lean away from the keeper's legs: xyz is where the feet are.
+const walker={value:new T.Vector3(0,-99,0)}
+function parts(o){
+ o.uniforms.walker=walker
+ o.vertexShader=o.vertexShader.replace('#include <common>','#include <common>\nuniform vec3 walker;').replace('#include <project_vertex>',`
+ #ifdef USE_INSTANCING
+  vec4 wp=modelMatrix*instanceMatrix*vec4(transformed,1.);float up=max(0.,wp.y-instanceMatrix[3].y);vec2 off=wp.xz-walker.xz;
+  float push=(1.-smoothstep(.2,1.05,length(off)))*step(abs(wp.y-up-walker.y),.9)*min(up,.8);
+  wp.xz+=off/max(length(off),.05)*push*.75;wp.y-=push*.3;
+  vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;
+ #else
+  #include <project_vertex>
+ #endif`)
 }
 // Grass: curved blades, root-to-tip colour, moved by wind in the vertex shader.
 const bladeCount=16000,blade=new T.BufferGeometry()
@@ -261,7 +349,7 @@ const bladeCount=16000,blade=new T.BufferGeometry()
  blade.setAttribute('position',new T.Float32BufferAttribute(p,3));blade.setAttribute('normal',new T.Float32BufferAttribute(p.map((_,i)=>i%3===1?1:0),3));blade.setIndex(ix)}
 const tuftMat=new T.MeshStandardMaterial({color:0xffffff,roughness:1,side:T.DoubleSide})
 tuftMat.onBeforeCompile=o=>{
- o.uniforms.time=oceanUniform.time
+ o.uniforms.time=oceanUniform.time;parts(o)
  o.vertexShader=o.vertexShader.replace('#include <common>','#include <common>\nuniform float time;varying float tip;')
  .replace('#include <begin_vertex>',`#include <begin_vertex>
   tip=position.y;vec3 at=instanceMatrix[3].xyz;transformed.xz+=tip*tip*.22*vec2(sin(time*1.7+at.x*.35+at.z*.2),cos(time*1.3+at.z*.4));`)
@@ -274,7 +362,7 @@ const tuft=new T.InstancedMesh(blade,tuftMat,bladeCount);tuft.receiveShadow=true
  for(let i=0;i<bladeCount;i++){
   let x,z,tries=0
   do{const a=rand()*tau,r=39*Math.sqrt(rand());x=r*Math.cos(a)*cove(a);z=r*Math.sin(a)*1.12*cove(a)}
-  while(++tries<9&&(Math.abs(x)<1.7+rand()*.8&&z>11.5||Math.hypot(x,z)<4.1||Math.abs(x)<3.7&&z>3&&z<13.2||Math.abs(x+5.5)<1.5&&z>-2&&z<17.4||Math.sin(x*.31+2)*Math.sin(z*.27)+rand()*.9<.05))
+  while(++tries<9&&(Math.abs(x)<1.7+rand()*.8&&z>11.5||Math.hypot(x,z)<4.1||Math.abs(x)<3.7&&z>3&&z<13.2||Math.abs(x+5.5)<1.5&&z>-2&&z<17.4||Math.abs(x-9.4)<1.6&&Math.abs(z-10.9)<2.2||Math.sin(x*.31+2)*Math.sin(z*.27)+rand()*.9<.05))
   const patch=ease(-.5,.9,Math.sin(x*.23)+Math.cos(z*.19+x*.07)+rand()*.7)
   dummy.position.set(x,ground(x,z)-.05,z);dummy.rotation.set(0,rand()*tau,0);dummy.scale.setScalar(.2+rand()*.24+patch*.2);dummy.scale.x=dummy.scale.z=dummy.scale.y*.9
   dummy.updateMatrix();tuft.setMatrixAt(i,dummy.matrix);tuft.setColorAt(i,c.copy(green).lerp(dry,patch*.8+rand()*.2).multiplyScalar(.85+rand()*.35))
@@ -283,11 +371,6 @@ for(let i=0;i<22;i++){
  const o=mesh(rockGeo,slate,.83*Math.sin(i*.19)+(rand()-.5)*.45,.009,12.6+i*.555)
  o.scale.set(1.27+rand()*.5,.052+rand()*.033,.61+rand()*.27)
  o.rotation.y=(rand()-.5)*.54
-}
-for(let i=0;i<45;i++){
- const side=i%2?1:-1,x=side*(11+rand()*19),z=-26+rand()*32
- const o=mesh(rockKinds[i%3],boulder,x,ground(x,z)-.19,z);o.castShadow=true;o.rotation.set(rand(),rand()*tau,rand())
- o.scale.set(.85+rand()*2.2,.42+rand()*1.2,.95+rand()*1.8)
 }
 props('deck',Array.from({length:11},(_,i)=>[0,-.05,25+i*.88,i%2*Math.PI]))
 const posts=[];for(let z=25.6;z<34;z+=2.7)for(const x of [-2,2]){
@@ -321,23 +404,27 @@ base.y=0
 prop('pedestal',0,topY0,0);const lens=prop('lens',0,topY0,0);prop('ceiling',0,12.34,0)
 prop('tank',1.75,topY0,2.1,.7);prop('stool',-1.5,topY0,2.1);prop('coil',.4,topY0,2.75)
 base.y=lift
-const beam=group(0,8.71,0);beam.rotation.order='YXZ';beam.rotation.x=-.12 // tips down to meet the sea lanes
-// Half-angle of the light. game.js counts a hit with the same number, so what is lit is what counts.
-const beamSpread=.117
-const rays=mesh(new T.CylinderGeometry(118*Math.tan(beamSpread),.4,118,48,1,true).rotateX(-Math.PI/2).translate(0,0,-60),new T.ShaderMaterial({
- side:T.DoubleSide,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
- vertexShader:'varying vec3 n;varying vec3 v;varying float f;void main(){f=-position.z/118.;vec4 q=modelViewMatrix*vec4(position,1.);v=q.xyz;n=normalMatrix*normal;gl_Position=projectionMatrix*q;}',
- uniforms:{power:{value:0}},fragmentShader:`uniform float power;varying vec3 n;varying vec3 v;varying float f;void main(){
-  float a=pow(abs(dot(normalize(n),normalize(v))),1.6);
-  gl_FragColor=vec4(1.,.82,.48,.30*power*a*smoothstep(0.,.03,f)*(1.-smoothstep(.25,1.,f))*smoothstep(f,f+.12,power*1.15));
-  #include <colorspace_fragment>
- }`
-}),0,0,0,beam)
-const spot=new T.SpotLight(0xffdc9a,0,0,beamSpread*1.12,.35,0);spot.target.position.set(0,0,-10);beam.add(spot,spot.target)
-// Only the intensity changes: adding or removing a light would recompile every material mid-game.
+const beam=group(0,8.71,0);beam.rotation.order='YXZ';beam.rotation.x=-.12
+const lampHead=new T.Vector3(0,8.71+lift,0)
+// Half-angle of the light, wide for searching and tight for working. game.js counts a hit with the same number, so what is lit is what counts.
+let beamSpread=.47
+const cookie=(()=>{ // lens rings and glazing bars, projected with the light
+ const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),d=g.createRadialGradient(128,128,0,128,128,128)
+ for(let i=0;i<=40;i++){const k=i/40,v=Math.round(255*(k>.97?0:(.965+.035*Math.cos(k*44))*(1-.5*k*k)*(k<.86?1:Math.max(0,1-(k-.86)/.11))));d.addColorStop(k,'rgb('+v+','+Math.round(v*.985)+','+Math.round(v*.95)+')')}
+ g.fillStyle=d;g.fillRect(0,0,256,256);g.globalAlpha=.07;g.strokeStyle='#000';g.lineWidth=5;for(let i=0;i<6;i++){const a=i*Math.PI/3+.26;g.beginPath();g.moveTo(128+26*Math.cos(a),128+26*Math.sin(a));g.lineTo(128+128*Math.cos(a),128+128*Math.sin(a));g.stroke()}
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t})()
+const spot=new T.SpotLight(0xffdfa6,0,0,beamSpread,.32,.5);spot.target.position.set(0,0,-10);beam.add(spot,spot.target)
+spot.map=cookie;spot.castShadow=true;spot.shadow.mapSize.set(1536,1536);spot.shadow.camera.near=5.4;spot.shadow.camera.far=170;spot.shadow.bias=-.0006;spot.shadow.normalBias=.03
+// The keeper's hand lantern, so the walk and the stair can be found in the dark.
+const handLight=new T.PointLight(0xffbe78,0,17,.9);scene.add(handLight)
+// Only numbers change here: adding or removing a light would recompile every material mid-game.
 let lampPower=0
-function lamp(power){lampPower=power;rays.visible=power>.01;rays.material.uniforms.power.value=power;spot.intensity=7*power;oceanUniform.sweep.value=power}
+function lamp(power,tight=0,spread=beamSpread){
+ lampPower=power;beamSpread=spread;spot.angle=Math.min(1.2,spread*1.06);spot.intensity=power*(34+300*tight)
+ oceanUniform.sweep.value=power;oceanUniform.tight.value=tight;oceanUniform.cone.value.set(Math.cos(spread*1.04),Math.cos(spread*.72))
+}
 base.y=0
+const beforeStair=scene.children.length
 const stairX=-5.48,stairEnd=1.1,stairStart=16.6,topY=10,steps=42
 for(let i=0;i<steps;i++){
  const z=stairStart-(i+.5)*(stairStart-stairEnd)/steps,y=(i+1)*topY/steps
@@ -360,6 +447,9 @@ for(const x of [-6.4,-4.3])rod([x,-.2,-1.2],[x,topY-.2,-1.2],.12,dark)
 rod([-6.4,.6,-1.2],[-4.3,6.5,-1.2],.07,dark)
 for(const h of [1.03,.55]){rod([-6.55,topY+h,1.1],[-6.55,topY+h,-1.33],.05,wood);rod([-6.55,topY+h,-1.33],[-3.95,topY+h,-1.33],.05,wood)}
 for(const [x,z] of [[-6.55,-1.33],[-5.25,-1.33],[-3.95,-1.33],[-6.55,-.1]])cylinder(x,topY+.5,z,.05,1.1,metal)
+// The stair hangs right under the lamp: it keeps its sun shadow, but the lamp must not throw it over half the island.
+const noLampShadow=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});noLampShadow.onBeforeCompile=o=>{o.vertexShader=o.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nif(projectionMatrix[2][3]<-.5)gl_Position=vec4(9.,9.,9.,1.);')}
+const stair=new Set(scene.children.slice(beforeStair));for(const o of stair)o.customDepthMaterial=noLampShadow
 for(const x of [-8.35,-7.05])cylinder(x,.8,17,.05,1.6,dark)
 sign('LANTERN',-7.7,1.45,17.06,1.5)
 
@@ -399,14 +489,9 @@ prop('bench',-2.24,.1,8.38);prop('toolboard',-2.99,1.72,8.38,Math.PI/2)
 sign('OPEN CRATES',-2.95,2.5,8.38,1.7,Math.PI/2)
 for(let j=0;j<3;j++){
  const z=4.44+j*1.98
- sign(['FUEL','FOOD','SCRAP'][j],2.96,2.42,z,1.1,-Math.PI/2)
+ sign(shelfWord[j],2.86,2.56,z,1.3,-Math.PI/2,shelfTint[j])
 }
 props('shelf',[0,1,2].map(j=>[2.6,.1,4.44+j*1.98]));for(let j=0;j<3;j++)prop('dressing',2.66,1.675,4.5+j*1.98,j===1?Math.PI:0)
-const showcase=[[],[],[]]
-for(let k=0;k<3;k++)for(let i=0;i<10;i++){
- const p=prop(['oilcan',i%2?'jar':'tin','scrap'][k],2.5,i<5?1.146:.616,3.92+k*1.98+i%5*.26,k===2?i*1.3:-Math.PI/2+(i%3-1)*.2)
- showcase[k].push(p)
-}
 prop('table',-2.5,.1,4.72);prop('stool',-1.95,.1,5.2);prop('bed',.75,.1,3.66);prop('rug',.1,.107,7.2)
 prop('coat',-2.98,1.95,6.35,Math.PI/2);prop('window',2,1.9,10.79,Math.PI);prop('door',-.93,.1,10.72,Math.PI-.16);prop('lifebuoy',.0,2.93,10.76,Math.PI).scale.setScalar(.8)
 // Boarded dado round the room.
@@ -424,10 +509,7 @@ function crateModel(){
 }
 const held=crateModel();scene.add(camera);camera.add(held);held.scale.setScalar(.62)
 const stack=[...Array(12)].map(crateModel)
-const workCrate=crateModel(),bundleModels=[]
-for(let i=0;i<3;i++){
- const p=prop(['keg','sack','parts'][i],-2.17,1.176,7.62+i*.62,Math.PI/2);bundleModels.push(p)
-}
+const workCrate=crateModel()
 base.z=0
 // Solid furniture: things the keeper cannot walk through.
 for(const [x,z,w,d] of [[-2.4,9.38,1.3,2.2],[2.72,7.42,.7,5.7],[-2.5,5.72,.9,1.25],[-1.3,4.75,1,.8],[.75,4.66,2,.95],[-1.45,11.75,1,.2],[0,32.25,4.4,1.7],[1.62,30.9,.5,.5],[2.65,13.25,1.2,.6]])walls.push({x,z,w,d})
@@ -447,49 +529,88 @@ function beacon(p,x,y,z,color,s){
 // Sculpted and rigged in Blender (creatures.py). Every vertex knows its limb and how far along it sits;
 // the shader steps legs, beats fins, works jaws, sways the lure and sends a swimming wave down the spine.
 const bytes=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0))
+// Kinds in order: Lurker, Climber, Mimic, Drifter, Skitter pack, Leviathan, Hammerbull, Mudleaper, Stilt, Cloak ray.
+const beastScale=[1.6,1.6,1.55,1.5,1.25,4.2,1.7,1.3,1.12,1.5]
+// How each walks: [height of the body over its feet, stride, side bend, chest heave, belly wave, leap]. Studied from the crocodile's high walk,
+// a beetle's tripods, a turtle hauling out, crabs going sideways, seals, mudskippers, spider crabs and vampire bats.
+const gaits=[[1.56,.5,.16,0,0,0],[1.1,.55,.03,.05,0,0],[.86,.6,.02,.34,0,0],[0,0,0,0,0,0],[.6,.42,0,0,0,0],[0,0,0,0,0,0],[.52,.5,0,.22,.3,0],[.42,.55,.04,.1,0,.8],[5,1.05,.02,.1,0,0],[1.02,.5,.04,.12,0,0]]
+const beastGeo=[]
 function beast(type){
- const p=group(),part=creatureParts[type],geo=new T.BufferGeometry()
- geo.setAttribute('position',new T.Float32BufferAttribute(Float32Array.from(new Int16Array(bytes(part.pos).buffer),v=>v*creatureScale),3))
- geo.setAttribute('limb',new T.BufferAttribute(bytes(part.limbs),2))
- geo.setIndex(new T.BufferAttribute(new Uint16Array(bytes(part.index).buffer),1));geo.computeVertexNormals()
- const hide=surface3(0x2a464b,{tile:0,size:1.5,mono:.9,bump:.012}),paint=hide.onBeforeCompile;hide.roughness=.36
- const u=p.userData.u={gait:{value:0},flinch:{value:0},swim:{value:1},pivot:{value:Array.from({length:9},(_,i)=>new T.Vector4(...(part.rig[i-1]||[0,0,0,0]).slice(0,4)))},phase:{value:Array.from({length:9},(_,i)=>part.rig[i-1]?.[4]||0)}}
- hide.onBeforeCompile=o=>{paint(o);Object.assign(o.uniforms,u)
+ const p=group(),part=creatureParts[type],n=part.rig.length+1,geo=beastGeo[type]??=(()=>{
+   const g=new T.BufferGeometry(),paint=bytes(part.col),col=new Float32Array(paint.length)
+   for(let i=0;i<col.length;i++)col[i]=i%4===3?paint[i]/255:(paint[i]/255)**2.2
+   g.setAttribute('position',new T.Float32BufferAttribute(Float32Array.from(new Int16Array(bytes(part.pos).buffer),v=>v*creatureScale),3));g.setAttribute('normal',new T.BufferAttribute(new Int8Array(bytes(part.nor).buffer),3,true))
+   g.setAttribute('paint',new T.BufferAttribute(col,4));g.setAttribute('limb',new T.BufferAttribute(bytes(part.limbs),2));g.setIndex(new T.BufferAttribute(new Uint16Array(bytes(part.index).buffer),1));return g
+ })()
+ const hide=finish(new T.MeshStandardMaterial({color:0xffffff,side:T.DoubleSide}),{tile:4,size:1.7,mono:.35,bump:.011}),coat=hide.onBeforeCompile;hide.roughness=.38;hide.defines={LIMBS:n};hide.customProgramCacheKey=()=>'beast'+n
+ const u=p.userData.u={gait:{value:0},shore:{value:0},walk:{value:new T.Vector4(...gaits[type].slice(1,5))},leap:{value:gaits[type][5]},flinch:{value:0},swim:{value:part.swim},pivot:{value:Array.from({length:n},(_,i)=>new T.Vector4(...(part.rig[i-1]||[0,0,0,0]).slice(0,4)))},phase:{value:Array.from({length:n},(_,i)=>part.rig[i-1]?.[4]||0)},glow:{value:0},burn:{value:0},hurt:{value:0},crust:{value:part.crust},shell:{value:tiles[5]},lure:{value:type===3?.6:.1}}
+ p.userData.part=part;p.userData.type=type
+ hide.onBeforeCompile=o=>{coat(o);Object.assign(o.uniforms,u)
+  // Wide light picks out the outline and wakes the light spots; the condensed light sets the edges burning and spreads embers with the harm done.
+  o.fragmentShader=o.fragmentShader.replace('#include <common>','#include <common>\nuniform float glow,burn,hurt,crust,lure;uniform sampler2D shell;varying vec4 vPaint;')
+  .replace('#include <color_fragment>',`#include <color_fragment>
+   {vec3 g=vP*.9;float patchy=sin(g.x*2.3+sin(g.z*1.7))*sin(g.z*1.9+sin(g.y*2.9))+.35*sin(g.y*5.+g.x*3.);
+    float on=crust*smoothstep(.30,.52,patchy+.25*relief-.25)*smoothstep(.15,.5,dot(vPaint.rgb,vec3(.4)));
+    vec3 s=texture2D(shell,q.zy).rgb*w.x+texture2D(shell,q.xz).rgb*w.y+texture2D(shell,q.xy).rgb*w.z;
+    diffuseColor.rgb=mix(diffuseColor.rgb*1.55,s*.8,on)*vPaint.rgb;relief=mix(relief,dot(s,vec3(1.3)),on);}`)
+  .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+   {float rim=pow(1.-saturate(abs(dot(normal,normalize(vViewPosition)))),2.2),cell=sin(vP.x*5.1+sin(vP.y*3.7))*sin(vP.y*4.3+sin(vP.z*4.1))*sin(vP.z*3.3+vP.x);
+    totalEmissiveRadiance+=vPaint.rgb*vPaint.a*(lure+glow*2.2)+glow*vec3(.20,.50,.46)*rim*.8+burn*vec3(1.,.42,.10)*(rim*1.7+.04)+(.35+burn)*hurt*vec3(1.,.26,.04)*1.3*smoothstep(.62-hurt*.75,.9-hurt*.6,cell+.35*relief);}`)
   o.vertexShader=o.vertexShader.replace('#include <common>',`#include <common>
-   attribute vec2 limb;uniform float gait,flinch,swim;uniform vec4 pivot[9];uniform float phase[9];
-   mat2 turn(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}`)
+   attribute vec2 limb;attribute vec4 paint;varying vec4 vPaint;uniform float gait,flinch,swim,shore,leap;uniform vec4 walk;uniform vec4 pivot[LIMBS];uniform float phase[LIMBS];
+   mat2 turn(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
+   // One step: for the first 62% the foot stands still on the ground while the body passes over it, then it lifts and swings forward. x is where the foot is, y how high.
+   vec2 tread(float ph){float s=fract(ph/6.28318);return s<.62?vec2(1.-2.*s/.62,0.):vec2(-1.+2.*smoothstep(.62,1.,s),sin(3.14159*(s-.62)/.38));}`)
   .replace('#include <project_vertex>',`{
-   int id=int(limb.x+.5);vec4 pv=pivot[id];float k=limb.y/255.,ph=gait+phase[id],z0=transformed.z,side=sign(pv.x+.001);vec3 q=transformed-pv.xyz;
-   if(pv.w>3.5){q.x+=sin(gait*.8+k*2.)*.4*k*k;q.z+=(cos(gait*.6)*.25-flinch*.9)*k*k;}
+   vPaint=paint;int id=int(limb.x+.5);vec4 pv=pivot[id];float k=limb.y/255.,ph=gait+phase[id],z0=transformed.z,side=sign(pv.x+.001);vec3 q=transformed-pv.xyz;vec2 st=tread(ph);float body=1.,fore=smoothstep(-1.5,1.5,z0);
+   if(pv.w>6.5){
+    // A wing: beats in the water; ashore the wrist comes down as a foot and the outer half folds up and back.
+    float ax=abs(q.x),in_=min(ax,1.2)/1.2,out_=max(0.,ax-1.2);q.xy=turn(side*sin(gait*.8-ax*.55)*.42*(1.-shore)*smoothstep(0.,1.2,ax))*q.xy;
+    q.x-=side*shore*(out_*.72+.35*in_);q.y+=shore*(-1.42*in_*in_+out_*.62);q.z+=shore*(st.x*walk.x*in_-out_*.55);q.y+=shore*st.y*.45*in_;body=1.-in_*shore;}
+   else if(pv.w>5.5){float b=sin(gait*1.5);q.xz*=1.+.16*b*smoothstep(1.2,-.6,q.y);q.y*=1.-.10*b;}
+   else if(pv.w>4.5){float b=sin(gait*1.5);q.x+=(sin(gait*.9-k*4.+phase[id])*.55+flinch*sin(gait*4.+k*7.)*.3)*k;q.z+=(cos(gait*.75-k*3.5+phase[id]*1.7)*.55)*k;q.y+=.35*b*k;}
+   else if(pv.w>3.5){q.x+=sin(gait*.8+k*2.)*.4*k*k;q.z+=(cos(gait*.6)*.25-flinch*.9)*k*k;}
    else if(pv.w>2.5){float a=(.10+.12*sin(gait*.7)+flinch*.6)*smoothstep(0.,.35,k);q.yz=turn(-a)*q.yz;}
-   else if(pv.w>1.5){q.xy=turn(side*(sin(gait*1.3-k*1.5)*.5+flinch*.7)*smoothstep(0.,.25,k))*q.xy;}
-   else if(pv.w>.5){q.xz=turn(side*sin(ph)*.42*smoothstep(0.,.3,k))*q.xz;q.y+=(max(0.,cos(ph))*.85+flinch*1.5*step(.2,pv.z))*k*k;}
+   else if(pv.w>1.5){q.xy=turn(side*(sin(gait*1.3-k*1.5)*.5*(1.-shore)+flinch*.5)*smoothstep(0.,.25,k))*q.xy;q.z+=shore*st.x*walk.x*k;q.y+=shore*st.y*.4*k;body=1.-k*shore;}
+   else if(pv.w>.5){
+    // Legs trail and paddle at sea and take planted steps ashore; the knee lifts first.
+    q.yz=turn((1.15+sin(ph)*.25)*(1.-shore)*smoothstep(0.,.3,k))*q.yz;q.z+=shore*st.x*walk.x*k;q.y+=(shore*st.y*(.55*k*k+.35*k)+flinch*1.1*step(.2,pv.z)*k*k)*min(1.,abs(pv.y-q.y)+.4);body=1.-k*shore;}
    transformed=pv.xyz+q;
    float tail=smoothstep(1.,-4.5,z0),front=smoothstep(-1.,2.5,z0);
    transformed.x+=sin(z0*1.05+gait)*(.08+.55*tail)*swim+flinch*sin(gait*9.+z0)*.05;
-   transformed.y+=sin(gait*2.)*.06+flinch*front*front*.95;transformed.z-=flinch*front*.4;
+   transformed.y+=sin(gait*2.)*.06*body+flinch*front*front*.95;transformed.z-=flinch*front*.4;
+   // Ashore: the spine bends side to side with the steps, the chest heaves over the forelimbs, or a wave rolls along a legless body.
+   vec2 lead=tread(gait);float s0=fract(gait/6.28318),heave=s0<.62?sin(3.14159*s0/.62):0.;
+   transformed.x+=shore*walk.y*sin(z0*.75)*cos(gait)*body;
+   transformed.y+=shore*body*(walk.z*heave*(.35+.65*fore)+walk.w*max(0.,sin(gait-z0*1.15+1.2)))+shore*leap*lead.y;
   }
   #include <project_vertex>`)}
- mesh(geo,hide,0,0,0,p).frustumCulled=false
- p.userData.face=part.eyes.map(([x,y,z,r])=>{
-   const lure=type===2&&!x,o=mesh(new T.SphereGeometry(r,10,7),lure?amber:eye,x,y,z,p);o.userData={x,y,z,lure}
-   beacon(o,0,0,lure?0:.06,lure?0xffa66c:0xbcf5e4,lure?3.1:r*9);return o
+ const body=mesh(geo,hide,0,0,0,p);body.frustumCulled=false;body.castShadow=true
+ p.userData.face=part.eyes.map(([x,y,z,r,kind,id,k])=>{
+   const lure=kind===2,o=mesh(new T.SphereGeometry(r,12,8),lure?amber:eye,x,y,z,p);o.userData={x,y,z,lure,id,k}
+   o.userData.shine=beacon(o,0,0,lure?0:.05,lure?(type===3?0x9fe8ff:0xffa66c):type===5?0xffc060:0xbcf5e4,lure?(type===3?5:3.4):r*(type===4?6:9));o.userData.size=o.userData.shine.scale.x;return o
  })
  return p
 }
 // Advance one creature's rig. The eyes and lure repeat the shader's motion for their own spot.
-function animateBeast(p,dt,pace,flinch,swim){
- const u=p.userData.u,ease=1-Math.exp(-7*dt);u.gait.value+=dt*pace;u.flinch.value+=(flinch-u.flinch.value)*ease;u.swim.value+=(swim-u.swim.value)*ease
+// shore: 0 swimming, 1 walking. pace: how fast the gait turns; paceFor() matches it to real speed so feet do not slide.
+const paceFor=(type,speed)=>gaits[type][1]?Math.min(15,Math.PI*speed*.62/(gaits[type][1]*beastScale[type])):6
+function animateBeast(p,dt,pace,flinch,swim,shore=0){
+ const {u,part}=p.userData,quick=1-Math.exp(-7*dt);u.gait.value+=dt*pace;u.flinch.value+=(flinch-u.flinch.value)*quick;u.swim.value+=(swim*part.swim-u.swim.value)*quick;u.shore.value=shore
  const g=u.gait.value,f=u.flinch.value
+ const [,,bend,heave,wave,leap]=gaits[p.userData.type],s0=g/tau%1,push=s0<.62?Math.sin(Math.PI*s0/.62):0,lead=s0<.62?0:Math.sin(Math.PI*(s0-.62)/.38)
  for(const o of p.userData.face){
-   const {x,y,z,lure}=o.userData,front=ease3(z)
-   o.position.set(x+Math.sin(z*1.05+g)*.08*u.swim.value+f*Math.sin(g*9+z)*.05+(lure?Math.sin(g*.8+2)*.4:0),y+Math.sin(g*2)*.06+f*front*front*.95,z-f*front*.4+(lure?Math.cos(g*.6)*.25-f*.9:0))
+   const {x,y,z,lure,id,k}=o.userData,front=ease3(z),stalk=lure&&part.rig[id-1]?.[3]===4
+   o.position.set(x+shore*bend*Math.sin(z*.75)*Math.cos(g)+Math.sin(z*1.05+g)*.08*u.swim.value+f*Math.sin(g*9+z)*.05+(stalk?Math.sin(g*.8+k*2)*.4*k*k:0),y+Math.sin(g*2)*.06+f*front*front*.95+shore*(heave*push*(.35+.65*ease(-1.5,1.5,z))+wave*Math.max(0,Math.sin(g-z*1.15+1.2))+leap*lead),z-f*front*.4+(stalk?(Math.cos(g*.6)*.25-f*.9)*k*k:0))
  }
 }
 const ease3=z=>ease(-1,2.5,z)
 const shipScale=2.7,vessels=[vessel(),vessel()];for(const o of vessels)o.scale.setScalar(shipScale)
-const beasts=[beast(0),beast(1),beast(2)]
-for(const o of [...vessels,...beasts])o.visible=false
+// Pools per kind, in the order of the encounters list.
+const beasts=[4,3,2,3,3,1,1,2,1,2].map((n,type)=>Array.from({length:n},()=>beast(type)))
+// A free model of that kind; the pool grows if a night ever needs more at once.
+function freeModel(kind){const pool=kind?beasts[kind-1]:vessels;let o=pool.find(o=>!o.visible);if(!o)pool.push(o=kind?beast(kind-1):vessel());return o}
+for(const o of [...vessels,...beasts.flat()])o.visible=false
 const horizon=new T.SphereGeometry(.14,8,6),stars=new T.InstancedMesh(horizon,new T.MeshBasicMaterial({color:0xe6e7cf}),74)
 scene.add(stars)
 for(let i=0;i<74;i++){
@@ -502,13 +623,16 @@ function drawWorld(timer,night,quality){
  skyU.night.value=oceanUniform.night.value=night;oceanUniform.time.value=timer
  oceanUniform.ray.value.set(0,0,-1).applyEuler(beam.rotation)
  stars.visible=night>.74
+ const strike=rainU.flash.value
  sun.castShadow=quality>=46
- ambient.intensity=1.75-1.1*night;sun.intensity=3.5-3.1*night
- sun.color.setRGB(1,.82+night*.12,.66+night*.34)
- scene.fog.color.setRGB(.52-.498*night,.62-.578*night,.65-.586*night,T.LinearSRGBColorSpace)
- scene.fog.density=.0046+night*.0052
- lantern.intensity=5+31*lampPower;skins.glass.emissiveIntensity=.16+1.5*lampPower
- renderer.render(scene,camera)
+ ambient.intensity=1.75-1.60*night+strike*1.6;sun.intensity=3.5-3.38*night
+ const gold=4*night*(1-night)
+ sun.color.setRGB(1,.82+night*.12-.24*gold,.66+night*.34-.42*gold)
+ scene.fog.color.setRGB(.52-.5135*night+.13*gold,.62-.6075*night+.03*gold,.65-.63*night,T.LinearSRGBColorSpace)
+ scene.fog.density=.0046+night*.0016
+ lantern.intensity=5-4*night+22*lampPower;skins.glass.emissiveIntensity=.16+1.5*lampPower
+ spot.castShadow=quality>=46;spot.shadow.autoUpdate=lampPower>.02&&night>.3
+ develop(quality)
 }
 base.set(0,0,0)
 // Architectural detailing and layered cliff mesh.
@@ -638,17 +762,62 @@ for(let j=0;j<4;j++){
    o.rotation.set(rand(),rand()*tau,rand());o.scale.set(5+rand()*8,2+rand()*5,5+rand()*7)
  }
 }
+// Things to climb, as a height map: the highest stone over each quarter metre.
+const cragCell=.25,cragW=384,cragD=448,crag=new Float32Array(cragW*cragD).fill(-9)
+function addCrag(geo,matrix){
+ const P=geo.attributes.position,I=geo.index,v=[0,1,2].map(()=>new T.Vector3())
+ for(let i=0;i<I.count;i+=3){
+  v.forEach((p,k)=>{p.fromBufferAttribute(P,I.getX(i+k)).applyMatrix4(matrix);p.x=p.x/cragCell+cragW/2;p.z=p.z/cragCell+cragD/2})
+  const [a,b,c]=v,area=(b.x-a.x)*(c.z-a.z)-(c.x-a.x)*(b.z-a.z);if(Math.abs(area)<1e-6)continue
+  for(let w=Math.max(0,Math.ceil(Math.min(a.z,b.z,c.z)));w<=Math.min(cragD-1,Math.max(a.z,b.z,c.z));w++)for(let u=Math.max(0,Math.ceil(Math.min(a.x,b.x,c.x)));u<=Math.min(cragW-1,Math.max(a.x,b.x,c.x));u++){
+   const s=((u-a.x)*(c.z-a.z)-(c.x-a.x)*(w-a.z))/area,t=((b.x-a.x)*(w-a.z)-(u-a.x)*(b.z-a.z))/area
+   if(s>=0&&t>=0&&s+t<=1)crag[w*cragW+u]=Math.max(crag[w*cragW+u],a.y+s*(b.y-a.y)+t*(c.y-a.y))
+  }
+ }
+}
+// Where the feet rest at a point: the ground, or the stone on top of it.
+// What a walking creature stands on: the island, its stones, the beach and the sea bed.
+const floorAt=(x,z)=>{const f=footing(x,z);return f>ground(x,z)+.02?f:bed(x,z)}
+function footing(x,z){
+ const g=ground(x,z),u=x/cragCell+cragW/2,w=z/cragCell+cragD/2,i=Math.floor(u),j=Math.floor(w);if(i<0||j<0||i>cragW-2||j>cragD-2)return g
+ const at=(a,b)=>Math.max(g,crag[(j+b)*cragW+i+a]),s=u-i,t=w-j
+ return (at(0,0)*(1-s)+at(1,0)*s)*(1-t)+(at(0,1)*(1-s)+at(1,1)*s)*t
+}
+// Ground kept clear for what the keeper may build: [x, z, room]
+const plots=[[5.4,14.6,1.5],[3.6,-8.4,1.1],[12.4,32.4,2.6]]
+// Bushes slow the keeper down: [x, z, radius, how much]. Trunks stop them: [x, z, radius].
+const bushes=[],trunks=[]
+// The rest of the island: a life lived here, and what the sea has left behind.
+{const climb=o=>{o.updateMatrixWorld(true);o.traverse(m=>m.isMesh&&m.material!==skins.cloth&&addCrag(m.geometry,m.matrixWorld))}
+ const spot=(name,x,z,turn=0,s=1,sink=0)=>{const o=prop(name,x,ground(x,z)-sink,z,turn);o.scale.setScalar(s);return o}
+ {const o=spot('rowboat',5.6,22.4,-.7);o.rotation.z=.12;o.quaternion.premultiply(slopeTurn(5.6,22.4))}climb(spot('wreck',25,-12,.7,1.15,.35));spot('woodpile',4.35,7.2,Math.PI/2);spot('garden',9.4,9.6,.12);spot('garden',9.4,12.2,.12,.94);spot('anchor',-3.1,21.6,.5)
+ for(const [name,x,z,t,s] of trees){spot(name,x,z,t,s,.12);trunks.push([x,z,(name==='oak'?.36:name==='rowan'?.24:.29)*s])}
+ for(const [x,z,t,s] of drift){const o=spot('driftwood',x,z,t,s,.05);o.quaternion.premultiply(slopeTurn(x,z));climb(o)}
+ stones.forEach(o=>{for(let i=0;i<o.count;i++){o.getMatrixAt(i,dummy.matrix);addCrag(o.geometry,dummy.matrix)}})
+ // Keep the eyes out of the stone: widen everything by one cell.
+ {const c=crag.slice();for(let j=1;j<cragD-1;j++)for(let i=1;i<cragW-1;i++){const k=j*cragW+i;crag[k]=Math.max(...[-cragW-1,-cragW,1-cragW,-1,0,1,cragW-1,cragW,cragW+1].map(d=>c[k+d]))}}
+ // Room for a plant: bare, walkable earth with no stone, trunk, path, find or other bush inside its reach.
+ const roomFor=(x,z,r)=>plots.every(p=>Math.hypot(p[0]-x,p[1]-z)>p[2]+r)&&!(Math.abs(x)<2+r&&z>2||Math.abs(x+5.5)<1.7+r&&z>-3&&z<18.5||Math.hypot(x,z)<5.4+r||Math.abs(x)<3.9+r&&z>2&&z<13.4)&&Math.hypot(x,z*.86)<34*cove(Math.atan2(z,x))
+  &&[0,1,2,3,4,5,6].every(k=>{const a=k*tau/6,q=k<6?r:0,u=x+q*Math.cos(a),w=z+q*Math.sin(a);return footing(u,w)-ground(u,w)<.03})&&trunks.every(t=>Math.hypot(t[0]-x,t[1]-z)>t[2]+r+.25)&&finds.every(f=>Math.hypot(f[0]-x,f[1]-z)>r+.45)&&!(Math.abs(x-9.4)<1.6+r&&Math.abs(z-10.9)<2.2+r)&&Math.hypot(x-4.35,z-7.2)>1.3+r&&Math.hypot(x-5.6,z-22.4)>2+r&&Math.hypot(x+3.1,z-21.6)>1+r
+ // Gorse grows in drifts: the big ones in the lee of an outcrop, smaller ones trailing away downwind.
+ const gorse=[];for(const [cx,cz,n] of [[12.6,-6,6],[-18.6,-9.2,6],[1.8,-18.4,5],[19.4,4.4,5],[-7.6,-10.2,4],[16.6,-14.2,5],[-20.4,12.8,5],[14,7.6,4],[-11,12,5],[7.5,17,4],[-14,-1,4]])
+  for(let i=0,tries=0;i<n&&tries<90;tries++){const a=.4+rand()*2.2+(rand()<.2?3:0),r=1+i*.55+tries*.04+rand()*.8,s=Math.max(.7,1.7-i*.2+rand()*.25),x=cx+r*Math.cos(a),z=cz+r*Math.sin(a);if(!roomFor(x,z,.42*s)||gorse.some(g=>Math.hypot(g[0]-x,g[2]-z)<.4*(g[4]+s)))continue;gorse.push([x,ground(x,z)-.05*s,z,rand()*tau,s,s,s,1]);bushes.push([x,z,.55*s,1]);i++}
+ props('gorse',gorse)
+ // Ferns in the shade of the trees, sea thrift in clumps toward the shore.
+ {const list=[];for(let i=0;i<260&&list.length<72;i++){const [px,pz]=trunks[i%6],a=rand()*tau,r=.8+rand()*2.6,x=px+r*Math.cos(a),z=pz+r*Math.sin(a),s=1.1+rand()*1.1;if(!roomFor(x,z,.2)||bushes.some(b=>Math.hypot(b[0]-x,b[1]-z)<(b[3]<1?.5:.8)*b[2]+.2*s))continue;bushes.push([x,z,.42*s,.4]);list.push([x,ground(x,z)-.03,z,rand()*tau,s,s,s,1])}props('fern',list)}
+ {const list=[];for(let k=0;k<26;k++){const a=rand()*tau,r=22+rand()*13,cx=r*Math.cos(a)*cove(a),cz=r*1.1*Math.sin(a)*cove(a);for(let i=0;i<7;i++){const x=cx+(rand()-.5)*2.4,z=cz+(rand()-.5)*2.4;{const s=.8+rand()*.9;if(roomFor(x,z,.16)&&bushes.every(b=>Math.hypot(b[0]-x,b[1]-z)>b[2]*.8))list.push([x,ground(x,z)-.012,z,rand()*tau,s,s,s,1])}}};props('thrift',list)}
+ for(const [x,z,w,d] of [[5.6,22.4,2.6,1.8],[4.35,7.2,.9,2.1],[9.4,9.6,2.6,1.4],[9.4,12.2,2.5,1.3],[-3.1,21.6,.8,1.1]])walls.push({x,z,w,d})}
 // Batch static boards, tiles and blocks by surface material.
 scene.updateMatrixWorld(true)
 const batches=new Map()
 for(const o of scene.children){
  if(o.geometry!==cube||!o.isMesh)continue
- const list=batches.get(o.material)||[]
- list.push(o);batches.set(o.material,list)
+ const key=o.material.uuid+stair.has(o),list=batches.get(key)||[]
+ list.push(o);batches.set(key,list)
 }
-for(const [material,objects] of batches){
+for(const objects of batches.values()){
  if(objects.length<4)continue
- const batch=new T.InstancedMesh(cube,material,objects.length)
+ const batch=new T.InstancedMesh(cube,objects[0].material,objects.length);batch.customDepthMaterial=objects[0].customDepthMaterial
  objects.forEach((obj,i)=>{batch.setMatrixAt(i,obj.matrixWorld);scene.remove(obj)})
  batch.castShadow=true;batch.receiveShadow=true;scene.add(batch)
 }

@@ -32,14 +32,27 @@ meter::-moz-meter-bar{background:var(--brass)}
 #strip footer{display:flex;justify-content:space-between;margin-top:6px;padding-top:6px;border-top:1px solid #8f775055;font-size:14px}
 #scope{right:18px;top:16px;min-width:180px;font-variant-numeric:tabular-nums}
 #scope div{display:grid;grid-template-columns:1fr auto;gap:2px 14px;align-items:center}#scope div+div{margin-top:6px}#scope meter{grid-column:1;min-width:150px}
-#guide{left:18px;top:150px;max-width:226px;color:#fbe7bd}
+#guide{left:18px;top:172px;max-width:226px;color:#fbe7bd}
 #look{left:50%;top:16px;transform:translateX(-50%);white-space:nowrap}
-#notice{bottom:17%;left:50%;transform:translateX(-50%);color:#ffe2a6;font-size:18px;text-align:center}
+#notice{bottom:calc(8% + 112px);left:50%;transform:translateX(-50%);color:#ffe2a6;font-size:18px;text-align:center}
 #prompt{bottom:8%;left:50%;transform:translateX(-50%);text-align:center;font-size:17px;white-space:nowrap}
+#prompt strong{display:block;font-size:19px;color:#f8deb0;font-weight:600;line-height:1.25}#prompt em{display:block;font-style:normal;font-size:14px;opacity:.86}#prompt span{display:block;margin-top:5px}#prompt b:not(:first-child){margin-left:18px}
 #prompt b{display:inline-block;min-width:25px;padding:0 7px;margin-right:8px;background:var(--ivory);color:var(--ink);border-radius:3px;font-weight:700}
 #scope:empty,#notice:empty,#guide:empty,#prompt:empty{display:none}
+#mark{position:absolute;top:calc(50% + 50px);left:50%;transform:translateX(-50%);text-align:center;font-size:14px;text-shadow:0 1px 5px #000,0 0 14px #000;white-space:nowrap}#mark strong{font-size:18px;color:#f8deb0}
+#craft{position:absolute;bottom:8%;left:50%;width:380px;transform:translateX(-50%);background:#0c1c24d9;border:1px solid #8f775088;border-radius:3px;padding:10px 16px 11px;text-align:center}
+#craft header{display:flex;justify-content:space-between;align-items:center;font-size:18px;color:#f8deb0}#craft u{display:inline-block;width:11px;height:11px;margin-left:5px;border:1.5px solid var(--brass);border-radius:50%;text-decoration:none}#craft u.on{background:var(--brass)}
+#craft .bar{position:relative;height:22px;margin:8px 0;background:#2d434b;border-radius:3px;overflow:hidden}#craft .bar i{position:absolute;top:0;bottom:0}#craft .zone{background:linear-gradient(#f3cf8c,#cf9a4c)}#craft .mark{width:4px;margin-left:-2px;background:#fff8e1;box-shadow:0 0 0 1.5px #0c1c24}#craft .bar.bad{background:#7c3428}#craft .bar.good{background:#3f6e52}
+#craft p{margin:0;font-size:14px}#craft p b{display:inline-block;min-width:22px;padding:0 6px;margin:0 5px 0 12px;background:var(--ivory);color:var(--ink);border-radius:3px}
+#scope .far{display:block;color:#a9c4c0}
+#dim{position:absolute;inset:0;background:#03070a;opacity:0}#weak{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,transparent 40%,#0a0d0ff0)}
+article.wide{width:min(1220px,100%);padding:14px 22px 10px}.wide h2{font-size:30px;margin-bottom:4px}.wide>p{font-size:15px;line-height:1.35;margin-bottom:9px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:7px;margin-bottom:8px}
+.card{display:flex;flex-direction:column;text-align:left;margin:0;padding:7px 10px 6px;font-weight:400;font-size:13px;line-height:1.24}.card b{font-size:15px;color:#f8deb0;margin-bottom:2px}.card i{font-style:normal;color:#e9c385;margin-top:auto;padding-top:3px}.card.now{border-color:#e9c385;outline:1px solid #e9c385}.card.have{opacity:.8;border-color:#6f9a80;background:#23443d}.card.have i{color:#9fd8b4}
 #cross{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:6px;height:6px;background:#fff8e1;border-radius:50%;box-shadow:0 0 0 1.5px #0c1c2499;transition:transform .12s}
 #cross.on{transform:translate(-50%,-50%) scale(2);background:var(--brass)}
+#carry{position:absolute;left:18px;bottom:16px;background:#0c1c24d9;border-radius:3px;padding:7px 13px}#carry:empty{display:none}
+#carry div{display:flex;justify-content:space-between;align-items:center;gap:14px}#carry div+div{margin-top:4px}
+.tag{display:inline-block;font-style:normal;font-weight:700;font-size:13px;line-height:1.35;padding:1px 9px;border-radius:3px;background:var(--c);color:#101c1c}#prompt .tag{margin:3px 0 0}
 #touch{position:absolute;inset:auto 2% 2%;display:flex;gap:6px;justify-content:flex-end;pointer-events:none}
 #touch button{pointer-events:auto;padding:10px 14px;margin:0}#touch #break{order:-1;margin-right:auto}
 /* Taking the light: the view closes in and a bearing tape slides down. */
@@ -48,6 +61,7 @@ meter::-moz-meter-bar{background:var(--brass)}
 #tape{position:absolute;top:14px;left:50%;width:min(380px,36vw);translate:-50% 0;border-bottom:1px solid #d9b07199;opacity:0;transform:translateY(-26px);transition:opacity .45s,transform .45s}
 #ring{position:absolute;top:50%;left:50%;width:74px;height:74px;translate:-50% -50%;border-radius:50%;opacity:0;transform:scale(1.7) rotate(-50deg);transition:opacity .5s,transform .7s cubic-bezier(.2,.9,.3,1.2);background:conic-gradient(#f6cf88 calc(var(--p,0)*360deg),#f7ecd44d 0);mask:radial-gradient(closest-side,transparent 92%,#000 94%);-webkit-mask:radial-gradient(closest-side,transparent 92%,#000 94%)}
 .aim #vig{opacity:1}.aim #tape,.aim #ring{opacity:1;transform:none;transition-delay:.45s}.aim #look{top:76px}
+#craft:not([hidden])~#notice,#notice:has(~#craft:not([hidden])){bottom:calc(8% + 134px)}
 #notice:not(:empty){animation:rise .35s ease-out}article{animation:settle .35s ease-out}
 @keyframes rise{from{opacity:0;translate:0 6px}}@keyframes settle{from{opacity:0;translate:0 16px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -56,12 +70,12 @@ meter::-moz-meter-bar{background:var(--brass)}
  #menu{padding-block:8px}article{padding:12px 20px}h2{font-size:26px;margin-bottom:6px}article p{font-size:14px;margin-bottom:8px}label{font-size:14px;padding:2px 0}button{font-size:14px;padding:6px 12px}
  .title .lead{font-size:14px;margin-block:4px 8px}.title article{width:min(330px,42vw)}
  #strip{left:10px;top:8px;width:190px;padding:6px 10px}#strip header{font-size:16px;margin-bottom:3px}#strip div,#strip footer{font-size:12px}#strip footer{margin-top:3px;padding-top:3px}
- #scope{right:10px;top:8px;font-size:13px}#guide{left:10px;top:112px;font-size:13px;max-width:190px}#prompt{bottom:18%;font-size:14px}#notice{bottom:29%;font-size:15px}
+ #scope{right:10px;top:8px;font-size:13px}#guide{left:10px;top:132px;font-size:13px;max-width:190px}#prompt{bottom:18%;font-size:14px}#notice{bottom:29%;font-size:15px}
  .aim #prompt{bottom:2%;font-size:12px;padding:4px 10px}.aim #notice{bottom:13%}
 }
 @media(orientation:portrait){.title article{width:min(80vw,470px)}#menu.title{background:#10212b90}}
 </style>
-<div id="hud" hidden><div id="vig"></div><div id="hurt"></div><div id="strip"></div><div id="scope"></div><div id="guide"></div><div id="notice"></div><div id="prompt"></div><div id="look" hidden>Hold and drag to look · click to capture the mouse</div><canvas id="tape" width="760" height="72"></canvas><div id="ring"></div><div id="cross"></div></div>
+<div id="hud" hidden><div id="vig"></div><div id="hurt"></div><div id="weak"></div><div id="strip"></div><div id="scope"></div><div id="guide"></div><div id="notice"></div><div id="prompt"></div><div id="carry"></div><div id="craft" hidden><header><span></span><span></span></header><div class="bar"><i class="zone"></i><i class="mark"></i></div><p></p></div><div id="look" hidden>Hold and drag to look · click to capture the mouse</div><canvas id="tape" width="760" height="72"></canvas><div id="ring"></div><div id="mark"></div><div id="cross"></div><div id="dim"></div></div>
 <div id="touch" hidden><button id="use">Interact</button><button id="break">Pause</button></div>
 <section id="menu"></section>
-<script src="three.min.js"></script><script src="props.js"></script><script src="materials.js"></script><script src="creatures.js"></script><script src="world.js"></script><script src="motion.js"></script><script src="sounds.js"></script><script src="game.js"></script></html>
+<script src="three.min.js"></script><script src="props.js"></script><script src="trees.js"></script><script src="materials.js"></script><script src="creatures.js"></script><script src="world.js"></script><script src="air.js"></script><script src="goods.js"></script><script src="motion.js"></script><script src="hands.js"></script><script src="carry.js"></script><script src="sounds.js"></script><script src="game.js"></script></html>

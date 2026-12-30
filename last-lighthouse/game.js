@@ -4,62 +4,100 @@ const strip=document.querySelector('#strip'),scope=document.querySelector('#scop
 let device=matchMedia('(pointer:coarse)').matches?'touch':'mouse'
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),mix=(a,b,t)=>a+(b-a)*t,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 const normal={day:300,night:180},short={day:60,night:36}
-const settings={sens:45,invert:false,brightness:50,quality:70,master:65,effects:70,steady:false,fast:false}
+const settings={sens:45,invert:false,brightness:50,master:65,effects:70,steady:false,fast:false}
+// The first five nights: [seconds in, kind, compass side in degrees (positive is west)]. plan() writes every night after them.
 const schedules=[
- [[20,0,-24],[70,1,26]],
- [[16,0,36],[44,1,-24],[84,0,-52],[117,1,20]],
- [[14,0,-34],[44,2,57],[68,0,21],[109,1,-57],[138,2,14]],
- [[14,0,40],[36,3,-53],[57,1,13],[83,0,-19],[100,2,55],[141,3,18]],
- [[12,0,-38],[32,2,48],[54,0,46],[70,3,-57],[90,1,-12],[115,0,23],[123,2,-54],[142,3,31]]
+ [[12,0,-24],[46,1,34],[80,0,36],[102,1,-62],[132,4,10]],
+ [[8,0,36],[26,1,-72],[34,1,-40],[52,8,-20],[55,8,-8],[58,4,14],[72,0,-40],[84,2,62],[92,1,20],[116,5,-28],[124,4,50],[136,8,34],[139,8,44],[146,1,-60]],
+ [[6,1,30],[12,0,-34],[24,2,-96],[32,1,-60],[44,8,70],[47,8,82],[54,5,42],[60,0,21],[68,4,70],[76,3,-20],[86,9,6],[98,1,-58],[108,2,58],[118,0,-46],[122,8,-10],[125,8,4],[130,5,8],[138,4,-80],[146,1,40]],
+ [[5,1,72],[9,5,40],[16,0,0],[28,2,-108],[34,1,-70],[40,4,-40],[48,7,-28],[63,0,-22],[68,1,64],[74,5,-52],[80,4,10],[90,9,58],[98,2,76],[106,1,48],[114,0,-62],[118,8,-44],[121,8,-30],[126,5,24],[131,2,-84],[137,4,46],[145,1,-36]],
+ [[4,0,-38],[8,5,60],[14,1,30],[25,2,-100],[29,10,2],[32,4,-70],[46,3,-34],[50,0,46],[55,2,80],[60,1,8],[63,7,54],[65,5,-60],[71,4,34],[86,6,-8],[92,1,64],[100,10,-26],[103,5,40],[109,0,-50],[120,2,-90],[128,1,70],[131,9,24],[133,5,-30],[138,4,0],[145,2,52],[151,1,14]]
 ]
 const encounters=[
- {name:'Cargo ship',window:33,hold:4,r0:107,r1:75},
- {name:'Lurker',window:24,hold:2,r0:68,r1:5,damage:24},
- {name:'Climber',window:30,hold:3,r0:73,r1:5,damage:33},
- {name:'Mimic',window:27,hold:2.6,r0:77,r1:5,damage:29}
+ {name:'Cargo ship',call:'horn',text:'Lost in the dark. Condense the light on it to guide it past the rocks.',window:33,hold:3.6,r0:107,r1:75,mid:2},
+ {name:'Lurker',text:'Swims low and fast, then runs like a crocodile. The condensed light burns it.',window:26,hold:2,r0:72,r1:5,damage:22,mid:1},
+ {name:'Climber',text:'Six legs, and it remembers the way up. Burn it before it lands.',window:32,hold:3,r0:78,r1:5,damage:30,mid:2.6},
+ {name:'Mimic',call:'mimic',text:'It wears a mast and a lamp to look like a ship. It is not a ship.',window:29,hold:2.7,r0:80,r1:5,damage:27,mid:2},
+ {name:'Drifter',text:'Drifts in on the fog. If it reaches the lamp it drinks your oil.',window:34,hold:1.5,r0:64,r1:4.6,damage:8,drink:18,mid:4},
+ {name:'Skitter pack',text:'Three at once, all claws. Keep the light on them.',window:24,hold:2.3,r0:62,r1:5,damage:20,mid:1},
+ {name:'Leviathan',text:'As old as the rock. Burn it until it lets go.',window:44,hold:7.5,r0:96,r1:46,damage:55,mid:8},
+ {name:'Hammerbull',text:'Two tons of temper that hauls itself up the beach. Slow to burn.',window:40,hold:5,r0:74,r1:6.5,damage:42,mid:1.6},
+ {name:'Mudleaper',text:'Small and quick, and never alone. One touch of the light turns it.',window:17,hold:1.1,r0:60,r1:5,damage:12,mid:.8},
+ {name:'Stilt',text:'Wades where others swim, and steps over spikes and walls.',window:46,hold:4.2,r0:92,r1:7,damage:34,mid:1.5},
+ {name:'Cloak ray',text:'Flies through the water and walks on its wrists. Burns best once it is ashore.',window:28,hold:2.6,r0:84,r1:5,damage:26,mid:.8}
 ]
-const fresh=()=>({day:1,phase:'day',left:300,hp:100,fuel:145,tank:58,food:2,scrap:3,crates:2,bench:0,boxes:[0,0,0],
- upgrades:[false,false,false],saved:0,repelled:0,delivered:0,today:0,ended:'',fast:false})
-let data=fresh(),stored=false,screen='title',state='title',heading=0,pitch=0,beamAngle=0,aim=false,shutter=true
-let clock=0,night=0,events=[],progress=0,keys={},carry=false,remaining=0,flash=0,damageTilt=0,noticeText='',target,startedAt=0,last=0,foodReady=true
-let x=0,z=34,height=0,visualHeight=0,vx=0,vz=0,turn=0,touchMove,touchLook,dragLook=false,gamepad=[]
-const display=Math.floor
+// Weather by night: how thick the mist lies, how hard it rains, lightning or not.
+const weather=[[.8,0,0],[1.5,0,0],[1.1,.5,0],[2,.25,0],[1.2,1,1]]
+const sky=()=>weather[data.day<6?data.day-1:data.day%5?(data.seed+data.day*3)%4:4]
+// Seeded dice, so a saved run keeps the nights it was dealt.
+const dice=n=>()=>{n=(n+0x6D2B79F5)|0;let t=Math.imul(n^n>>>15,1|n);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
+const threat=[0,1,1.4,1.5,1.1,1.3,6,2.2,1,2,1.5]
+let dealt={}
+// The creatures and ships of a night. From the sixth on each is bigger than the last, with the Leviathan every fifth.
+function plan(day=data.day){
+ if(day<6)return schedules[day-1]
+ const key=data.seed+':'+day;if(dealt.key===key)return dealt.list
+ const roll=dice(data.seed+day*7919),side=k=>Math.round((roll()*2-1)*k),list=[0,1,2].map(i=>[4+i*51+Math.floor(roll()*5),0,side(60)]),kinds=[]
+ let budget=Math.min(140,40+5.5*(day-5));if(day%5===0){list.push([80,6,side(30)]);if(day>14)list.push([34,6,side(60)]);budget-=6}
+ while(budget>0){const kind=[1,1,2,3,4,5,5,7,8,8,9,10][Math.floor(roll()*12)];kinds.push(kind);budget-=threat[kind]}
+ kinds.forEach((kind,i)=>{const at=6+146*(i+roll()*.8)/kinds.length,az=side(kind===9?70:105);list.push([at,kind,az]);if(kind===8)list.push([at+2.5,8,az+12])})
+ dealt={key,list:list.sort((a,b)=>a[0]-b[0])};return dealt.list
+}
+const fresh=()=>({day:1,phase:'day',left:300,hp:100,tank:58,fed:75,crates:2,bench:0,loose:[],hands:[],wash:[],holes:[],
+ stock:[['oilcan','demijohn'],['loaf','tin'],['scrap','gear','pipe']],fitted:[],plan:'',sites:{},seed:Math.floor(Math.random()*1e6),retried:false,saved:0,repelled:0,delivered:0,today:0,ended:'',fast:false})
+let data=fresh(),best=0,stored=false,screen='title',state='title',heading=0,pitch=0,wantHeading=0,wantPitch=0,aim=false
+let squeeze=false,tight=0,beamYaw=0,beamTip=-.12
+let clock=0,night=0,events=[],progress=0,keys={},carry=false,tool=false,job=null,craft=null,meal=null,sleepy=0,flash=0,damageTilt=0,noticeText='',target,startedAt=0,last=0
+let x=0,z=34,height=0,visualHeight=0,vx=0,vz=0,touchMove,touchLook,dragLook=false,gamepad=[]
 try{
  const saved=JSON.parse(localStorage.lastLighthouse||'null')
  if(saved?.settings)for(const k in settings)if(typeof settings[k]===typeof saved.settings[k])settings[k]=typeof settings[k]==='number'?clamp(saved.settings[k],0,100):saved.settings[k]
- if(saved?.data&&Number.isInteger(saved.data.day)&&saved.data.day>=1&&saved.data.day<=5&&Array.isArray(saved.data.boxes)&&saved.data.boxes.length===3&&Array.isArray(saved.data.upgrades)&&saved.data.upgrades.length===3&&['day','night'].includes(saved.data.phase)&&saved.data.boxes.every(v=>Number.isFinite(v)&&v>=0)&&saved.data.upgrades.every(v=>typeof v==='boolean')&&['left','hp','fuel','tank','food','scrap','crates','bench','saved','repelled','delivered','today'].every(k=>Number.isFinite(saved.data[k])&&saved.data[k]>=0)){
-   data={...fresh(),...saved.data};stored=true
+ if(Number.isInteger(saved?.best)&&saved.best>0)best=saved.best
+ const d=saved?.data,known=(list,book)=>Array.isArray(list)&&list.every(id=>Object.hasOwn(book,id))
+ if(d&&Number.isInteger(d.day)&&d.day>=1&&d.day<1e4&&(d.seed===undefined||Number.isInteger(d.seed)&&d.seed>=0)&&(!d.plan||Object.hasOwn(upgrades,d.plan))&&(!d.sites||typeof d.sites==='object'&&Object.entries(d.sites).every(([id,n])=>Object.hasOwn(upgrades,id)&&Number.isInteger(n)&&n>=0&&n<stepsOf(id)))&&['day','night'].includes(d.phase)&&['left','hp','tank','fed','crates','bench','saved','repelled','delivered','today'].every(k=>Number.isFinite(d[k])&&d[k]>=0)
+  &&Array.isArray(d.stock)&&d.stock.length===3&&d.stock.every((l,k)=>known(l,goods)&&l.every(id=>goods[id].kind===k))&&known(d.loose,goods)&&known(d.hands,goods)&&known(d.fitted,upgrades)
+  &&Array.isArray(d.wash)&&d.wash.every(w=>Array.isArray(w)&&tideline[w[0]]&&Object.hasOwn(goods,w[1]))
+  &&Array.isArray(d.holes)&&d.holes.every(h=>h&&mendSpots[h.spot]&&Number.isFinite(h.harm)&&h.harm>=0)){
+   data={...fresh(),...d};stored=true
  }
 }catch{}
 let dusk=null
+// A meal or repair already paid for still counts when a save, dawn or dusk cuts it short.
+function owed(d){
+ if(meal)d.fed=Math.min(100,d.fed+feeds(meal)*(3-meal.bites)/3)
+ if(job){const h=d.holes.find(h=>h.spot===job.hole.spot);d.hp=Math.min(hull(),d.hp+h.harm);h.harm=0}
+ return d
+}
 function persist(){
  try{
-   let record={...data,crates:data.crates+Number(carry)}
+   let record=owed({...structuredClone(data),crates:data.crates+Number(carry)})
    if(state==='night'&&dusk&&!data.ended)record=dusk
-   localStorage.lastLighthouse=JSON.stringify({settings,data:record});stored=true
+   localStorage.lastLighthouse=JSON.stringify({settings,best,data:record});stored=true
  }catch{}
 }
 const duration=()=>data.fast?short:normal
-const hull=()=>data.upgrades[2]?135:100
+const has=id=>data.fitted.includes(id),total=k=>data.stock[k].reduce((n,id)=>n+goods[id].n,0)
+const hull=()=>data.fitted.reduce((n,id)=>n+(upgrades[id].hp||0),100),tankSize=()=>has('tank')?120:72,room=()=>has('satchel')?6:3
+const feeds=m=>goods[m.id].n*(m.hot?1.5:1)*(has('smoke')?1.25:1)
+// Hungry work is slow work: 1 when fed, less when hungry, least when starving.
+const vigour=()=>data.fed>20?1:data.fed>0?.8:.62
 const seconds=()=>Math.max(0,Math.ceil(data.left))
 function message(text){noticeText=text;flash=3.8}
-let audio,bus,surf,grit
+let audio,bus,echo,grit
 function unlock(){
  if(!window.AudioContext)return
  if(!audio){
-   audio=new AudioContext();bus=audio.createGain();bus.connect(audio.destination)
-   const samples=audio.createBuffer(1,audio.sampleRate*3,audio.sampleRate),b=samples.getChannelData(0)
+   audio=new AudioContext();bus=audio.createGain();const soft=audio.createDynamicsCompressor();soft.threshold.value=-16;soft.ratio.value=5;bus.connect(soft).connect(audio.destination)
    grit=audio.createBuffer(1,audio.sampleRate*2.5,audio.sampleRate);grit.getChannelData(0).forEach((_,i,a)=>a[i]=Math.random()*2-1)
-   let low=0
-   for(let i=0;i<b.length;i++){low=.982*low+.018*(Math.random()*2-1);b[i]=low*3}
-   const wind=audio.createBufferSource();wind.buffer=samples;wind.loop=true
-   surf=audio.createGain();wind.connect(surf).connect(bus);wind.start()
+   // One generated echo of open water and stone gives every sound the same place to live in.
+   const rate=audio.sampleRate,tail=audio.createBuffer(2,rate*2.4,rate);for(let c=0;c<2;c++){const d=tail.getChannelData(c);let low=0;for(let i=0;i<d.length;i++){const t=i/d.length;low+=(Math.random()*2-1-low)*(.55-.45*t);d[i]=low*(1-t)**3.2}}
+   const room=audio.createConvolver();room.buffer=tail;echo=audio.createGain();echo.gain.value=.34;echo.connect(room).connect(bus);startAmbience()
  }
  if(audio.state==='suspended')audio.resume()
 }
 // cues (sounds.js): layers of [wave, from Hz, to Hz, delay, length, level, lowpass, attack]
-function sound(id,wait=0){
- if(!audio||!settings.effects)return
+function sound(id,wait=0,loud=1,pan=0){
+ if(!audio||!settings.effects||!cues[id])return
  for(const [wave,f0,f1,delay,dur,level,low,attack] of cues[id]){
    const t=audio.currentTime+wait+delay,g=audio.createGain(),noise=wave==='n',o=noise?audio.createBufferSource():audio.createOscillator()
    let from=o,freq=o.frequency
@@ -69,9 +107,10 @@ function sound(id,wait=0){
    }
    if(!noise)o.type={s:'sine',t:'triangle',w:'sawtooth',q:'square'}[wave]
    freq.setValueAtTime(f0,t);freq.exponentialRampToValueAtTime(f1,t+dur)
-   const peak=Math.max(.0002,level*settings.effects*.0045)
+   const peak=Math.max(.0002,level*settings.effects*.0052*loud)
    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+Math.min(attack,dur*.9));g.gain.exponentialRampToValueAtTime(.0001,t+dur)
-   from.connect(g).connect(bus);o.start(t,noise?Math.random()*2:undefined);o.stop(t+dur+.02)
+   if(pan){const side=audio.createStereoPanner();side.pan.value=pan;from.connect(g).connect(side);side.connect(bus);side.connect(echo)}else{from.connect(g).connect(bus);g.connect(echo)}
+   o.start(t,noise?Math.random()*2:undefined);o.stop(t+dur+.02)
  }
 }
 function lock(){
@@ -92,8 +131,8 @@ function button(name,action,primary=false){
  b.onclick=()=>{unlock();sound('start');action()};menu.firstChild.append(b);return b
 }
 function title(){
- state='title';clearMotion();for(const o of [...vessels,...beasts])o.visible=false
- show('title','<h1><img src="title.webp" alt="The Last Lighthouse"></h1>','<span class="lead">Stock the keeper’s cottage by day. Guide ships and guard the coast when the fog rolls in.</span>')
+ state='title';clearMotion();for(const o of [...vessels,...beasts.flat()])o.visible=false
+ show('title','<h1><img src="title.webp" alt="The Last Lighthouse"></h1>','<span class="lead">Stock the keeper’s cottage by day. Guide ships and guard the coast by night. Last as many nights as you can.'+(best?' <b>Your best: '+best+(best>1?' nights':' night')+'.</b>':'')+'</span>')
  if(!graphics){menu.firstChild.insertAdjacentHTML('beforeend','<p>WebGL is unavailable. Enable hardware acceleration or try another browser.</p>');return}
  if(stored&&!data.ended)button('Continue',()=>start(false),true)
  button('New watch',()=>stored?confirmNew():start(true),!stored)
@@ -104,34 +143,43 @@ function confirmNew(){
  button('Start over',()=>start(true),true);button('Keep my watch',title)
 }
 function start(reset){
- carry=false;if(reset){
-   data=fresh();data.fast=settings.fast;data.left=duration().day;dayMeal()
- }
+ carry=tool=false;if(reset){
+   data=fresh();data.fast=settings.fast;data.left=duration().day;tide()
+ }else if(data.phase==='night'&&dusk)data=structuredClone(dusk)
+ else owed(data)
  if(data.phase==='night'){data.left=duration().night;dusk=structuredClone(data)}else dusk=null
  setupPhase();persist();resume()
 }
+// The night leaves things on the beach.
+function tide(){
+ const spots=tideline.map((_,i)=>i).sort(()=>Math.random()-.5)
+ data.wash=spots.slice(0,has('rake')?9:6).map((i,n)=>[i,n<3?some(ofKind(2)):n===3?'mussels':n===4?some(ofKind(0)):some(['mussels',...ofKind(2)])])
+}
+function face(yaw,tip){heading=wantHeading=yaw;pitch=wantPitch=tip}
 function setupPhase(){
  for(const o of vessels)o.scale.setScalar(shipScale)
- lookout=spin=pour=opened=0;kindle=9;clearMotion();state=data.phase;flame=Number(state==='night');night=state==='night'?1:0;aim=false;shutter=true;events=[];progress=0;vx=vz=0
- if(state==='day'){x=0;z=data.day===1?20:15;height=visualHeight=0;heading=Math.PI;pitch=-.06}
- else{x=.79;z=-1.2;height=visualHeight=topY;heading=0;pitch=-.08}
- for(const o of [...vessels,...beasts])o.visible=false
+ lookout=spin=pour=opened=tight=sleepy=0;squeeze=false;job=meal=craft=null;kindle=9;clearMotion();state=data.phase;flame=Number(state==='night');night=state==='night'?1:0;aim=false;events=[];progress=0;vx=vz=hop=hopSpeed=0
+ data.wallLeft=0;if(state==='night')data.wallLeft=has('ram')?3:Number(has('wall'))
+ if(state==='day'){x=0;z=data.day===1?20:15;height=visualHeight=0;face(Math.PI,-.06)}
+ else{x=.79;z=-1.2;height=visualHeight=topY;face(0,-.08)}
+ beamYaw=0;beamTip=-.12
+ for(const o of [...vessels,...beasts.flat()])o.visible=false
 }
 function resume(){show('play','');lock()}
 function pause(){
  if(screen!=='play')return
- show('pause','<h2>Watch paused</h2>','WASD to move · mouse to look · Shift to hurry<br>E to interact · L to shutter the beam · F to refuel<br>Esc pauses. Touch uses left and right drag. Gamepad uses sticks, A to interact, X to refuel and Y to shutter.')
+ show('pause','<h2>Watch paused</h2>','WASD to move · mouse to look · Shift to sprint (it makes you hungry) · Space to jump<br>E to use things · Q to eat what you are holding<br>At the light: hold the mouse button or Space to condense it · F to pour oil')
  button('Resume',resume,true);button('Settings',()=>options(pausePanel));button('Reposition',()=>{reposition();resume()});button('Title',()=>{persist();title()})
 }
 function pausePanel(){screen='play';pause()}
 function reposition(){
- vx=vz=0;aim=false
+ vx=vz=hop=hopSpeed=0;aim=false;craft=null;if(job)mended()
  if(state==='night'){x=.79;z=-1.23;height=visualHeight=topY}
  else {x=0;z=13.4;height=visualHeight=0}
 }
 function options(back){
  show('settings','<h2>Settings</h2>')
- for(const [k,label] of Object.entries({sens:'Mouse sensitivity',invert:'Invert vertical look',brightness:'Brightness',quality:'Graphics scale',master:'Master volume',effects:'Effects volume',steady:'Reduce impact motion',fast:'Short test watch on new runs'})){
+ for(const [k,label] of Object.entries({sens:'Mouse sensitivity',invert:'Invert vertical look',brightness:'Brightness',master:'Master volume',effects:'Effects volume',steady:'Reduce impact motion',fast:'Short test watch on new runs'})){
    const row=document.createElement('label'),input=document.createElement('input')
    input.type=typeof settings[k]==='boolean'?'checkbox':'range';input.checked=!!settings[k];input.value=settings[k]
    row.append(label,input);menu.firstChild.append(row)
@@ -140,186 +188,292 @@ function options(back){
  button('Back',back,true)
 }
 function persistSettings(){
- try{const save=JSON.parse(localStorage.lastLighthouse||'null');localStorage.lastLighthouse=JSON.stringify({data:save?.data,settings})}catch{}
+ try{const save=JSON.parse(localStorage.lastLighthouse||'null');localStorage.lastLighthouse=JSON.stringify({data:save?.data,best,settings})}catch{}
 }
-function dayMeal(){foodReady=data.food>0;if(foodReady)data.food--}
-const stations=[
- {id:'dock',x:0,z:31.15,y:1.3},{id:'bench',x:-2.06,z:9.37,y:1.09},
- {id:'supply0',x:2.46,z:5.44,y:1.2},{id:'supply1',x:2.46,z:7.42,y:1.2},{id:'supply2',x:2.46,z:9.4,y:1.2},
- {id:'lamp',x:.75,z:-2.45,y:topY+.95}
-]
-function stationPrompt(id){
- if(id==='dock')return carry?'Return crate to dock':data.crates?'Pick up supply crate':'Dock is empty'
- if(id==='bench')return carry?'Place crate on workbench':data.bench?'Open crate':data.boxes.some(Boolean)?'Stock one of the marked shelves':'Workbench · repairs and upgrades'
- if(id.startsWith('supply')){
-   const i=+id.at(-1),amount=data.boxes[i],name=['Fuel','Food','Scrap'][i]
-   return amount?'Store '+amount+' '+name.toLowerCase():name+' shelf · '+[data.fuel,data.food,data.scrap][i]+(i===2?' · Manage repairs':'')
+// Take one thing from a list into the keeper's hands.
+function pickUp(list,i,from){
+ if(carry){message('Put the crate down first');return}
+ if(data.hands.length>=room()){message('Hands full · '+(has('satchel')?'use something first':'take these to a shelf'));return}
+ const id=list.splice(i,1)[0];data.hands.push(id);sound('lift');sound(goods[id].sound||'stock',.05);grabFrom(id,from);persist();return id
+}
+function store(kind){
+ const mine=data.hands.filter(id=>goods[id].kind===kind).reverse();putAt(slotSpot(kind,Math.min(data.stock[kind].length,9)))
+ mine.forEach((id,i)=>{
+   data.hands.splice(data.hands.lastIndexOf(id),1);const slot=data.stock[kind].push(id)-1
+   toss(id,()=>({...pose(right.item),s:new V3(.6,.6,.6)}),spotAt(slotSpot(kind,Math.min(slot,9)),1,slotTurn(kind,slot)),i?.34:.2,i?.16:.02,putDelay+i*.13,()=>{sound(goods[id].sound||'stock');puff(slotSpot(kind,Math.min(slot,9)),5,dust,{speed:.4,up:.3,size:.07})},slots[kind][Math.min(slot,9)])
+ })
+ message(mine.length>1?mine.length+' things put away':goods[mine[0]].name+' put away');persist()
+}
+function eat(){
+ if(craft){craft=null;message('Left half built · it will wait for you');return}
+ if(screen!=='play'||meal||job||sleepy>0)return
+ let i=data.hands.findIndex(id=>goods[id].kind===1),id
+ const at=target,where=at&&spotAt(new V3(at.x,at.y,at.z));if(i>=0)id=data.hands.splice(i,1)[0]
+ else if(target?.food!==undefined)id=data.stock[1].splice(target.food,1)[0]
+ else if(target?.snack)id=target.snack()
+ if(id&&i<0)grabFrom(id,where)
+ if(!id){message(total(1)?'Nothing to eat in your hands · the food shelf is in the cottage':'No food left · search the beach or open a crate');return}
+ meal={id,t:i<0?-.5:-.34,bites:0};persist()
+}
+function cook(){
+ if(meal||job)return
+ const i=data.hands.findIndex(id=>goods[id].kind===1),id=i>=0?data.hands.splice(i,1)[0]:data.stock[1].shift()
+ if(!id){message('Nothing to cook');return}
+ sound('sizzle');sound('sizzle',1.35,.8);message('Cooking '+goods[id].name.toLowerCase());meal={id,t:-cookTime,bites:0,hot:true};persist()
+}
+function mend(hole){
+ if(!tool){message('You need the toolbox from the cottage');return}
+ if(!data.stock[2].length&&!data.hands.some(id=>goods[id].kind===2)){message('No scrap left to mend it with');return}
+ const i=data.hands.findIndex(id=>goods[id].kind===2);if(i>=0)data.hands.splice(i,1);else data.stock[2].pop()
+ job={hole,t:0,hits:0,from:{x,z,heading,pitch}};aim=false;vx=vz=0;sound('lift');sound('wood',.75);persist()
+}
+const inRoom=()=>z>4.1&&z<11.78&&Math.abs(x)<3&&height<1
+const plain=(name,text)=>({name,text})
+// Everything in view that has something to say. act is what E does.
+function around(){
+ const list=[],add=(o,at,r,more)=>list.push({x:at.x,y:at.y,z:at.z,r,...o,...more}),inside=inRoom(),top=height>6
+ if(top){
+   add(state==='day'?{name:'Lens control',text:'Turns the great lens. There is nothing to light yet.',verb:'End day early',act:useLamp}:{name:'Lens control',text:'Take the light and search the sea.',verb:'Take the light',act:useLamp},{x:.75,y:topY+.95,z:-2.45},.6)
+ }else if(inside){
+   if(data.loose.length)data.loose.forEach((id,i)=>add({...plain(goods[id].name,goods[id].text),id,verb:'Pick up',act:()=>pickUp(data.loose,i,spotAt(looseSpot(i))),snack:goods[id].kind===1?()=>data.loose.splice(i,1)[0]:null},looseSpot(i),.17,{lift:.1}))
+   else add(carry&&!data.bench?{name:'Workbench',text:'Room for the crate.',verb:'Put the crate down',act:setCrate}:data.bench?{name:'Supply crate',text:'Nailed shut. The lid needs a good pull.',verb:'Open the crate',act:openCrate}:{name:'Workbench',text:data.plan?'The plan for the '+upgrades[data.plan].name.toLowerCase()+' is pinned up.':'Pick a plan, then build it by hand where it belongs.',verb:'Choose what to build',act:workshop},{x:-2.2,y:1.25,z:9.37},.75)
+   for(let k=0;k<3;k++){
+     const mine=data.hands.filter(id=>goods[id].kind===k).length,name=['Fuel shelf','Food shelf','Scrap shelf'][k]
+     add({name,text:data.stock[k].length?['Oil for the lamp: '+total(0)+' measures.',data.stock[1].length+' things to eat.',data.stock[2].length+' pieces for building and mending.'][k]:['No oil left.','The pantry is empty.','No scrap left.'][k],...(mine?{verb:'Put away'+(mine>1?' '+mine+' things':''),act:()=>store(k)}:{})},{x:2.62,y:1.2,z:5.44+k*1.98},mine?1:.8)
+     if(!mine)data.stock[k].slice(0,10).forEach((id,i)=>add({...plain(goods[id].name,goods[id].text),id,verb:'Take',act:()=>pickUp(data.stock[k],i,spotAt(slotSpot(k,i))),...(k===1?{food:i}:{})},slotSpot(k,i),.13,{lift:.1}))
+   }
+   add({name:'Keeper’s bed',text:state==='day'?'Sleep through the rest of the day.':'No sleep while the lamp is lit.',...(state==='day'?{verb:'Sleep until nightfall',act:useBed}:{})},{x:.75,y:.75,z:4.75},.85)
+   const food=data.stock[1].length||data.hands.some(id=>goods[id].kind===1)
+   add({name:'Iron stove',text:'A hot meal fills you half as much again.',...(food?{verb:'Cook and eat',act:cook}:{})},{x:-1.3,y:.8,z:4.86},.6)
+   add({name:'Toolbox',text:'Hammer, spanner, nails and a folding ladder. For building and mending.',verb:tool?'Put it back':'Take the toolbox',act:takeTools},{x:toolSpot.x,y:toolSpot.y+.2,z:toolSpot.z},.4)
+ }else{
+   add({name:'Supply landing',text:data.crates?data.crates+(data.crates>1?' crates':' crate')+' from the ships you guided.':'Empty until a ship gets through.',...(carry?{verb:'Put the crate back',act:useDock}:data.crates&&state==='day'?{verb:'Pick up a crate',act:useDock}:{})},{x:0,y:1.3,z:31.6},1.5,{reach:3.3})
+   data.wash.forEach(([spot,id],i)=>{const at=washSpot(spot);add({...plain(goods[id].name,'Left by the tide. '+goods[id].text),id,verb:'Pick up',act:()=>{if(carry||data.hands.length>=room())return pickUp([],0);const got=[id];data.wash.splice(i,1);pickUp(got,0,spotAt(at))}},at,.5)})
  }
- return state==='day'?'End day early':'Take beam control'
+ if(!top&&!inside)for(const h of data.holes){const s=mendSpots[h.spot],at=mendAt(s);add(h.harm?{name:'Broken wall',text:'Something hit the tower here. Mending it gives back '+h.harm+' integrity.',verb:tool?'Mend it · 1 scrap':'Needs the toolbox',act:()=>mend(h)}:{name:'Mended wall',text:'Your work. It will hold.'},at,1.5,{reach:3.6,see:9})}
+ if(data.plan&&state==='day'&&!carry){const [bx,by,bz,where]=buildAt[data.plan],u=upgrades[data.plan],n=data.sites[data.plan];add({name:'Building site: '+u.name,text:u.text+(n===undefined?' Takes '+u.cost+' scrap from the shelf.':' '+n+' of '+stepsOf(data.plan)+' parts done.'),verb:tool?(n?'Keep building':'Build it'):'Needs the toolbox',act:build},{x:bx,y:by,z:bz},.9,{reach:3.4,see:12})}
+ for(const [name,text,sx,sy,sz,r,where] of sights)if(name!=='Iron stove'&&(where==='i')===inside&&(where==='t')===top)add({name,text},{x:sx,y:sy,z:sz},r,{see:where?3.4:6})
+ for(const e of events)if(!e.done&&e.seen>0)add({name:e.kind===3&&e.lit<.6?'Ship?':e.spec.name,text:e.spec.text},{x:e.model.position.x,y:e.model.position.y+e.spec.mid,z:e.model.position.z},4,{see:130})
+ return list
 }
 function focus(){
- if(aim)return null
- let best=null,score=.73
- for(const o of stations){
-   if(o.id==='lamp'&&height<6||o.id!=='lamp'&&height>1.7)continue
-   if(o.id.startsWith('supply')||o.id==='bench'){if(z>11.78||z<4.1||Math.abs(x)>3)continue} // inside the room, so no wall can be in between
-   const dx=o.x-x,dy=o.y-(visualHeight+1.67),dz=o.z-z,d=Math.hypot(dx,dy,dz)
-   const reach=o.id==='dock'?3.15:2.65
-   if(d>reach||d<.09)continue
-   const dot=(-Math.sin(heading)*Math.cos(pitch)*dx+Math.sin(pitch)*dy-Math.cos(heading)*Math.cos(pitch)*dz)/d
-   if(dot>score){score=dot;best=o}
+ if(job||craft)return null
+ let best=null,score=1
+ const ex=aim?camera.position.x:x,ey=aim?camera.position.y:visualHeight+hop+1.67,ez=aim?camera.position.z:z
+ const c=Math.cos(pitch),dx=-Math.sin(heading)*c,dy=Math.sin(pitch),dz=-Math.cos(heading)*c
+ for(const o of around()){
+   if(aim&&!(o.see>99))continue
+   const ox=o.x-ex,oy=o.y+(o.lift||0)-ey,oz=o.z-ez,d=Math.hypot(ox,oy,oz),along=ox*dx+oy*dy+oz*dz
+   if(d>(o.see||4)||along<=0)continue
+   // Small things win over the big thing they sit on.
+   const miss=Math.hypot(ox-dx*along,oy-dy*along,oz-dz*along)/o.r;if(miss>1)continue
+   const s=miss*.5+Math.min(.45,o.r*.4)+(o.act?0:.04)
+   if(s<score){score=s;best=o;o.near=d<=(o.reach||2.75)}
  }
  return best
 }
 function interact(){
- if(screen!=='play')return
- if(aim){aim=false;sound('shutter');message('Beam holds its current bearing');return}
- target=focus()
- if(!target)return
- const id=target.id
- if(id==='lamp'){
-   if(state==='day'){
-     show('confirm','<h2>Start the night?</h2>','Opened supplies move onto their shelves. Sealed crates stay safe until morning.')
-     button('Light the lamp',()=>{beginNight();resume()},true);button('Keep preparing',resume)
-   }else{
-     aim=true;shutter=true;sound('command');message('Aim at a target until its progress fills.')
-     // The lens swings one full turn, sweeping the whole sea, and settles where the keeper looks.
-     spin=calm()?0:wrap(beamAngle-heading)+tau;beamAngle=heading;pulse=1
-   }
-   return
- }
- if(id==='dock'){
-   if(state!=='day')return
-   const top=stackSpot(Math.min(11,data.crates-Number(!carry)))
-   if(carry){carry=false;data.crates++;message('Crate returned to the dock');sound('fly');sound('crate',.32);fly(courier,pose(held),spotAt(top),.4,.35,0,()=>land(top))}
-   else if(data.crates){data.crates--;carry=true;message('Take the crate to the keeper’s workbench');sound('lift');puff(top,8,dust,{speed:.9,up:.5});fly(courier,spotAt(top),()=>pose(held),.42,.3,0,()=>courier.visible=false)}
- }else if(id==='bench'){
-   if(carry&&data.bench){message('A sealed crate is already on the bench');return}
-   if(carry){data.bench=1;carry=false;message('Crate placed · interact again to open');sound('fly');sound('crate',.3);fly(courier,pose(held),spotAt(benchSpot,1,Math.PI/2),.38,.4,0,()=>land(benchSpot))}
-   else if(data.bench){
-     data.bench=0;data.boxes[0]+=60;data.boxes[1]++;data.boxes[2]+=2
-     message('Stock the fuel, food and scrap shelves');sound('open');opened=openTime
-     flights.delete(courier);courier.visible=false
-     bundleModels.forEach((o,i)=>{const from=benchSpot.clone();from.y+=.45;fly(o,spotAt(from,.3),spotAt(bundleHome[i]),.42,.55,.62+i*.16,()=>{puff(bundleHome[i],5,dust,{speed:.7,up:.3,size:.08});sound('wood')})})
-   }else if(data.boxes.some(Boolean))message('Look at a shelf to store its supplies')
-   else workshop()
+ if(craft){press();return}
+ if(screen!=='play'||job||sleepy>0)return
+ if(aim){aim=false;squeeze=false;sound('shutter');message('The lamp keeps burning where you left it');return}
+ target=focus();if(target?.act&&target.near)target.act()
+}
+function useLamp(){
+ if(state==='day'){
+   show('confirm','<h2>Start the night?</h2>','Loose supplies go to their shelves. Sealed crates stay safe until morning.'+(data.fed<55?' <b>You are not well fed. Eat first, or you will be running down for food in the dark.</b>':''))
+   button('Light the lamp',()=>{beginNight();resume()},true);button('Keep preparing',resume)
  }else{
-   const i=+id.at(-1),key=['fuel','food','scrap'][i]
-   if(data.boxes[i]){
-     data[key]+=data.boxes[i];data.boxes[i]=0;message(key[0].toUpperCase()+key.slice(1)+' stored');sound('fly');sound('stock',.44)
-     fly(bundleModels[i],pose(bundleModels[i]),spotAt(shelfSpot(i),.7),.46,.55,0,()=>{
-       bundleModels[i].visible=false;puff(shelfSpot(i),12,gold,{speed:.9,up:1,size:.05,glow:1,fall:1.8,grow:.5,spread:.3});puff(shelfSpot(i),6,dust,{speed:.6,up:.3,size:.1})
-     })
-   }
-   else if(i===2)workshop()
-   else if(i===1&&!foodReady&&data.food){dayMeal();message('A warm meal restored your pace')}
+   if(carry){message('Your hands are full');return}
+   aim=true;sound('command');message('Sweep the wide light to find them. Hold to condense it.')
+   // The lens swings one full turn, sweeping the whole sea, and settles where the keeper looks.
+   spin=calm()?0:wrap(beamYaw-heading)+tau;beamYaw=heading;pulse=1
  }
- if(state==='day')persist()
+}
+function useBed(){
+ show('confirm','<h2>Sleep until nightfall?</h2>','You wake at dusk and climb to the lantern. Loose supplies go to their shelves.'+(data.fed<55?' <b>You are not well fed. Eat first.</b>':''))
+ button('Sleep',()=>{resume();sleepy=3.2;sound('sleep')},true);button('Stay up',resume)
+}
+function takeTools(){
+ if(carry){message('Put the crate down first');return}
+ tool=!tool;sound(tool?'lift':'metal');if(!tool)sound('wood',.08)
+ message(tool?(data.plan?'Build the '+upgrades[data.plan].name.toLowerCase()+' '+buildAt[data.plan][3]:data.holes.some(h=>h.harm)?'Find the broken wall outside':'Nothing to mend · pick a plan at the workbench'):'Toolbox put away')
+}
+function useDock(){
+ const top=stackSpot(Math.min(11,data.crates-Number(!carry)))
+ if(carry){carry=false;data.crates++;message('Crate returned to the dock');sound('fly');sound('crate',.32);fly(courier,pose(held),spotAt(top),.4,.35,0,()=>land(top))}
+ else if(data.hands.length)message('Your hands are full · put those away first')
+ else{tool=false;data.crates--;carry=true;message('Take the crate to the workbench in the cottage');sound('lift');puff(top,8,dust,{speed:.9,up:.5});fly(courier,spotAt(top),()=>pose(held),.42,.3,0,()=>courier.visible=false)}
+ persist()
+}
+function setCrate(){
+ data.bench=1;carry=false;message('Crate placed');sound('fly');sound('crate',.3);fly(courier,pose(held),spotAt(benchSpot,1,Math.PI/2),.38,.4,0,()=>land(benchSpot));persist()
+}
+function openCrate(){
+ data.bench=0;data.loose=packCrate();message('Pick things up and put them on their shelves');sound('open');opened=openTime;flights.delete(courier);courier.visible=false
+ const from=benchSpot.clone();from.y+=.45
+ data.loose.forEach((id,i)=>{toss(id,spotAt(from,.3),spotAt(looseSpot(i),1,i*1.7),.45,.55,.6+i*.09,()=>{puff(looseSpot(i),4,dust,{speed:.6,up:.3,size:.07});sound(goods[id].sound||'stock')},looseSlots[i])});persist()
 }
 function land(p){courier.visible=false;settle=.25;puff(p,14,dust,{speed:1.3,up:.4,size:.13,spread:.35})}
 function workshop(){
- show('work','<h2>Keeper’s workshop</h2>','Scrap '+data.scrap+' · Integrity '+data.hp+'/'+hull())
- const repair=button('Repair +30 · 2 scrap',()=>{data.scrap-=2;data.hp=Math.min(hull(),data.hp+30);sound('wood');sound('wood',.16);sound('stock',.34);persist();workshop()})
- repair.disabled=data.scrap<2||data.hp>=hull()
- const items=['Efficient burner · 25% less fuel','Focused lens · 25% faster repulsion','Storm bracing · +35 integrity']
- items.forEach((name,i)=>{
-   const cost=[4,5,6][i]
-   const b=button(data.upgrades[i]?name+' · fitted':name+' · '+cost+' scrap',()=>{
-     data.scrap-=cost;data.upgrades[i]=true;if(i===2)data.hp+=35;persist();workshop()
-   });b.disabled=data.upgrades[i]||data.scrap<cost
- })
- button('Back to watch',resume,true)
+ const pieces=total(2)
+ show('work','<h2>Keeper’s workshop</h2>',pieces+' scrap on the shelf · Pick a plan, take the toolbox, and build it where the sign hangs. Building uses up daylight.')
+ const card=menu.firstChild;card.className='wide';const grid=document.createElement('div');grid.className='grid';card.append(grid)
+ for(const [id,u] of Object.entries(upgrades)){
+   const begun=data.sites[id],b=button('',()=>{data.plan=id;persist();resume();message(u.name+': '+(tool?'build it ':'take the toolbox, then build it ')+buildAt[id][3])}),lacking=u.needs&&!has(u.needs)
+   b.className='card'+(has(id)?' have':data.plan===id?' now':'');b.innerHTML='<b>'+u.name+'</b><span>'+u.text+'</span><i>'+(has(id)?'Built':begun!==undefined?'Half built, '+begun+' of '+stepsOf(id):lacking?'Needs '+upgrades[u.needs].name.toLowerCase():u.cost+' scrap')+'</i>'
+   b.disabled=has(id)||begun===undefined&&(lacking||pieces<u.cost);grid.append(b)
+ }
+ button('Back to work',resume,true)
 }
 function beginNight(){
- for(const [i,key] of ['fuel','food','scrap'].entries()){data[key]+=data.boxes[i];data.boxes[i]=0}
+ craft=null
+ if(job)mended() // dusk caught the keeper on the ladder: the scrap is spent, so the wall counts
+ for(const id of [...data.loose,...data.hands.filter(id=>goods[id].kind!==1)])data.stock[goods[id].kind].push(id)
+ data.loose=[];data.hands=data.hands.filter(id=>goods[id].kind===1)
  if(carry){data.crates++;carry=false}
- data.phase=state='night';data.left=duration().night;data.today=0;events=[];progress=0;aim=false;shutter=true
- data.emergency=false;dusk=structuredClone(data)
- kindle=0;message('Nightfall · the first horn gives you time to aim.');sound('ignite');sound('horn',1.9);persist()
+ data.phase=state='night';data.left=duration().night;data.today=0;events=[];progress=0;aim=false;job=null
+ data.wallLeft=has('ram')?3:Number(has('wall'));data.emergency=false;dusk=owed(structuredClone(data))
+ kindle=0;message('Nightfall · climb to the light');sound('ignite');sound('horn',1.9);persist()
 }
 function refuel(){
  if(state!=='night'||height<6)return
- const amount=Math.min(72-data.tank,data.fuel)
- if(amount>0){data.tank+=amount;data.fuel-=amount;pour=.9;pulse=.6;sound('refuel');message('Lamp refueled')}
- else message(data.fuel?'Lamp tank is full':'Fuel shelves empty · shutter the lamp between targets')
+ // Pour the smallest can that fits best, so little is wasted.
+ const space=tankSize()-data.tank,cans=[...data.stock[0].entries()].sort((a,b)=>goods[a[1]].n-goods[b[1]].n),pick=cans.filter(c=>goods[c[1]].n<=space).at(-1)||(space>8?cans[0]:null)
+ if(pick){data.tank=Math.min(tankSize(),data.tank+goods[pick[1]].n*(has('pump')?1.25:1));data.stock[0].splice(pick[0],1);pour=.9;pulse=.6;sound('refuel');message(goods[pick[1]].name+' poured in')}
+ else message(cans.length?'The lamp is full':'No oil left · condense only when you must')
 }
-function ending(won){
- data.ended=won?'won':'lost';persist();aim=false;state=won?'victory':'defeat'
- show('end',won?'<h2>The coast is safe</h2>':'<h2>The light went out</h2>',
- 'Nights survived '+(won?5:data.day-1)+' / 5<br>Ships guided '+data.saved+' · Creatures repelled '+data.repelled+'<br>Crates delivered '+data.delivered)
+function ending(){
+ data.ended='lost';persist();aim=false;state='defeat';const n=data.day-1
+ show('end','<h2>The light went out</h2>','You kept it burning for <b>'+n+(n===1?' night':' nights')+'</b> · Best '+best+(data.retried?'<br>Nights after a retry do not count toward your best.':'')+'<br>Ships guided '+data.saved+' · Creatures repelled '+data.repelled+'<br>Crates delivered '+data.delivered)
  button('New watch',confirmNew,true);button('Title',title)
- if(!won)button('Retry night',()=>{
-   if(dusk){data=structuredClone(dusk);setupPhase();persist();resume();return}
+ button('Retry night',()=>{
+   // Each retry finds one more cask and a loaf, so a night begun short of supplies is never a dead end.
+   if(dusk){dusk.stock[0].push('cask');dusk.stock[1].push('loaf');dusk.retried=true;data=structuredClone(dusk);setupPhase();persist();resume();return}
    start(true)
  })
 }
 function dawn(){
- if(data.day===5){ending(true);return}
- dusk=null;data.day++;data.phase=state='day';data.left=duration().day
- const add=data.today||1;data.crates+=add;data.delivered+=add
+ const record=!data.retried&&data.day>best;if(record)best=data.day
+ owed(data);dusk=null;data.day++;data.phase=state='day';data.left=duration().day;tide()
+ const add=(data.today||1)+Number(data.today&&has('harbour'));data.crates+=add;data.delivered+=add
  const bad=data.today===0
  if(bad){data.tank=Math.max(data.tank,24);data.hp=Math.max(data.hp,38)}
- dayMeal();setupPhase();persist();sound('dawn');message(bad?'Emergency crate delivered · check the dock':add+' supply crates delivered to the dock')
+ if(has('line'))data.stock[1].push('herring')
+ if(has('mason')){let work=12;for(const h of data.holes){const n=Math.min(work,h.harm);h.harm-=n;work-=n;data.hp=Math.min(hull(),data.hp+n)}}
+ setupPhase();persist();sound('dawn');message((record&&data.day>2?'New record: '+best+' nights · ':'')+(bad?'Emergency crate delivered · check the dock':add+(add>1?' crates':' crate')+' on the dock'+(data.holes.some(h=>h.harm)?' · the tower needs mending':'')))
 }
 
-let opened=0,stepTimer=0,lookout=0,spin=0,flame=0,kindle=9,pulse=0,gearAt=0,pour=0,settle=0
+let opened=0,lookout=0,spin=0,flame=0,kindle=9,pulse=0,gearAt=0,pour=0,settle=0
 const openTime=1.7,still=matchMedia('(prefers-reduced-motion:reduce)')
 const calm=()=>settings.steady||still.matches
+const wideSpread=()=>.47*(has('wide')?1.3:1),tightSpread=()=>.085*(has('throat')?1.4:1)
+const lampRay=new T.Vector3(),toward=new T.Vector3()
+// Angle between the middle of the beam and a point in the world.
+const offBeam=p=>Math.acos(clamp(toward.copy(p).sub(lampHead).normalize().dot(lampRay),-1,1))
+const quarter=a=>['north','north-east','east','south-east','south','south-west','west','north-west'][Math.round(wrap(-a)/(Math.PI/4)+8)%8]
+function strike(e){
+ const harm=Math.round(e.spec.damage*(has('stakes')?.65:1));data.hp=Math.max(0,data.hp-harm);damageTilt=.65
+ let near=0;mendSpots.forEach((a,i)=>{if(Math.abs(wrap(a-e.bearing))<Math.abs(wrap(mendSpots[near]-e.bearing)))near=i})
+ const old=data.holes.find(h=>h.spot===near);if(old)old.harm+=harm;else data.holes.push({spot:near,harm})
+ if(e.spec.drink){data.tank=Math.max(0,data.tank-e.spec.drink);sound('refuel')}
+ message(e.spec.name+(e.spec.drink?' drank your oil and cracked the wall':' broke the wall')+' · −'+harm);sound('strike')
+ puff({x:-Math.sin(e.bearing)*3.4,y:height>6?topY+2:4,z:-Math.cos(e.bearing)*3.4},34,stone,{speed:2.6,up:2,size:.2,fall:7,life:1.2,spread:1.2})
+}
 function nightStep(dt){
- const t=(duration().night-data.left)*(data.fast?5:1),schedule=schedules[data.day-1]
+ const rate=data.fast?5:1,t=(duration().night-data.left)*rate,schedule=plan()
  while(progress<schedule.length&&schedule[progress][0]<=t){
-   const [at,kind,az]=schedule[progress++],spec=encounters[kind]
-   const model=kind===0?vessels.find(o=>!o.visible):beasts[kind-1]
-   if(!model||model.visible)continue
-   model.visible=true
-   events.push({kind,at,az:az*rad,spec,model,lit:0,age:0,bearing:az*rad})
-   sound(['horn','lurker','climb','mimic'][kind]);message(kind===3?'Double call · MIMIC approaching':spec.name+' approaching')
+   const [at,kind,az]=schedule[progress++],spec=encounters[kind],model=freeModel(kind)
+   model.visible=true;model.scale.setScalar(kind?beastScale[kind-1]:shipScale)
+   const e={kind,at,az:az*rad,spec,model,lit:0,age:0,bearing:az*rad,seen:0,slow:0};events.push(e)
+   // Ships call for help, and so does the thing that looks like one. Nothing else announces itself.
+   if(kind===0||kind===3){sound(spec.call,0,1,clamp(Math.sin(wrap(heading-e.az))*1.2,-.9,.9));message('A horn to the '+quarter(e.az))}
  }
- const active=shutter&&data.tank>0
- if(active){
-   const was=data.tank
-   data.tank=Math.max(0,data.tank-dt*(data.upgrades[0]?.42:.56))
-   if(was>=12&&data.tank<12)message('Low fuel · F to refill at the lantern')
-   if(was>0&&!data.tank)message(data.fuel?'Lamp empty · press F to refuel':'Lamp empty · emergency oil available')
- }else if(!data.tank&&!data.fuel&&!data.emergency){
-   data.emergency=true;data.tank=12;message('Emergency oil · shutter the lamp between targets')
- }
+ if(data.tank>0){
+   const was=data.tank;data.tank=Math.max(0,data.tank-dt*(.26+1.35*tight)*(has('burner')?.8:1)*(has('vapour')?.75:1))
+   if(was>=12&&data.tank<12)message('Lamp oil is low · F to pour in a can')
+   if(!data.tank)message(data.stock[0].length?'The lamp is out · F to pour in a can':'The lamp is out')
+ }else if(!data.stock[0].length&&!data.emergency){data.emergency=true;data.tank=14;message('You find a last flask of oil · make it count')}
+ const burning=data.tank>0&&flame>.4,spread=mix(wideSpread(),tightSpread(),tight),power=(has('arc')?2:has('lens')?1.6:has('prism')?1.25:1)*(vigour()<1?.75:1)
  for(const e of events){
    if(e.done){leave(e,dt);continue}
    const {kind,spec,model}=e
-   const age=t-e.at,f=clamp(age/spec.window,0,1),r=mix(spec.r0,spec.r1,f)
-   e.bearing=e.az+(kind===0?.145*Math.sin(age*.0475):.062*Math.sin(age*.075))
+   // The light holds creatures back, and stakes slow whatever crawls ashore.
+   if(kind&&e.covered)e.slow+=dt*rate*.55
+   if(kind&&kind!==4&&kind!==9&&has('stakes')){
+     if(e.r<42)e.slow+=dt*rate*.3
+     if(e.r<26&&!e.spiked){e.spiked=true;e.wound=(e.wound||0)+spec.hold*.3;e.lit=Math.max(e.lit,e.wound);sound('hurt');puff(model.position,14,stone,{speed:2,up:2.4,size:.16,fall:6,spread:.8});message('The spikes caught the '+spec.name.toLowerCase())}
+   }
+   if(kind&&has('nets')&&![4,6,9].includes(kind)&&e.r<58&&e.r>49){e.slow+=dt*rate*.6;if(!e.netted){e.netted=true;splash(model.position,.6)}}
+   if(kind&&has('fires')&&e.r<36&&kind!==6){e.seen=Math.max(e.seen,1);e.wound=(e.wound||0)+dt*rate*.09;e.lit=Math.max(e.lit,e.wound)}
+   const age=t-e.at-e.slow,f=clamp(age/spec.window,0,1),r=mix(spec.r0,spec.r1,f)
+   e.bearing=e.az+(kind===0?.145*Math.sin(age*.0475):(.11*Math.sin(age*.21+e.at)+.04*Math.sin(age*.55))*(1-f*.6))
    const px=-Math.sin(e.bearing)*r,pz=-Math.cos(e.bearing)*r
-   e.r=r
-   if(kind){
-     // Creatures swim in, then haul themselves up over the shore.
-     const shore=1-ease(41,51,r),wet=sea(px,pz,clock)+.24,lunge=ease(.93,1,f)
-     model.position.set(px,mix(wet,ground(px,pz)+.55,shore)+lunge*1.4,pz)
-     model.rotation.set(-lunge*.5,e.bearing+Math.sin(clock*1.3+e.at)*.07*(1-shore),Math.sin(clock*2+e.at)*.05,'YXZ')
-     animateBeast(model,dt,(e.covered?1.6:shore>.5?6.5:3.4),Number(!!e.covered),1-shore*.75)
+   e.r=r;e.near=f
+   if(kind===0){e.yaw=e.bearing+Math.PI+.75;sail(model,px,pz,e.yaw,clock,dt,night)}
+   else if(kind===4){
+     model.position.set(px,mix(sea(px,pz,clock)+9.5,topY+1,ease(.55,1,f))+Math.sin(clock*.9+e.at)*.5,pz);model.rotation.set(0,e.bearing+Math.sin(clock*.4)*.3,Math.sin(clock*.7)*.08,'YXZ')
+     animateBeast(model,dt,e.covered?5:2.2,Number(!!e.covered),1)
+   }else{
+     const lunge=ease(.93,1,f),shore=tread(e,dt,px,pz,e.covered?1.6:3.4,Number(!!e.covered),kind===6?4.2*(1-ease(.05,.45,f)):0)
+     model.position.y+=lunge*(kind===9?.4:1.4);model.rotation.set(model.rotation.x-lunge*(kind===9?.15:.5),e.bearing+Math.sin(clock*1.3+e.at)*.07*(1-shore),Math.sin(clock*2+e.at)*.05*(1-shore),'YXZ')
      e.wake=(e.wake||0)-dt
-     if(shore<.6&&e.wake<0){e.wake=.55;ripple(px,pz,4.5,1.7);puff({x:px,y:wet+.3,z:pz},4,foamy,{speed:1.8,up:1.7,size:.4,life:.7,fall:6,spread:.9,alpha:.5})}
-     if(!e.landed&&shore>.35){e.landed=true;splash(model.position,.8);sound('splash')}
-     if(e.covered&&Math.random()<.3)puff({x:px,y:model.position.y+1,z:pz},1,gold,{speed:1.4,up:1.8,size:.16,glow:1,life:.8,grow:.4,fall:-.5,spread:1})
-   }else{e.yaw=e.bearing+Math.PI+.75;sail(model,px,pz,e.yaw,clock,dt,night)}
-   e.covered=active&&Math.abs(wrap(beamAngle+spin-e.bearing))<beamSpread
-   if(e.covered)e.lit+=dt*(data.fast?2:1)*(kind&&data.upgrades[1]?1.25:1)
-   else if(kind===1)e.lit=Math.max(0,e.lit-dt*.86)
+     if((shore<.6||kind===9&&r>47)&&e.wake<0){e.wake=.36;ripple(px,pz,kind===6?12:7,2.1);puff({x:px,y:sea(px,pz,clock)+.5,z:pz},kind===6?12:7,foamy,{speed:2.2,up:2.2,size:.6,life:1,fall:6,spread:kind===6?3:1.2,alpha:.75,glow:.12})}
+     else if(shore>.8&&e.wake<0&&r<44&&kind!==6){e.wake=.45;puff({x:px,y:model.position.y-gaits[kind-1][0]*beastScale[kind-1]+.1,z:pz},4,dust,{speed:1,up:.7,size:.28,life:.8,spread:.9,alpha:.4});if(kind===7||kind===9)sound('thud',0,.7*(1-r/60),clamp(Math.sin(wrap(heading-e.bearing)),-.9,.9))}
+     if(!e.landed&&shore>.35&&kind!==9){e.landed=true;splash(model.position,.8);sound('splash')}
+   }
+   // What the wide light touches is found; only the condensed light does anything to it.
+   toward.copy(model.position);toward.y+=spec.mid;const off=burning?offBeam(toward.clone()):9
+   e.covered=burning&&tight>.6&&off<spread*1.12
+   const touched=off<spread*1.04
+   e.glow=mix(e.glow||0,touched?1:0,1-Math.exp(-7*dt));e.burn=mix(e.burn||0,Number(e.covered&&kind>0),1-Math.exp(-9*dt))
+   if(model.userData.u){model.userData.u.glow.value=Math.max(e.glow,.17+.05*Math.sin(clock*2+e.at));for(const o of model.userData.face){const k=o.userData.size*(1.25+r/38);o.userData.shine.scale.set(k,k,1)}model.userData.u.burn.value=e.burn;model.userData.u.hurt.value=e.lit/spec.hold}
+   if(touched){
+     if(!e.met){e.met=true;sound(kind&&kind!==3?'found':'sail');message(kind===0||kind===3?'A ship · hold to condense the light':spec.name+' · hold to condense the light')}
+     e.seen=9
+   }else e.seen=Math.max(0,e.seen-dt)
+   if(kind&&r<34&&e.seen){e.growl=(e.growl??0)-dt;if(e.growl<0){e.growl=4+Math.random()*3;sound('growl')}}
+   if(e.covered){
+     // Creatures shrug off far light, and later nights bring tougher ones.
+     e.lit+=dt*rate*power*(data.fast?.5:1)*(kind?(1-.55*ease(24,62,r))*(kind===10&&!e.landed?.5:1)/(1+.13*(data.day-1)):1);e.hum=(e.hum||0)-dt
+     if(e.hum<0){e.hum=.42;sound(kind?'burn':'gear')}
+     if(kind&&Math.random()<.7)puff({x:model.position.x,y:model.position.y+spec.mid,z:model.position.z},2,gold,{speed:2.2,up:2.8,size:.3,glow:1,life:.9,grow:.3,fall:-.8,spread:spec.mid*.6+.6})
+     if(kind&&Math.random()<.25)puff({x:model.position.x,y:model.position.y+spec.mid+.6,z:model.position.z},1,foamy,{speed:.8,up:2.4,size:1.4,life:1.5,grow:2.6,fall:-.6,alpha:.25,spread:1})
+   }else if(kind)e.lit=Math.max(e.wound||0,e.lit-dt*rate*.22)
    if(e.lit>=spec.hold){
      e.done=true;e.age=0
-     if(kind){data.repelled++;message(spec.name+' repelled')}else{data.saved++;data.today++;message('Ship guided safely · crate queued for dawn')}
+     if(kind){data.repelled++;message(spec.name+' driven off')}else{data.saved++;data.today++;message('Ship guided safely · it will send a crate at dawn')}
      sound('safe');pulse=.7;if(kind)sound('hurt');else{sound('toot',.7);puff({x:model.position.x,y:model.position.y+4,z:model.position.z},22,gold,{speed:3.5,up:4.5,size:.45,glow:1,life:1.6,fall:2.2,grow:.4})}
+   }else if(kind&&kind!==6&&kind!==4&&kind!==9&&data.wallLeft>0&&r<31){
+     data.wallLeft--;e.done=true;e.age=0;sound('crate');sound('hurt');damageTilt=.2;splash(model.position,.7)
+     message('The sea wall stopped the '+spec.name.toLowerCase()+(data.wallLeft?' · '+data.wallLeft+' more':''))
    }else if(f>=1){
      e.done=true;e.age=0
-     if(kind){
-       data.hp=Math.max(0,data.hp-spec.damage);damageTilt=.65
-       message(spec.name+' struck · −'+spec.damage+' integrity');sound('strike')
-       puff({x:-Math.sin(e.bearing)*3.4,y:height>6?topY+2:4,z:-Math.cos(e.bearing)*3.4},34,stone,{speed:2.6,up:2,size:.2,fall:7,life:1.2,spread:1.2})
-       if(!data.hp){ending(false);return}
-     }else message('Ship passed without guidance')
+     if(kind){strike(e);if(!data.hp){ending(false);return}}else message('The ship passed without your light')
    }
  }
+ if(has('gun'))gunStep(dt*rate)
  events=events.filter(e=>!e.gone)
+}
+// The harpoon gun picks the nearest creature it can reach and fires by itself.
+let reload=0
+function gunStep(dt){
+ reload-=dt;const e=events.filter(e=>e.kind&&!e.done&&e.r<52).sort((a,b)=>a.r-b.r)[0];if(!e)return
+ const p=e.model.position,yaw=Math.atan2(gun.position.x-p.x,gun.position.z-p.z);gun.rotation.y+=wrap(yaw-gun.rotation.y)*Math.min(1,dt*3)
+ if(reload>0||Math.abs(wrap(yaw-gun.rotation.y))>.2)return
+ reload=8;e.wound=(e.wound||0)+.9;e.lit=Math.max(e.lit,e.wound);sound('thud',0,1);sound('metal',.02);const tip={x:gun.position.x-Math.sin(yaw)*1.2,y:gun.position.y+1.15,z:gun.position.z-Math.cos(yaw)*1.2};puff(tip,14,smoke,{speed:1,up:.8,size:.35,life:1})
+ const bolt=mesh(boltGeo,metal);bolt.lookAt(p.x-tip.x,p.y+e.spec.mid-tip.y,p.z-tip.z);const q=bolt.quaternion.clone(),s=new V3(1,1,1);fly(bolt,{p:new V3(tip.x,tip.y,tip.z),q,s},()=>({p:e.model.position.clone().setY(e.model.position.y+e.spec.mid),q,s}),.28,.4,0,()=>{scene.remove(bolt);sound('hurt',0,.5);puff(e.model.position,10,gold,{speed:3,up:2,size:.16,glow:1,life:.5,fall:6,spread:.6})})
+}
+const boltGeo=new T.CylinderGeometry(.03,.03,1.3,6).rotateX(Math.PI/2)
+// Puts a creature on its spot: swimming in deep water, walking wherever its legs reach the ground. Returns how much it walks, 0 to 1.
+function tread(e,dt,px,pz,swimPace,flinch,sunk=0){
+ const {kind,model}=e,k=kind-1,s=beastScale[k],L=1.2*s
+ for(const [tx,tz,tr] of trunks){const dx=px-tx,dz=pz-tz,d=Math.hypot(dx,dz)||1,R=tr+.9*s;if(d<R){px=tx+dx/d*R;pz=tz+dz/d*R}}
+ const floor=(a,b)=>Math.max(kind===9?-4.2:-99,floorAt(a,b)),sx=Math.sin(e.bearing)*L,sz=Math.cos(e.bearing)*L,wet=sea(px,pz,clock)+.24-sunk
+ const front=floor(px+sx,pz+sz),back=floor(px-sx,pz-sz),stand=(front+back+2*floor(px,pz))/4+gaits[k][0]*s,shore=kind===9?1:kind===6?0:ease(-.9,.5,stand-wet)
+ const quick=e.y===undefined?1:1-Math.exp(-7*dt),y=mix(wet,stand,shore);e.y=mix(e.y??y,y,quick);e.tip=mix(e.tip??0,-shore*clamp(Math.atan2(front-back,2*L),-.6,.6)*(kind===9?.3:1),quick)
+ const speed=dt?Math.hypot(px-(e.px??px),pz-(e.pz??pz))/dt:0;e.px=px;e.pz=pz;e.shore=shore
+ model.position.set(px,e.y,pz);model.rotation.set(e.tip,e.bearing,0,'YXZ')
+ animateBeast(model,dt,mix(swimPace,paceFor(k,speed),shore),flinch,1-shore,shore);return shore
 }
 // Finished encounters: ships turn along the coast and steam away, creatures wheel round and dive.
 function leave(e,dt){
@@ -330,70 +484,196 @@ function leave(e,dt){
    model.scale.setScalar(shipScale*(1-ease(9,10,e.age)));if(e.age>10){model.visible=false;model.scale.setScalar(shipScale);e.gone=true}
    return
  }
- const turn=ease(.25,.95,e.age),run=ease(.5,1.2,e.age)*17;e.r+=run*dt
- const px=-Math.sin(e.bearing)*e.r,pz=-Math.cos(e.bearing)*e.r,shore=1-ease(41,51,e.r)
- if(shore<.05&&e.age>.9&&!e.dive){e.dive=e.age;splash({x:px,y:sea(px,pz,clock),z:pz},1.25);sound('splash')}
+ const u=model.userData.u;u.burn.value*=Math.exp(-1.6*dt)
+ if(kind===4){
+   p.y+=dt*(2+e.age*5);p.x-=Math.sin(e.bearing)*dt*7;p.z-=Math.cos(e.bearing)*dt*7;animateBeast(model,dt,8,1,1)
+   model.scale.setScalar(beastScale[3]*(1-ease(1.4,2.6,e.age)));if(e.age>2.6){model.visible=false;e.gone=true}
+   return
+ }
+ const turn=ease(.25,.95,e.age),run=ease(.5,1.2,e.age)*(kind===6?9:e.shore>.5?10:17);e.r+=run*dt
+ const px=-Math.sin(e.bearing)*e.r,pz=-Math.cos(e.bearing)*e.r,shore=tread(e,dt,px,pz,11,1-ease(.3,.8,e.age))
+ if((shore<.05||kind===9&&e.r>52)&&e.age>.9&&!e.dive){e.dive=e.age;splash({x:px,y:sea(px,pz,clock),z:pz},kind===6?2.6:1.25);sound('splash')}
  const sink=e.dive?e.age-e.dive:0
- p.set(px,mix(sea(px,pz,clock)+.24,ground(px,pz)+.55,shore)+(sink?1.8*Math.sin(Math.min(1,sink*2)*Math.PI)-sink*sink*5:0),pz)
- model.rotation.set(sink?-.5+sink*1.9:0,e.bearing+Math.PI*turn,0,'YXZ')
- animateBeast(model,dt,11,1-ease(.3,.8,e.age),1)
- if(sink>1.25||e.age>6){model.visible=false;e.gone=true}
+ p.y+=(sink?1.8*Math.sin(Math.min(1,sink*2)*Math.PI)-sink*sink*(kind===6?7:5):0)
+ model.rotation.set(sink?-.5+sink*1.9*(kind===6?.4:1):e.tip*Math.cos(Math.PI*turn),e.bearing+Math.PI*turn*(kind===6?.3:1),0,'YXZ')
+ if(sink>1.7||e.age>9){model.visible=false;e.gone=true}
 }
+// Built things block the way in, never the way out: one can be finished while the keeper stands in it.
+const inSolid=(px,pz,room)=>solid.some(([id,bx,bz,r])=>has(id)&&Math.hypot(px-bx,pz-bz)<r+room),barred=(nx,nz,room)=>inSolid(nx,nz,room)&&!inSolid(x,z,room)
 function groundAllowed(nx,nz){
  if(Math.hypot(nx,nz*.85)>38*cove(Math.atan2(nz,nx))&&!(Math.abs(nx)<1.86&&nz>=20&&nz<34.3))return false
  if(Math.hypot(nx,nz)<3.64)return false
+ if(barred(nx,nz,.2))return false
+ if(trunks.some(([tx,tz,r])=>Math.hypot(nx-tx,nz-tz)<r+.2))return false
  return !walls.some(w=>Math.abs(w.x-nx)<w.w/2+.23&&Math.abs(w.z-nz)<w.d/2+.23)
 }
-function surface(nx,nz){
- const stair=Math.abs(nx-stairX)<.9&&nz>=stairEnd&&nz<=stairStart
+const onStair=(nx,nz)=>Math.abs(nx-stairX)<.9&&nz>=stairEnd&&nz<=stairStart
+// The height of the floor at a point, or null when it cannot be reached from here by a step of length far.
+function surface(nx,nz,far=1){
+ const stair=onStair(nx,nz)
  const landing=nx>-6.33&&nx<-3.9&&nz>-1.1&&nz<=stairEnd,doorway=nx<=-2.6&&nx>=-3.95&&Math.abs(nz)<1.05
- const r=Math.hypot(nx,nz),lanternRoom=r<3.2&&r>.95&&!(Math.abs(nx-.75)<.85&&Math.abs(nz+2.56)<.52)&&Math.hypot(nx-1.75,nz-2.1)>.52
+ const r=Math.hypot(nx,nz),lanternRoom=r<3.2&&r>.95&&!(Math.abs(nx-.75)<.85&&Math.abs(nz+2.56)<.52)&&Math.hypot(nx-1.75,nz-2.1)>.52&&!barred(nx,nz,0)
  if(height>topY-.29&&(landing||doorway||lanternRoom))return topY
  if(stair){
    const h=topY*(stairStart-nz)/(stairStart-stairEnd)
    return Math.abs(h-height)<.32?h:null
  }
  if(!groundAllowed(nx,nz))return null
- const h=ground(nx,nz);return Math.abs(h-height)<.32?h:null
+ const h=footing(nx,nz);if(height>6||onStair(x,z))return Math.abs(h-height)<.32?h:null
+ // Walk up slopes to about 58 degrees; anything steeper needs a jump, with a little help over the edge.
+ return h-height<=1.6*far+.0001||hop>0&&h-height<=hop+.25?h:null
 }
-let sx=0,sy=0,fastWalk=false
+let sx=0,sy=0,fastWalk=false,rush=0,stride=0,hop=0,hopSpeed=0,rustleAt=0
+function jump(){
+ if(screen!=='play'||aim||job||craft||sleepy>0||hop>0)return
+ hop=.001;hopSpeed=(height>6?3:carry?3.9:4.6)*(data.fed>0?1:.85);sound('lift',0,.7);sound('step')
+}
+// How deep in a bush the keeper stands, 0 to 1.
+const thicket=()=>height+hop>footing(x,z)+.55?0:bushes.reduce((m,[bx,bz,r,k])=>Math.max(m,k*(1-ease(r*.55,r+.2,Math.hypot(bx-x,bz-z)))),0)
 function movement(dt){
- const stride=fastWalk?(foodReady?4.9:4):3.28
+ const deep=height<6?thicket():0,sprint=fastWalk&&data.fed>0,pace=(sprint?6:3.28)*vigour()*(has('boots')?1.2:1)*(1-.58*deep),still=aim||job||craft||sleepy>0
  const len=Math.max(1,Math.hypot(sx,sy))
- const dx=(Math.cos(heading)*sx-Math.sin(heading)*sy)*stride/len,dz=(-Math.sin(heading)*sx-Math.cos(heading)*sy)*stride/len
+ const dx=(Math.cos(heading)*sx-Math.sin(heading)*sy)*pace/len,dz=(-Math.sin(heading)*sx-Math.cos(heading)*sy)*pace/len
  const ease=1-Math.exp(-22*dt)
- vx=mix(vx,aim?0:dx,ease);vz=mix(vz,aim?0:dz,ease)
+ vx=mix(vx,still?0:dx,ease);vz=mix(vz,still?0:dz,ease)
  for(const [nx,nz] of [[x+vx*dt,z],[null,z+vz*dt]]){
-   const ux=nx??x, h=surface(ux,nz)
-   if(h!==null){x=ux;z=nz;height=h}
+   const ux=nx??x,far=Math.abs(nx===null?nz-z:ux-x),h=surface(ux,nz,far)
+   if(h===null)continue
+   const up=h-height;x=ux;z=nz;height=h
+   // In the air, or stepping off an edge, the eyes keep their height and the fall does the rest.
+   if(hop>0||up<-.05-1.6*far){hop-=up;visualHeight+=up;if(hop<=0){visualHeight+=hop;touchDown()}}
  }
- visualHeight=mix(visualHeight,height,1-Math.exp(-15*dt))
- if(Math.hypot(vx,vz)>.6){
-   stepTimer-=dt
-   if(stepTimer<=0){stepTimer=fastWalk?.26:.39;sound(height>3||z>24.5||z<11.8&&z>4&&Math.abs(x)<3?'wood':'step')}
- }else stepTimer=0
+ if(hop>0){hopSpeed-=14*dt;hop+=hopSpeed*dt;if(hop<=0){visualHeight+=hop;touchDown()}}
+ visualHeight=mix(visualHeight,height,1-Math.exp(-15*dt));walker.value.set(x,height+hop,z)
+ const speed=Math.hypot(vx,vz),running=sprint&&speed>3.6;rush=mix(rush,Number(running),1-Math.exp(-6*dt))
+ if(running)data.fed=Math.max(.01,data.fed-.45*dt*(data.fast?5:1))
+ if(deep>.12&&speed>.35&&(rustleAt-=dt)<0){rustleAt=.34;sound('rustle',0,.5+deep*.7);puff({x:x+vx*.12,y:height+.45,z:z+vz*.12},Math.round(5*deep),leafy,{speed:.7,up:.9,size:.05,life:.9,fall:2.4,grow:.8,spread:.3})}
+ if(speed>.6&&!hop){
+   const was=Math.floor(stride/Math.PI);stride+=dt*Math.PI/(running?.28:.42)
+   if(Math.floor(stride/Math.PI)>was){sound(height>3||z>24.5||z<11.8&&z>4&&Math.abs(x)<3?'wood':'step')}
+ }
+}
+function touchDown(){
+ if(hopSpeed<-1){sound('thud',0,clamp(-hopSpeed/5,.4,1.3));if(height<6)puff({x,y:height+.05,z},6,dust,{speed:.9,up:.35,size:.1,spread:.2})}
+ hop=hopSpeed=0
+}
+// Three bites, chewing between them, then a swallow. The keeper can walk while eating.
+const biteAt=[.9,1.95,3],mealTime=3.95
+function mealStep(dt){
+ if(!meal)return
+ const was=meal.t;meal.t+=dt;const food=goods[meal.id],crossed=k=>was<k&&meal.t>=k
+ if(meal.hot&&meal.t<0&&Math.random()<.5)puff({x:-1.3,y:1.2,z:4.98},1,smoke,{speed:.12,up:.7,size:.16,life:1.1,fall:-.4,grow:2.2,alpha:.2})
+ for(const k of biteAt)if(crossed(k)){
+   meal.bites++;sound('bite');sound('chew',.2);data.fed=Math.min(100,data.fed+feeds(meal)/3)
+   const c=Math.cos(pitch);puff({x:x-Math.sin(heading)*c*.5,y:visualHeight+1.5+Math.sin(pitch)*.5,z:z-Math.cos(heading)*c*.5},9,dust,{speed:.35,up:.35,size:.022,life:.55,fall:3.4,grow:.8,spread:.03})
+ }
+ if(crossed(3.5))sound('gulp')
+ if(meal.t>=mealTime){message((meal.hot?food.hot:food.name)+(data.fed>85?' · completely full':data.fed>55?' · well fed':' · still peckish'));meal=null;persist()}
+}
+// Mending: the ladder swings up, the keeper climbs, nails three boards over the hole and climbs down.
+const jobTime=6.2,hitAt=[1.9,2.25,2.75,3.1,3.6,3.95,4.3]
+function jobStep(dt){
+ if(!job)return
+ const was=job.t;job.t+=dt;const at=mendAt(mendSpots[job.hole.spot])
+ if(was<.7&&job.t>=.7)puff({x:at.x*1.35,y:.1,z:at.z*1.35},8,dust,{speed:.9,up:.4,size:.12})
+ for(const k of [.95,1.2,1.45,5,5.25])if(was<k&&job.t>=k)sound('wood')
+ for(const k of hitAt)if(was<k&&job.t>=k){
+   job.hits++;sound('build1');const a=mendSpots[job.hole.spot],y=at.y+.42-Math.min(2,Math.floor((job.hits-1)/2))*.36
+   puff({x:-Math.sin(a)*3.72,y,z:-Math.cos(a)*3.72},7,gold,{speed:1.6,up:1.2,size:.035,glow:1,life:.35,fall:5,grow:.5,spread:.03});puff({x:-Math.sin(a)*3.72,y,z:-Math.cos(a)*3.72},4,dust,{speed:.7,up:.4,size:.09})
+ }
+ if(job.t>=jobTime){
+   mended();sound('safe');message('Wall mended · integrity '+Math.round(data.hp));persist()
+ }
+}
+function mended(){data.hp=Math.min(hull(),data.hp+job.hole.harm);job.hole.harm=0;job=null}
+// ---- The building game. Nails: strike while the mark crosses the gold. Bolts: hold to turn, let go on the gold.
+function build(){
+ const id=data.plan,u=upgrades[id]
+ if(!tool){message('Take the toolbox first · it stands by the cottage door');return}
+ if(data.sites[id]===undefined){
+   if(data.stock[2].length<u.cost){message('Not enough scrap on the shelf · it takes '+u.cost);return}
+   data.stock[2].splice(-u.cost);data.sites[id]=0;persist()
+ }
+ craft={id,t:0,mark:0,since:9,wait:.6,tint:0};vx=vz=0;sound('lift');sound('metal',.12);nextPart()
+}
+function nextPart(){const c=craft;c.bolt=data.sites[c.id]%2===1;c.left=c.bolt?2:3;c.held=false;c.phase=0;c.mark=0;gild()}
+// A new gold stretch, narrower with every hit on the same part.
+function gild(){const c=craft,w=c.bolt?.17:[.17,.21,.26][c.left-1],at=c.bolt?.6+Math.random()*.2:.12+Math.random()*(.76-w);c.zone=[at,at+w];c.speed=c.bolt?.75+Math.random()*.25:2.5+(3-c.left)*.45}
+const onGold=c=>c.mark>=c.zone[0]-.015&&c.mark<=c.zone[1]+.015
+function press(){
+ const c=craft;if(!c||c.wait>0||screen!=='play')return
+ if(c.bolt){c.held=true;return}
+ c.since=0;hit(onGold(c))
+}
+function release(){const c=craft;if(!c?.held)return;c.held=false;if(c.mark>.12&&screen==='play')hit(onGold(c))}
+function hit(good){
+ const c=craft,[bx,by,bz]=buildAt[c.id],p=new V3(bx,by,bz).lerp(camera.position,.35);c.tint=good?.25:-.35
+ if(!good){sound('metal',.05,.8);sound('knock',.05,.7);c.wait=.45;if(c.bolt)c.mark=0;return}
+ sound(c.bolt?'metal':'build1',.05);puff(p,c.bolt?5:9,gold,{speed:1.5,up:1.1,size:.03,glow:1,life:.35,fall:5,grow:.5,spread:.03})
+ if(--c.left){c.wait=c.bolt?.25:.12;if(c.bolt)c.mark=0;gild();return}
+ const id=c.id;data.sites[id]++;puff(new V3(bx,by,bz),16,dust,{speed:1.2,up:.6,size:.12,spread:.4});sound('crate',.1,.8)
+ if(data.sites[id]<stepsOf(id)){c.wait=.55;nextPart();persist();return}
+ delete data.sites[id];data.plan='';data.fitted.push(id);data.hp+=upgrades[id].hp||0;craft=null;pulse=.6
+ sound('safe',.15);puff(new V3(bx,by,bz),30,gold,{speed:2.6,up:2.6,size:.07,glow:1,life:1.1,fall:3,spread:.5});message(upgrades[id].name+' built · '+upgrades[id].text);persist()
+}
+function craftStep(dt){
+ const c=craft;if(!c)return
+ c.t+=dt;c.since+=dt;c.wait=Math.max(0,c.wait-dt);c.tint=c.tint>0?Math.max(0,c.tint-dt):Math.min(0,c.tint+dt)
+ // The keeper turns to face the work.
+ const [bx,by,bz]=buildAt[c.id],dx=bx-x,dz=bz-z,k=1-Math.exp(-7*dt);heading=wantHeading=wrap(heading+wrap(Math.atan2(-dx,-dz)-heading)*k);pitch=wantPitch=pitch+(clamp(Math.atan2(by-visualHeight-1.67,Math.hypot(dx,dz)),-1.1,1.1)-pitch)*k
+ if(c.wait)return
+ if(c.bolt){if(c.held){c.mark+=dt*c.speed;if(c.mark>=1){c.held=false;hit(false)}}else c.mark=Math.max(0,c.mark-dt*2)}
+ else{c.phase+=dt*c.speed;c.mark=.5-.5*Math.cos(c.phase)}
+}
+const craftBox=document.querySelector('#craft'),[craftName,craftPips]=craftBox.querySelectorAll('header span'),craftBar=craftBox.querySelector('.bar'),craftZone=craftBox.querySelector('.zone'),craftMark=craftBox.querySelector('.mark'),craftHelp=craftBox.querySelector('p');let craftText=''
+function showCraft(){
+ const c=craft;craftBox.hidden=!c;if(!c)return
+ craftMark.style.left=c.mark*100+'%';craftZone.style.left=c.zone[0]*100+'%';craftZone.style.width=(c.zone[1]-c.zone[0])*100+'%';craftBar.className='bar'+(c.tint>0?' good':c.tint<0?' bad':'')
+ const n=data.sites[c.id],text=c.id+n+c.bolt+device;if(text===craftText)return;craftText=text
+ craftName.textContent=c.bolt?'Tighten the bolts':'Drive the nails';craftPips.innerHTML=Array.from({length:stepsOf(c.id)},(_,i)=>'<u'+(i<n?' class="on"':'')+'></u>').join('')
+ craftHelp.innerHTML=(c.bolt?'Hold and let go on the gold':'Hit it on the gold')+'<b>'+(device==='pad'?'A':'E')+'</b>or click<b>'+(device==='pad'?'Y':'Q')+'</b>Stop'
+}
+// Where the middle of the view meets land or sea, so the lamp can be turned onto exactly that point.
+function aimPoint(){
+ const c=Math.cos(pitch),dx=-Math.sin(heading)*c,dy=Math.sin(pitch),dz=-Math.cos(heading)*c,ox=-Math.sin(heading)*4.3,oy=visualHeight+2.15,oz=-Math.cos(heading)*4.3
+ let t=95;if(dy<-.004)for(let i=0,floor=seaLevel;i<4;i++){t=Math.min(95,(oy-floor)/-dy);const px=ox+dx*t,pz=oz+dz*t;floor=Math.hypot(px,pz*.87)<38*cove(Math.atan2(pz,px))?ground(px,pz):seaLevel}
+ return [ox+dx*t,oy+dy*t,oz+dz*t]
 }
 function update(dt){
  if(screen!=='play')return
  lookout=clamp(lookout+(aim?dt:-dt)/(calm()?.25:1.05),0,1);spin=calm()?0:spin*Math.exp(-3.4*dt);if(spin<.004)spin=0
  clock+=dt;flash=Math.max(0,flash-dt);opened=Math.max(0,opened-dt);damageTilt=Math.max(0,damageTilt-dt);settle=Math.max(0,settle-dt);pulse=Math.max(0,pulse-dt*.8)
- // Nightfall kindles the wick slowly with a stutter; the shutter works fast.
+ // Nightfall kindles the wick slowly with a stutter.
  kindle+=dt
- const burn=state==='night'&&shutter&&data.tank>0,full=ease(.15,2.3,kindle)
+ const burn=state==='night'&&data.tank>0,full=ease(.15,2.3,kindle)
  flame=kindle<2.3?(burn?full*(calm()?1:.72+.28*Math.sin(kindle*31)*Math.sin(kindle*17)):0):mix(flame,Number(burn),1-Math.exp(-(burn?5:11)*dt))
  if(kindle<1.6&&kindle>.1&&Math.random()<.4)puff({x:0,y:11.3,z:0},1,gold,{speed:1.3,up:1.2,size:.07,glow:1,life:.9,grow:.4,spread:.3})
  if(pour>0){pour-=dt;puff({x:.75,y:topY+1.05,z:-2.3},2,gold,{speed:.25,up:1.5,size:.06,glow:1,life:.6,fall:3,grow:.6,spread:.06})}
  if(opened>0){const at=openTime-opened,was=at-dt;if(was<.4&&at>=.4){const p=benchSpot.clone();p.y+=.65;puff(p,18,dust,{speed:1.4,up:1.1,size:.13,spread:.35});puff(p,16,gold,{speed:1.1,up:1.9,size:.05,glow:1,grow:.4,fall:2.6,spread:.3})}}
- movement(dt)
+ if(aim){const k=calm()?1:1-Math.exp(-17*dt);heading+=(wantHeading-heading)*k;pitch+=(wantPitch-pitch)*k}
+ else{heading=wrap(heading);wantHeading=heading;wantPitch=pitch}
+ movement(dt);mealStep(dt);jobStep(dt);craftStep(dt)
+ const fedWas=data.fed;data.fed=Math.max(0,data.fed-(state==='night'?.4:.16)*dt*(data.fast?5:1))
+ if(fedWas>=20&&data.fed<20)message(state==='night'?'You are hungry · run down for food, and back':'You are hungry · eat something')
+ if(fedWas>0&&!data.fed)message('Starving · you can barely hold the light')
+ if(sleepy>0){
+   const was=sleepy;sleepy=Math.max(0,sleepy-dt)
+   if(was>1.5&&sleepy<=1.5&&state==='day'){data.fed=Math.max(0,data.fed-Math.min(20,data.left*.06));beginNight();x=.79;z=-1.2;height=visualHeight=topY;face(0,-.08)}
+ }
  data.left=Math.max(0,data.left-dt)
+ const squeezing=aim&&lookout>.6&&data.tank>0&&(squeeze||keys.Space||gamepad[7])
+ if(squeezing!==update.squeezed){update.squeezed=squeezing;if(aim)sound(squeezing?'focus':'unfocus')}
+ tight=mix(tight,Number(!!squeezing),1-Math.exp(-(squeezing?7.5:6)*dt));if(tight<.002)tight=0
  if(state==='day'){
    if(data.left===0)beginNight()
-   else if(!flash&&data.left<18)message('Dusk approaching · climb the marked stair to the lamp')
+   else if(!flash&&data.left<18)message('Dusk is coming · climb to the lamp')
  }else if(state==='night'){
    if(aim){
-     const move=wrap(heading-beamAngle)*(1-Math.exp(-14*dt));beamAngle=wrap(beamAngle+move)
-     gearAt+=Math.abs(move);if(gearAt>.12){gearAt=0;sound('gear')}
+     const [px,py,pz]=aimPoint(),dx=px-lampHead.x,dy=py-lampHead.y,dz=pz-lampHead.z,yaw=Math.atan2(-dx,-dz)
+     gearAt+=Math.abs(wrap(yaw-beamYaw));if(gearAt>.16){gearAt=0;sound('gear')}
+     beamYaw=yaw;beamTip=Math.atan2(dy,Math.hypot(dx,dz))
    }
+   beam.rotation.set(beamTip,beamYaw+spin,0);lampRay.set(0,0,-1).applyEuler(beam.rotation)
    nightStep(dt)
    if(state==='night'&&!data.left)dawn()
  }
@@ -403,64 +683,94 @@ function bearing(a){
  const n=(Math.round(-a/rad)+360)%360
  return String(n).padStart(3,'0')+'°'
 }
-// Bearing tape shown while the keeper has the light: ticks, cardinal points and every target.
+// Bearing tape shown while the keeper has the light: ticks, cardinal points, what is found and roughly where the rest is.
 const tape=document.querySelector('#tape'),ink=tape.getContext('2d')
 function compass(){
- const w=tape.width,h=tape.height,scale=w/(150*rad),place=a=>w/2-wrap(a-heading)*scale
+ const w=tape.width,h=tape.height,scale=w/(170*rad),place=a=>w/2-wrap(a-heading)*scale,spread=mix(wideSpread(),tightSpread(),tight)
  ink.clearRect(0,0,w,h);ink.textAlign='center';ink.font='600 25px "Palatino Linotype",Georgia,serif'
- ink.fillStyle='#e9c38540';ink.fillRect(w/2-beamSpread*scale,0,beamSpread*2*scale,h)
+ for(const e of events)if(!e.done&&!e.seen&&!has('bells')&&(e.kind===0||e.kind===3)){
+   // Not found yet: only the quarter it was heard from.
+   const at=place(e.az+.12*Math.sin(e.at)),r=.42*scale,g=ink.createLinearGradient(at-r,0,at+r,0),c='255,211,138'
+   g.addColorStop(0,'rgba('+c+',0)');g.addColorStop(.5,'rgba('+c+','+(.34+.16*Math.sin(clock*4))+')');g.addColorStop(1,'rgba('+c+',0)');ink.fillStyle=g;ink.fillRect(at-r,0,2*r,h)
+ }
+ ink.fillStyle='#e9c38540';ink.fillRect(w/2-spread*scale,0,spread*2*scale,h)
  for(let d=0;d<360;d+=10){
    const at=place(-d*rad);if(at<14||at>w-14)continue
    ink.globalAlpha=Math.min(1,Math.min(at,w-at)/90);ink.fillStyle='#f7ecd4'
    ink.fillRect(at-1,h-(d%30?10:18),2,d%30?10:18);if(d%30===0)ink.fillText({0:'N',90:'E',180:'S',270:'W'}[d]||d,at,h-25)
  }
  ink.globalAlpha=1
- for(const e of events)if(!e.done){
-   const at=clamp(place(e.bearing),13,w-13);ink.fillStyle=e.kind?'#8fe9d2':'#ffd38a'
+ for(const e of events)if(!e.done&&(e.seen||has('bells'))){
+   const at=clamp(place(e.bearing),13,w-13);ink.fillStyle=e.kind===0||e.kind===3&&e.lit<.6?'#ffd38a':'#8fe9d2';ink.globalAlpha=e.seen?1:.55
    ink.beginPath();ink.moveTo(at-11,2);ink.lineTo(at+11,2);ink.lineTo(at,20);ink.fill()
  }
+ ink.globalAlpha=1
 }
-let shownNotice=''
+const mark=document.querySelector('#mark'),dim=document.querySelector('#dim'),weak=document.querySelector('#weak')
+const carrying=document.querySelector('#carry');let shownNotice='',shownPrompt='',shownLoad=''
 function hudUpdate(){
  const s=seconds(),time=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
  const gauge=(name,v,max,low)=>'<div><span>'+name+'</span><meter min="0" max="'+max+'" low="'+low+'" optimum="'+max+'" value="'+v+'"></meter><span>'+Math.ceil(v)+'</span></div>'
- strip.innerHTML='<header><span>'+(state==='night'?'Night ':'Day ')+data.day+' of 5</span><span>'+time+'</span></header>'+gauge('Integrity',data.hp,hull(),35)+gauge('Lamp oil',data.tank,72,12)
-  +'<footer><span>Fuel '+Math.floor(data.fuel)+'</span><span>Food '+data.food+'</span><span>Scrap '+data.scrap+'</span></footer>'
- const targets=events.filter(e=>!e.done)
- scope.innerHTML=state==='night'?(aim?'Beam '+bearing(beamAngle)+(shutter?' · lit':' · shuttered'):'')+targets.map(e=>{
-   const d=wrap(e.bearing-heading),where=Math.abs(d)<.14?'•':d>0?'←':'→'
-   return '<div>'+where+' '+e.spec.name+' '+bearing(e.bearing)+'<meter min="0" max="1" value="'+Math.min(1,e.lit/e.spec.hold)+'"></meter>'+(e.covered?(e.kind?'Driving off':'Guiding'):e.kind?'Creature':'Ship')+'</div>'
+ strip.innerHTML='<header><span>'+(state==='night'?'Night ':'Day ')+data.day+'</span><span>'+time+'</span></header>'+gauge('Integrity',data.hp,hull(),35)+gauge('Lamp oil',data.tank,tankSize(),12)+gauge('Hunger',data.fed,100,20)
+  +'<footer><span>Fuel '+total(0)+'</span><span>Food '+data.stock[1].length+'</span><span>Scrap '+total(2)+'</span></footer>'
+ const live=events.filter(e=>!e.done)
+ scope.innerHTML=state==='night'?live.map(e=>{
+   const d=wrap(e.bearing-heading),where=Math.abs(d)<.14?'•':d>0?'←':'→',ship=e.kind===0||e.kind===3&&e.lit<.6
+   if(!e.seen&&!has('bells'))return e.kind===0||e.kind===3?'<div class="far">A horn to the '+quarter(e.az)+'</div>':''
+   return '<div>'+where+' '+(ship?'Ship':e.spec.name)+' '+bearing(e.bearing)+'<meter min="0" max="1" value="'+Math.min(1,e.lit/e.spec.hold)+'"></meter>'+(e.covered?(e.kind?'Burning':'Guiding'):'')+'</div>'
  }).join(''):''
  target=focus()
  touch.hidden=device!=='touch'
  lookHint.hidden=device!=='mouse'||locked()
- const key={touch:'Tap',pad:'A',mouse:'E'}[device]
- const press=text=>'<b>'+key+'</b>'+text
+ const key={touch:'Tap',pad:'A',mouse:'E'}[device],press=(text,k=key)=>'<b>'+k+'</b>'+text,food=data.hands.some(id=>goods[id].kind===1),eatKey={touch:'',pad:'Y',mouse:'Q'}[device]
  document.querySelector('#cross').className=target?'on':''
- prompt.innerHTML=aim?press('Leave controls')+' · '+{touch:'Tap tools',pad:'X refuel · Y shutter',mouse:'F refuel · L shutter'}[device]:target?press(stationPrompt(target.id)):carry?'Carrying crate':''
+ let line=''
+ if(craft)line=''
+ else if(job)line='Mending the wall'
+ else if(aim)line=press({touch:'Hold Condense',pad:'Hold to condense',mouse:'Hold to condense'}[device],{touch:'',pad:'RT',mouse:locked()?'Mouse':'Space'}[device])+press('Pour oil',{touch:'',pad:'X',mouse:'F'}[device])+press('Leave')
+ else{
+   const keys=(target?.act&&target.near?press(target.verb):target?.verb&&target.near?target.verb:'')+((target?.food!==undefined||target?.snack)&&target.near||food?press(food?'Eat '+goods[data.hands.find(id=>goods[id].kind===1)].name.toLowerCase():'Eat it',eatKey):'')
+   line=(target?'<strong>'+target.name+'</strong><em>'+target.text+'</em>'+(target.id?shelfTag(goods[target.id].kind):''):'')+(keys?'<span>'+keys+'</span>':'')
+ }
+ const load=aim?'':data.hands.map(id=>'<div><span>'+goods[id].name+'</span>'+shelfTag(goods[id].kind)+'</div>').join('');if(load!==shownLoad)carrying.innerHTML=shownLoad=load
+ if(line!==shownPrompt)prompt.innerHTML=shownPrompt=line
+ mark.innerHTML=aim&&target?'<strong>'+target.name+'</strong>'+(tight<.5?'<br>'+(target.name.startsWith('Ship')||target.name==='Cargo ship'?'Condense the light to guide it':'Condense the light to burn it'):''):''
  const words=flash?noticeText:'';if(words!==shownNotice){notice.textContent=shownNotice=words;notice.style.animation='none';notice.offsetWidth;notice.style.animation=''}
- hud.classList.toggle('aim',aim);const held=events.find(e=>e.covered&&!e.done);document.querySelector('#hurt').style.opacity=damageTilt/.65
- document.querySelector('#ring').style.setProperty('--p',held?Math.min(1,held.lit/held.spec.hold):0)
- guide.textContent=data.day===1&&state==='day'?(carry?'Follow the stone path to the workbench.':data.crates===2?'Pick up a crate at the dock.':data.bench?'Open the crate on the workbench.':data.boxes.some(Boolean)?'Stock the marked shelves.':'Climb the outdoor stair to the lantern.'):state==='night'&&!aim&&height<6?'Climb the outdoor stair to the lantern.':''
+ hud.classList.toggle('aim',aim);const lit=events.find(e=>e.covered&&!e.done)||events.find(e=>!e.done&&e.lit>0&&e.glow>.5)
+ document.querySelector('#ring').style.setProperty('--p',lit?Math.min(1,lit.lit/lit.spec.hold):0)
+ const broken=data.holes.some(h=>h.harm),nothing=!data.loose.length&&!data.bench&&!carry&&!data.hands.length
+ guide.textContent=state==='day'?(
+   data.fed<30?'You are hungry. Take food from the shelf and eat it.'
+   :job||craft?'':data.plan&&!carry&&!data.hands.length?(tool?'Build the '+upgrades[data.plan].name.toLowerCase()+' '+buildAt[data.plan][3]+'. Follow the hammer sign.':'Take the toolbox in the cottage to build your plan.')
+   :broken?(tool?'Find the broken wall on the outside of the tower.':'The tower is damaged. Get the toolbox in the cottage.')
+   :data.day>1?'':carry?'Follow the stone path to the workbench.':data.bench?'Open the crate on the workbench.':data.loose.length||data.hands.length?'Match the colours: put each thing on its own shelf.':data.crates===2?'Pick up a crate at the dock.':nothing&&data.fed<80?'Eat before dark, so you last the night.':'Build upgrades at the workbench, search the beach, or sleep until night. Hold Shift to sprint.')
+  :!aim&&height<6?'Get back up to the light.':data.day===1&&!data.saved?(aim?(events.some(e=>!e.done&&e.seen)?'Hold to condense the light on it until the ring fills.':'Sweep the wide light where you heard the horn.'):'Take the light.'):''
 }
-let frameTime=0
+let frameTime=0,ambienceAt=0
+const handLightAt=new T.Vector3()
 function render(){
  if(!graphics)return
- const out=ease(0,1,lookout)
+ const out=ease(0,1,lookout),dt=frameTime
+ dim.style.opacity=sleepy>0?ease(0,1,Math.min(1,sleepy/1.1,(3.2-sleepy)/1.1)):0
+ document.querySelector('#hurt').style.opacity=damageTilt/.65;weak.style.opacity=screen==='play'?clamp(1-data.fed/20,0,1)*(.75+.2*Math.sin(clock*2.2)):0
  if(screen==='title'||state==='title'){
    const sway=calm()?0:Math.sin(clock*.11)
    camera.position.set(15+sway*1.6,3.4+sway*.35,24-sway*1.2);camera.lookAt(-13,6,0)
    vessels[0].visible=true;const along=(clock*1.1+42)%80;sail(vessels[0],-62+along,-70,0,clock,.016,night)
  }else{
    // Taking control glides the view round the lens and out onto the gallery.
-   const r0=Math.hypot(x,z),a0=Math.atan2(-x,-z),a=a0+wrap(heading-a0)*out,r=mix(r0,4.04,out)
-   camera.position.set(-Math.sin(a)*r,visualHeight+1.67+Math.sin(out*Math.PI)*.18,-Math.cos(a)*r)
-   const shake=calm()?0:damageTilt
-   camera.position.y+=Math.sin(clock*47)*shake*.09;camera.rotation.set(pitch+Math.sin(clock*39)*shake*.02,heading,Math.sin(clock*28)*shake*.035,'YXZ')
+   const r0=Math.hypot(x,z),a0=Math.atan2(-x,-z),a=a0+wrap(heading-a0)*out,r=mix(r0,4.3,out)
+   camera.position.set(-Math.sin(a)*r,visualHeight+hop+1.67+.48*out,-Math.cos(a)*r)
+   const shake=calm()?0:damageTilt,nod=meal&&!calm()?biteAt.reduce((n,k)=>n+Math.exp(-(((meal.t-k)*7)**2)),0)*.035:0
+   camera.position.y+=Math.sin(clock*47)*shake*.09;camera.rotation.set(pitch-nod+Math.sin(clock*39)*shake*.02,heading,Math.sin(clock*28)*shake*.035,'YXZ')
+   if(job)jobView(job,camera)
  }
- const fov=69-(calm()?0:14*out);if(Math.abs(camera.fov-fov)>.01){camera.fov=fov;camera.updateProjectionMatrix()}
- held.visible=carry&&screen==='play'&&!flights.has(courier)
- held.position.set(.05,-.8+Math.sin(clock*9)*.012*Math.min(1,Math.hypot(vx,vz)),-.86);held.rotation.set(.1,-.08,.02)
+ showPan();showSite(dt);showCraft();ladder.visible=!!job;if(job)jobLadder(job)
+ const fov=69-(calm()?0:out*(5+9*tight)-6*rush*(1-out));if(Math.abs(camera.fov-fov)>.01){camera.fov=fov;camera.updateProjectionMatrix()}
+ const playing=screen==='play'||screen==='pause'
+ held.visible=carry&&playing&&!flights.has(courier)
+ const gait=Math.min(1.5,Math.hypot(vx,vz)/3.3)*(calm()?.25:1);held.position.set(Math.sin(stride)*.012*gait,-.78-Math.abs(Math.sin(stride))*.022*gait,-.86);held.rotation.set(.1,0,Math.sin(stride)*.014*gait)
+ handView(dt,playing&&out<.5)
  const arriving=flights.has(courier)&&!carry,toBench=arriving&&data.bench
  stack.forEach((o,i)=>{o.visible=i<Math.min(data.crates-Number(arriving&&!toBench),12);o.position.copy(stackSpot(i))})
  const at=opened?openTime-opened:0,squash=calm()?0:Math.sin(settle*40)*settle*.35
@@ -468,45 +778,46 @@ function render(){
  workCrate.scale.set(1+squash*.5,1-squash,1+squash*.5).multiplyScalar(opened?1-ease(1.35,openTime,at):1)
  workCrate.rotation.y=Math.PI/2;workCrate.rotation.z=opened&&at<.4&&!calm()?Math.sin(at*55)*.035:0
  workCrate.userData.lid.rotation.x=opened?-1.9*ease(.34,.6,at)-.18*Math.sin(clamp((at-.6)*9,0,Math.PI)):0
- for(let i=0;i<3;i++){
-   const moving=flights.has(bundleModels[i])
-   if(!moving){bundleModels[i].visible=data.boxes[i]>0;bundleModels[i].position.copy(bundleHome[i]);bundleModels[i].scale.setScalar(1)}
-   const full=moving&&!data.boxes[i]?-1:Math.min(10,Math.ceil([data.fuel/14,data.food,data.scrap][i]))
-   showcase[i].forEach((o,j)=>{
-     // Goods pop onto the shelf one after another, with a little overshoot.
-     const g=o.userData;if(full>=0)g.grow=j<full?Math.min(1,(g.grow??-j*.18)+frameTime*4):Math.min(0,-j*.18)
-     const k=Math.max(0,g.grow??0);o.visible=k>0;o.scale.setScalar(Math.max(.01,k<1?1.25*Math.sin(k*2.1):1))
-   })
- }
- lens.rotation.y=beam.rotation.y=beamAngle+spin
- lever.rotation.x=.55-1.1*ease(0,.35,lookout)
- halo.material.opacity=height<6||screen==='title'?.75*flame:0;halo.scale.setScalar(9+pulse*6)
- // Dip onto the nearest thing in the light so it is visibly lit.
- const dip=events.filter(e=>e.covered&&!e.done).map(({model:{position:p}})=>Math.atan((10.2-p.y)/Math.hypot(p.x,p.z)))
- beam.rotation.x=mix(beam.rotation.x,-(dip.length?Math.max(...dip):.12),.12)
- lamp(flame*(1+pulse*.9))
- chimneySmoke(clock,settings.quality)
- drawWorld(clock,night,settings.quality)
+ slots.forEach((row,k)=>row.forEach((o,i)=>showItem(o,data.stock[k][i],dt)))
+ looseSlots.forEach((o,i)=>showItem(o,data.loose[i],dt))
+ washSlots.forEach((o,i)=>{const w=data.wash[i];if(w){o.position.copy(washSpot(w[0]));o.quaternion.setFromAxisAngle(o.up,i*2.1).premultiply(slopeTurn(o.position.x,o.position.z))}showItem(o,w?.[1],dt)});showTags()
+ toolModel.visible=!tool;breaches.forEach((o,i)=>{const h=data.holes.find(h=>h.spot===i);o.visible=!!h;if(h)o.userData.boards.forEach((b,n)=>b.visible=!h.harm||job?.hole===h&&job.hits>n*2)})
+ fittings.forEach(([id,list])=>{if(works?.id!==id)for(const o of list)o.visible=has(id)})
+ lens.rotation.y=beamYaw+spin;beam.rotation.set(beamTip,beamYaw+spin,0)
+ lever.rotation.x=.55-1.1*ease(0,.35,lookout)+.5*tight
+ halo.material.opacity=height<6||screen==='title'?.55*flame:0;halo.scale.setScalar(7+pulse*5+tight*3)
+ lamp(flame*(1+pulse*.5),tight,mix(wideSpread(),tightSpread(),tight))
+ // The keeper's own lantern, for everywhere the great lamp does not reach.
+ handLight.intensity=screen==='play'&&!aim?Math.max(0,night-.35)*(height>6?1.6:4.2)*(1+.05*Math.sin(clock*13)):0
+ handLight.position.copy(camera.position).add(handLightAt.set(-.25,.55,.1).applyQuaternion(camera.quaternion))
+ air.mist.value=mix(.32,sky()[0],night)
+ chimneySmoke(clock,100)
+ drawWorld(clock,night,100)
 }
-// Slow machines: step resolution and grass down until the game runs above about 32 fps.
-let fit=1,slowTime=0,slowFrames=0
+// Always full graphics. Only a machine that stays slow for several seconds in a row steps resolution and grass down.
+let fit=1,slowTime=0,slowFrames=0,slowRuns=0
 function keepUp(ms){
- if(ms>250)return
+ if(ms>250||screen!=='play')return
  slowTime+=ms;if(++slowFrames<60)return
- if(slowTime/60>31&&fit>.5){fit=Math.max(.5,fit*.82);resize()}
+ slowRuns=slowTime/60>21?slowRuns+1:0
+ if(slowRuns>2&&fit>.5){slowRuns=0;fit=Math.max(.5,fit*.82);resize()}
  slowTime=slowFrames=0
 }
 function resize(){
  if(!graphics)return
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.55)*(.54+settings.quality*.0065)*fit)
- tuft.count=Math.round(bladeCount*Math.min(1,settings.quality/70)*fit*fit)
- renderer.setSize(innerWidth,innerHeight,false)
- renderer.shadowMap.needsUpdate=true
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.55)*1.19*fit)
+ tuft.count=Math.round(bladeCount*fit*fit)
+ renderer.setSize(innerWidth,innerHeight,false);sizeAir(renderer.domElement.width,renderer.domElement.height)
+ sun.shadow.needsUpdate=true
  renderer.toneMappingExposure=.65+settings.brightness*.009
  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
 }
-function look(dx,dy){heading=wrap(heading-dx);pitch=clamp(pitch-dy*(settings.invert?-1:1),-1.43,1.43)}
-function shutterLamp(){if(state==='night'&&height>6){shutter=!shutter;sound('shutter');message(shutter?'Lamp lit':'Lamp shuttered')}}
+function look(dx,dy){
+ if(craft)return
+ const k=aim?.8-.25*tight:1
+ wantHeading-=dx*k;wantPitch=clamp(wantPitch-dy*k*(settings.invert?-1:1),aim?-1.05:-1.43,aim?.35:1.43)
+ if(!aim){heading=wrap(wantHeading);wantHeading=heading;pitch=wantPitch}
+}
 if(graphics){
  renderer.domElement.onclick=()=>{if(screen==='play')lock()}
  document.addEventListener('mousemove',e=>{
@@ -515,11 +826,12 @@ if(graphics){
    }
  })
  document.addEventListener('pointerlockchange',()=>{if(!locked()&&screen==='play')pause()})
+ addEventListener('pointerup',()=>{squeeze=false;release()})
  addEventListener('pointerdown',e=>device=e.pointerType==='touch'?'touch':'mouse',true)
  const viewport=renderer.domElement
  viewport.onpointerdown=e=>{
    if(screen!=='play')return
-   if(e.pointerType!=='touch'){dragLook=!locked()&&e.button===0;return}
+   if(e.pointerType!=='touch'){if(craft&&e.button===0)press();dragLook=!locked()&&e.button===0;if(locked()&&aim&&e.button===0)squeeze=true;return}
    viewport.setPointerCapture(e.pointerId)
    const p={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0}
    if(e.clientX<innerWidth*.49)touchMove=p;else touchLook=p
@@ -533,7 +845,7 @@ if(graphics){
 document.querySelector('#use').onclick=interact
 document.querySelector('#break').onclick=pause
 const fBtn=document.createElement('button'),lBtn=document.createElement('button')
-fBtn.textContent='Refuel';fBtn.onclick=refuel;lBtn.textContent='Shutter';lBtn.onclick=shutterLamp
+fBtn.textContent='Oil';fBtn.onclick=refuel;lBtn.textContent='Condense';lBtn.onpointerdown=()=>squeeze=true;lBtn.onpointerup=lBtn.onpointercancel=()=>squeeze=false
 touch.insertBefore(fBtn,touch.lastChild);touch.insertBefore(lBtn,touch.lastChild)
 onkeydown=e=>{
  device='mouse'
@@ -541,12 +853,13 @@ onkeydown=e=>{
  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Tab'].includes(e.code))e.preventDefault()
  keys[e.code]=true
  if(e.repeat)return
+ if(e.code==='Space')craft?press():jump()
  if(e.code==='KeyE')interact()
  if(e.code==='KeyF')refuel()
- if(e.code==='KeyL')shutterLamp()
+ if(e.code==='KeyQ')eat()
  if(e.code==='Escape')pause()
 }
-onkeyup=e=>delete keys[e.code]
+onkeyup=e=>{delete keys[e.code];if(e.code==='KeyE'||e.code==='Space')release()}
 onblur=pause;document.onvisibilitychange=()=>{if(document.hidden)pause()};onresize=resize
 function input(dt){
  const pad=document.hasFocus()?navigator.getGamepads?.()?.[0]:null,prev=gamepad
@@ -558,7 +871,8 @@ function input(dt){
    sy=Number(!!keys.KeyW)-Number(!!keys.KeyS)+(touchMove?.dy||0)-axis(1)
    fastWalk=keys.ShiftLeft||keys.ShiftRight||gamepad[7]
    look(axis(2)*dt*2.3+(Number(!!keys.ArrowRight)-Number(!!keys.ArrowLeft))*dt*1.5,axis(3)*dt*1.55+(Number(!!keys.ArrowDown)-Number(!!keys.ArrowUp))*dt)
-   if(tap(9))pause();else if(tap(0))interact();else if(tap(2))refuel();else if(tap(3))shutterLamp()
+   if(prev[0]&&!gamepad[0]&&device==='pad')release()
+   if(tap(9))pause();else if(tap(0))interact();else if(tap(2))refuel();else if(tap(3))eat()
  }else if(pad){
    const items=[...menu.querySelectorAll('button:enabled,input')],i=items.indexOf(document.activeElement),el=items[i]
    if(!el)items[0]?.focus()
@@ -572,10 +886,17 @@ function frame(ms){
  keepUp(ms-last);const dt=Math.min(.05,(ms-last)/1000);last=ms
  input(dt);update(dt);frameTime=screen==='play'?dt:0
  if(screen==='title')clock+=dt
- if(screen==='play'||screen==='title')stepMotion(dt,clock,night)
- if(audio){bus.gain.setTargetAtTime(settings.master/100*(screen==='play'?1:.4),audio.currentTime,.08);surf.gain.setTargetAtTime((height>6||z>12?.2:.065)*settings.effects/100,audio.currentTime,.17)}
+ if(screen==='play'||screen==='title'){stepMotion(dt,clock,night);stepWeather(dt)}
+ if(audio){bus.gain.setTargetAtTime(1.65*settings.master/100*(screen==='play'?1:.4),audio.currentTime,.08)}
+ if(audio&&ms-ambienceAt>90){ambienceAt=ms;stepAmbience()}
  if(screen==='play'&&aim)compass()
  if(screen==='play'&&ms>=startedAt){hudUpdate();startedAt=ms+70}
  render();requestAnimationFrame(frame)
 }
-resize();title();requestAnimationFrame(frame)
+resize();title()
+// Build every shader now, creatures and half-eaten meals included, so nothing stutters the first time it shows.
+if(graphics){
+ const o=new T.Group();for(const m of [...Object.values(bitten),...Object.values(hollows).map(h=>h[0].material)])o.add(new T.Mesh(m.vertexColors?geometry('cheese')[0][1]:ballGeo,m))
+ scene.add(o);renderer.setRenderTarget(shot);renderer.compile(scene,camera);renderer.setRenderTarget(null);scene.remove(o)
+}
+requestAnimationFrame(frame)

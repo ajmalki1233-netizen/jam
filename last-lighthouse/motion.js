@@ -13,6 +13,7 @@ function fly(o,from,to,dur,arc,delay=0,land){flights.set(o,{from,to,dur,arc,t:-d
 function stepFlights(dt){
  for(const [o,f] of flights){
    f.t+=dt;o.visible=f.t>=0;if(f.t<0)continue
+   if(typeof f.from==='function')f.from=f.from()
    const k=Math.min(1,f.t/f.dur),e=ease(0,1,k),to=typeof f.to==='function'?f.to():f.to
    o.position.lerpVectors(f.from.p,to.p,e);o.position.y+=f.arc*4*k*(1-k)
    o.quaternion.slerpQuaternions(f.from.q,to.q,e);o.scale.lerpVectors(f.from.s,to.s,e)
@@ -22,8 +23,6 @@ function stepFlights(dt){
 const courier=crateModel();courier.visible=false
 const benchSpot=new V3(-2.19,1.09,9.37)
 const stackSpot=i=>new V3((i%3-1)*1.16,1.17+Math.floor(i/3)%2*.73,31.92+Math.floor(i/6)*.2)
-const bundleHome=bundleModels.map(o=>o.position.clone())
-const shelfSpot=i=>new V3(2.66,.85,5.42+i*1.98)
 
 // One pooled point cloud for dust, spray, smoke and sparks.
 const dotCount=520,dots=Array.from({length:dotCount},()=>({life:0,p:new V3(),v:new V3()}))
@@ -40,7 +39,7 @@ const dotMat=new T.ShaderMaterial({
  }`})
 const dotCloud=new T.Points(dotGeo,dotMat);dotCloud.frustumCulled=false;dotCloud.renderOrder=3;scene.add(dotCloud)
 let nextDot=0
-const dust=[.62,.55,.42],foamy=[.72,.82,.82],gold=[1,.68,.24],smoke=[.30,.32,.34],stone=[.45,.43,.38]
+const dust=[.62,.55,.42],foamy=[.72,.82,.82],gold=[1,.68,.24],smoke=[.30,.32,.34],stone=[.45,.43,.38],leafy=[.30,.36,.16]
 // n dots from a point: colour, spread speed, upward push, size, life; `glow` adds light, `fall` is gravity, `grow` swells the dot.
 function puff(p,n,color,{speed=1,up=.6,size=.12,life=.7,glow=0,fall=1.5,grow=1.6,spread=.1,alpha=.7,drift=0}={}){
  for(;n>0;n--){
@@ -124,14 +123,29 @@ const gulls=new T.Mesh(gullGeo,new T.ShaderMaterial({
  }`}));gulls.frustumCulled=false;scene.add(gulls)
 const halo=beacon(scene,0,11.5,0,0xffdc9a,9);halo.material.opacity=0
 
+// Rain falls in the vertex shader inside a box that follows the camera; lightning shows the whole bay for a blink.
+const rainGeo=new T.BufferGeometry();{const p=[];for(let i=0;i<2600;i++){const a=Math.random(),b=Math.random(),c=Math.random();p.push(a,b,c,a,b,c)}rainGeo.setAttribute('position',new T.Float32BufferAttribute(p,3));rainGeo.setAttribute('end',new T.Float32BufferAttribute(p.filter((_,i)=>i%3===0).map((_,i)=>i%2),1))}
+const rainU={time:oceanUniform.time,amount:{value:0},flash:{value:0}},rain=new T.LineSegments(rainGeo,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:rainU,
+ vertexShader:`attribute float end;uniform float time,amount;varying float a;void main(){vec3 q=position;float speed=17.+6.*q.x;vec3 box=vec3(26.,18.,26.),p=q*box;p.y-=time*speed;p.x+=time*3.;p=mod(p-cameraPosition,box)-box*.5+cameraPosition;p+=end*vec3(.10,-.62,0.);
+  a=step(q.z,amount)*.23*(1.-end*.7);if(length(p.xz)<3.9||abs(p.x)<3.7&&p.z>3.6&&p.z<12.6&&p.y<4.6)a=0.;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+ fragmentShader:'varying float a;uniform float flash;void main(){gl_FragColor=vec4(vec3(.42,.5,.56)*(.5+flash*3.),a);}'}));rain.frustumCulled=false;rain.renderOrder=4;scene.add(rain)
+let bolt=0,nextBolt=6
+function stepWeather(dt){
+ const [,wet,storm]=sky(),on=state==='night'&&screen==='play'
+ rainU.amount.value+=((on?wet:0)-rainU.amount.value)*(1-Math.exp(-dt));rain.visible=rainU.amount.value>.02
+ bolt=Math.max(0,bolt-dt*2.6)
+ if(on&&storm&&(nextBolt-=dt)<0){nextBolt=9+Math.random()*13;bolt=1;sound('thunder',.5+Math.random()*1.3,1,Math.random()*1.4-.7)}
+ rainU.flash.value=calm()?0:bolt*(.6+.4*Math.sin(bolt*31))
+}
 function stepMotion(dt,t,night){
  stepFlights(dt);stepDots(dt);stepRings(dt,t,night)
  gulls.visible=night<.5
  pendant.rotation.set(Math.sin(t*1.1)*.035,0,Math.sin(t*1.43)*.05);warm.intensity=13+Math.sin(t*9)*.35+Math.sin(t*23)*.25
+ stepShore(t)
  if(renderer)dotMat.uniforms.px.value=renderer.domElement.height/(2*Math.tan(camera.fov*rad/2))
 }
 function clearMotion(){
+ for(const o of flights.keys())if(o!==courier)scene.remove(o)
  flights.clear();courier.visible=false
- bundleModels.forEach((o,i)=>{o.position.copy(bundleHome[i]);o.scale.setScalar(1);o.quaternion.identity()})
  for(const d of dots)d.life=0;for(const o of rings)o.visible=false
 }
