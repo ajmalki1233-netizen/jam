@@ -251,7 +251,7 @@ const sprays=Array.from({length:4},()=>{const t=new T.Texture();t.colorSpace=T.S
   const n=paint.width/2,read=o=>{const c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d',{willReadFrequently:true});g.translate(0,n);g.scale(1,-1);g.drawImage(o,-(i%2)*n,-(i>>1)*n);return g.getImageData(0,0,n,n)}
   const out=read(paint),cut=read(shape).data;for(let k=0;k<cut.length;k+=4)out.data[k+3]=cut[k]
   t.isDataTexture=true;t.image={data:new Uint8Array(out.data.buffer),width:n,height:n};t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.needsUpdate=true
- }))}
+ })).then(()=>{sun.shadow.needsUpdate=true})} // the sun's shadow map is drawn once, so again when the leaves have their shape
 sprays.forEach((map,i)=>{
  const m=skins['spray'+i]=new T.MeshStandardMaterial({vertexColors:true,map,alphaTest:.42,roughness:.9,side:T.DoubleSide})
  m.onBeforeCompile=o=>{
