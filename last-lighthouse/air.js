@@ -3,14 +3,14 @@
 // contact shading, bloom and the final grade. One HDR picture goes in, the screen comes out.
 const air={
  depth:{value:null},view:{value:new T.Matrix4()},unproj:{value:new T.Matrix4()},eye:{value:new T.Vector3()},px:{value:new T.Vector2()},
- time:oceanUniform.time,night:oceanUniform.night,ray:oceanUniform.ray,cone:oceanUniform.cone,power:oceanUniform.sweep,tight:oceanUniform.tight,mist:{value:.4},steps:{value:1}
+ time:oceanUniform.time,night:oceanUniform.night,ray:oceanUniform.ray,cone:oceanUniform.cone,power:oceanUniform.sweep,tight:oceanUniform.tight,mist:{value:.4},steps:{value:1},room:{value:0}
 }
 const quad=new T.Mesh(new T.PlaneGeometry(2,2)),flat=new T.Camera();quad.frustumCulled=false
 const quadVertex='varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}'
 const pass=(uniforms,fragmentShader)=>new T.ShaderMaterial({uniforms,vertexShader:quadVertex,fragmentShader,depthTest:false,depthWrite:false,toneMapped:false})
 const canvasFor=(o={})=>new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,depthBuffer:false,...o})
 const shot=canvasFor({samples:4,depthBuffer:true,depthTexture:new T.DepthTexture(4,4,T.UnsignedIntType)}),haze=canvasFor(),glow=[canvasFor(),canvasFor(),canvasFor(),canvasFor()]
-const airPass=pass(air,`varying vec2 u;uniform sampler2D depth;uniform mat4 view,unproj;uniform vec3 eye,ray;uniform vec2 px;uniform float time,night,power,tight,mist,steps;uniform vec2 cone;
+const airPass=pass(air,`varying vec2 u;uniform sampler2D depth;uniform mat4 view,unproj;uniform vec3 eye,ray;uniform vec2 px;uniform float time,night,power,tight,mist,steps,room;uniform vec2 cone;
  ${noise}
  vec3 local(vec2 q){vec4 p=unproj*vec4(q*2.-1.,texture2D(depth,q).r*2.-1.,1.);return p.xyz/p.w;}
  float bank(vec3 p){
@@ -28,7 +28,7 @@ const airPass=pass(air,`varying vec2 u;uniform sampler2D depth;uniform mat4 view
     vec3 s=local(u+o)-q;float l=length(s);hit+=max(0.,dot(s,n)/max(l,.001)-.12)*smoothstep(r*2.4,r*.4,l);}
    ao=clamp(1.-hit*.24,0.,1.);ao=mix(ao,1.,smoothstep(14.,30.,len));}
   // Shadows of the clouds, sliding over the island and the sea by day.
-  {vec3 p=eye+d*len;if(night<.95&&len<300.&&!(abs(p.x)<3.4&&p.z>3.9&&p.z<12.2&&p.y<4.6)&&!(dot(p.xz,p.xz)<14.&&p.y>9.8))ao*=1.-.36*(1.-night)*smoothstep(.40,.68,fbm(p.xz*.021+time*vec2(.03,.017)));}
+  {vec3 p=eye+d*len;if(room<.5&&night<.95&&len<300.&&!(abs(p.x)<3.4&&p.z>3.9&&p.z<12.2&&p.y<4.6)&&!(dot(p.xz,p.xz)<14.&&p.y>9.8))ao*=1.-.36*(1.-night)*smoothstep(.40,.68,fbm(p.xz*.021+time*vec2(.03,.017)));}
   // Drifting banks of mist that lie on the ground and the water.
   float far=min(len,95.),clear=1.;vec3 glow=vec3(0.);
   vec3 lamp=vec3(0.,11.51,0.),apex=lamp-ray*.42/max(.02,tan(acos(cone.x)));
@@ -76,11 +76,12 @@ function sizeAir(w,h){
 function run(material,to){quad.material=material;renderer.setRenderTarget(to);renderer.render(quad,flat)}
 function develop(quality){
  renderer.info.autoReset=false;renderer.info.reset()
- renderer.setRenderTarget(shot);renderer.render(scene,camera)
+ if(!benchFull()){renderer.setRenderTarget(shot);renderer.render(scene,camera)}
  const shadows=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false
- air.depth.value=shot.depthTexture;air.view.value.copy(camera.matrixWorld);air.unproj.value.copy(camera.projectionMatrixInverse);air.eye.value.setFromMatrixPosition(camera.matrixWorld)
+ const bench=drawBench(),eyeCam=bench?tableCam:camera;air.room.value=Number(bench);if(bench)air.mist.value=0
+ air.depth.value=shot.depthTexture;air.view.value.copy(eyeCam.matrixWorld);air.unproj.value.copy(eyeCam.projectionMatrixInverse);air.eye.value.setFromMatrixPosition(eyeCam.matrixWorld)
  // One metre at one metre away, as a share of the picture.
- air.px.value.set(camera.projectionMatrix.elements[0]/2,camera.projectionMatrix.elements[5]/2);air.steps.value=Number(quality>=46)
+ air.px.value.set(eyeCam.projectionMatrix.elements[0]/2,eyeCam.projectionMatrix.elements[5]/2);air.steps.value=Number(quality>=46)
  run(airPass,haze)
  let from=shot;glow.forEach((t,i)=>{down.uniforms.src.value=from.texture;down.uniforms.px.value.set(1/from.width,1/from.height).multiplyScalar(i?1:1.5);down.uniforms.cut.value=i?0:.9;run(down,t);from=t})
  run(grade,null);renderer.shadowMap.autoUpdate=shadows

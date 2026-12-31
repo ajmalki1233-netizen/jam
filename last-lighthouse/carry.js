@@ -19,10 +19,11 @@ const looseSlots=Array.from({length:10},(_,i)=>holder(looseSpot(i),i*1.7)),washS
 // beach finds keep their glint when the model changes
 for(const o of washSlots){const glint=o.children[0];o.clear=()=>{for(const c of [...o.children])if(c!==glint)o.remove(c)}}
 // A coloured tag floats over everything still waiting to be put away.
-const tagArt=shelfWord.map((word,k)=>{
- const c=document.createElement('canvas');c.width=256;c.height=80;const g=c.getContext('2d');g.fillStyle='#0c1c24';g.beginPath();g.roundRect(2,2,252,76,16);g.fill();g.fillStyle=shelfTint[k];g.beginPath();g.roundRect(8,8,240,64,11);g.fill()
- g.fillStyle='#101c1c';g.font='700 46px "Palatino Linotype",Georgia,serif';g.textAlign='center';g.textBaseline='middle';g.fillText(word,128,43);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return new T.SpriteMaterial({map:t,transparent:true,depthWrite:false,fog:false,color:0xb8b8b8})
-})
+function tagFor(word,tint,more){
+ const c=document.createElement('canvas');c.width=256;c.height=80;const g=c.getContext('2d');g.fillStyle='#0c1c24';g.beginPath();g.roundRect(2,2,252,76,16);g.fill();g.fillStyle=tint;g.beginPath();g.roundRect(8,8,240,64,11);g.fill()
+ g.fillStyle='#101c1c';g.font='700 '+(word.length>6?40:46)+'px "Palatino Linotype",Georgia,serif';g.textAlign='center';g.textBaseline='middle';g.fillText(word,128,43);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return new T.SpriteMaterial({map:t,transparent:true,depthWrite:false,fog:false,color:0xb8b8b8,...more})
+}
+const tagArt=shelfWord.map((word,k)=>tagFor(word,shelfTint[k]))
 const tagged=[...looseSlots,...washSlots].map(slot=>{const o=new T.Sprite(tagArt[0]);o.visible=false;o.renderOrder=2;scene.add(o);return {slot,o}})
 // Lit frames round the shelves that want what is in the keeper's hands.
 const shelfFrames=[0,1,2].map(k=>{
@@ -110,34 +111,44 @@ const dockside={bells:prop('buoy',1.35,.1,29.4),nets:prop('netfloat',-1.3,.75,30
 const partsOf=id=>dockside[id]?[dockside[id]]:fittings.find(f=>f[0]===id)[1]
 // A ghost shows the finished thing; the real one fills it in, piece by piece.
 const ghostMat=new T.MeshBasicMaterial({color:0xffc56e,transparent:true,opacity:.13,depthWrite:false,blending:T.AdditiveBlending,fog:false})
-let works=null
-function dropWorks(){
- if(!works)return
- for(const w of works.list){w.mesh.geometry=w.whole;w.mesh.visible=true;w.ghost.parent.remove(w.ghost);if(w.all)w.mesh.count=w.all}
- for(const o of partsOf(works.id))o.visible=false;works=null
+const toolGhostMat=ghostMat.clone();toolGhostMat.opacity=.3
+const works=new Map()
+function dropWorks(id){
+ for(const w of works.get(id).list){w.mesh.geometry=w.whole;w.mesh.visible=true;w.ghost.parent.remove(w.ghost);if(w.all)w.mesh.count=w.all}
+ for(const o of partsOf(id))o.visible=false;works.delete(id)
 }
 function showWorks(id,done,dt){
- if(works?.id!==id){
-   dropWorks();if(!id)return
-   works={id,shown:-1,list:[]}
+ let site=works.get(id)
+ if(!site){
+   works.set(id,site={shown:-1,list:[]})
    for(const o of partsOf(id)){const meshes=[];o.traverse(m=>m.isMesh&&meshes.push(m));for(const mesh of meshes){
      const whole=mesh.geometry,ring=mesh.isInstancedMesh,g=new T.BufferGeometry();Object.assign(g.attributes,whole.attributes);g.setIndex(whole.index);g.boundingSphere=whole.boundingSphere;const ghost=ring?new T.InstancedMesh(whole,ghostMat,mesh.count):new T.Mesh(whole,ghostMat)
      if(ring){ghost.instanceMatrix=mesh.instanceMatrix;ghost.frustumCulled=false}ghost.position.copy(mesh.position);ghost.quaternion.copy(mesh.quaternion);ghost.scale.copy(mesh.scale);mesh.parent.add(ghost)
-     if(!ring)mesh.geometry=g;works.list.push({mesh,whole,ghost,all:ring?mesh.count:0})}}
+     if(!ring)mesh.geometry=g;site.list.push({mesh,whole,ghost,all:ring?mesh.count:0})}}
  }
  for(const o of partsOf(id))o.visible=!o.isSprite
- const next=works.shown<0?done:Math.min(done,works.shown+dt*1.6);if(next===works.shown)return;works.shown=next
- for(const w of works.list){if(w.all){w.mesh.count=Math.ceil(next*w.all);w.mesh.visible=next>0}else{w.mesh.geometry.setDrawRange(0,Math.floor(next*w.whole.index.count/3)*3);w.mesh.visible=next>0}}
+ const next=site.shown<0?done:Math.min(done,site.shown+dt*1.6);if(next===site.shown)return;site.shown=next
+ for(const w of site.list){if(w.all){w.mesh.count=Math.ceil(next*w.all);w.mesh.visible=next>0}else{w.mesh.geometry.setDrawRange(0,Math.floor(next*w.whole.index.count/3)*3);w.mesh.visible=next>0}}
 }
-// The sign that hangs over the building site, seen through walls.
-const siteSign=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='#e9c385';g.strokeStyle='#0c1c24';g.lineWidth=7;g.beginPath();g.moveTo(64,122);g.lineTo(40,90);g.arc(64,54,46,2.1,Math.PI*2+1.04);g.closePath();g.fill();g.stroke()
+// The sign that hangs over every building site, seen through walls; the one the guide talks about is bigger.
+const siteSigns={},siteSign=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='#e9c385';g.strokeStyle='#0c1c24';g.lineWidth=7;g.beginPath();g.moveTo(64,122);g.lineTo(40,90);g.arc(64,54,46,2.1,Math.PI*2+1.04);g.closePath();g.fill();g.stroke()
  g.translate(64,54);g.rotate(.7);g.fillStyle='#0c1c24';g.fillRect(-5,-16,10,46);g.fillRect(-22,-30,44,18);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace
- const o=new T.Sprite(new T.SpriteMaterial({map:t,transparent:true,depthTest:false,depthWrite:false,fog:false,color:0xd8d8d8}));o.visible=false;o.renderOrder=5;scene.add(o);return o})()
+ const o=new T.Sprite(new T.SpriteMaterial({map:t,transparent:true,depthTest:false,depthWrite:false,fog:false,color:0xd8d8d8}));o.renderOrder=5;return o})()
 function showSite(dt){
- const id=state==='day'&&screen!=='title'?data.plan:'',at=buildAt[id];showWorks(id,id?(data.sites[id]||0)/stepsOf(id):0,dt)
- siteSign.visible=!!id&&!craft;if(!siteSign.visible)return
- const d=Math.hypot(camera.position.x-at[0],camera.position.y-at[1],camera.position.z-at[2]);siteSign.position.set(at[0],at[1]+.75+Math.sin(clock*2.4)*.06,at[2]);siteSign.scale.setScalar(clamp(d*.075,.2,3.4))
+ const open=state==='day'&&screen!=='title'?data.sites:{}
+ for(const id of works.keys())if(open[id]===undefined)dropWorks(id)
+ for(const id in siteSigns)siteSigns[id].visible=false
+ for(const id in open){
+  showWorks(id,open[id]/stepsOf(id),dt);if(craft)continue
+  const at=buildAt[id];let sign=siteSigns[id];if(!sign){sign=siteSigns[id]=siteSign.clone();scene.add(sign)}
+  const d=Math.hypot(camera.position.x-at[0],camera.position.y-at[1],camera.position.z-at[2]);sign.visible=true;sign.position.set(at[0],at[1]+.75+Math.sin(clock*2.4)*.06,at[2]);sign.scale.setScalar(clamp(d*.075,.2,3.4)*(id===data.plan?1:.7))
+ }
+ // Where the toolbox goes back: its own outline on the floor, with a tag that shows through walls from close by.
+ toolGhost.visible=toolTag.visible=tool&&screen!=='title'&&!craft&&!job;if(!tool)return
+ const d=camera.position.distanceTo(toolGhost.position),s=clamp(d*.17,.5,2.4);toolTag.visible&&=d<26;toolTag.scale.set(s,s*.3125,1);toolTag.position.set(toolSpot.x,toolSpot.y+.45+s*.2+Math.sin(clock*2.4)*.03,toolSpot.z)
 }
+const toolGhost=prop('toolbox',toolSpot.x,toolSpot.y,toolSpot.z,.15);toolGhost.traverse(m=>{if(m.isMesh){m.material=toolGhostMat;m.castShadow=m.receiveShadow=false}});toolGhost.visible=false
+const toolTag=new T.Sprite(tagFor('TOOLBOX','#e9c385',{depthTest:false}));toolTag.visible=false;toolTag.renderOrder=5;scene.add(toolTag)
 const buoys=fittings.find(f=>f[0]==='bells')[1]
 function stepShore(t){flames.forEach((o,i)=>{if(o.visible){const k=2.5+Math.sin(t*9+i*2)*.25+Math.sin(t*23+i)*.15;o.scale.set(k,k*1.15,1)}})
  for(const o of buoys)if(o.visible){o.position.y=sea(o.position.x,o.position.z,t)+.15;o.rotation.set(Math.sin(t*1.1+o.userData.float)*.13,0,Math.sin(t*.9+o.userData.float*2)*.16)}}

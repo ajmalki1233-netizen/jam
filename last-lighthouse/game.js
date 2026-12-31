@@ -44,7 +44,7 @@ function plan(day=data.day){
  dealt={key,list:list.sort((a,b)=>a[0]-b[0])};return dealt.list
 }
 const fresh=()=>({day:1,phase:'day',left:300,hp:100,tank:58,fed:75,crates:2,bench:0,loose:[],hands:[],wash:[],holes:[],
- stock:[['oilcan','demijohn'],['loaf','tin'],['scrap','gear','pipe']],fitted:[],plan:'',sites:{},seed:Math.floor(Math.random()*1e6),retried:false,saved:0,repelled:0,delivered:0,today:0,ended:'',fast:false})
+ stock:[['oilcan','demijohn'],['loaf','tin'],['scrap','gear','pipe']],fitted:[],plan:'',sites:{},seed:Math.floor(Math.random()*1e6),retried:false,saved:0,repelled:0,delivered:0,today:0,guided:[],ended:'',fast:false})
 let data=fresh(),best=0,stored=false,screen='title',state='title',heading=0,pitch=0,wantHeading=0,wantPitch=0,aim=false
 let squeeze=false,tight=0,beamYaw=0,beamTip=-.12
 let clock=0,night=0,events=[],progress=0,keys={},carry=false,tool=false,job=null,craft=null,meal=null,sleepy=0,flash=0,damageTilt=0,noticeText='',target,startedAt=0,last=0
@@ -54,11 +54,15 @@ try{
  if(saved?.settings)for(const k in settings)if(typeof settings[k]===typeof saved.settings[k])settings[k]=typeof settings[k]==='number'?clamp(saved.settings[k],0,100):saved.settings[k]
  if(Number.isInteger(saved?.best)&&saved.best>0)best=saved.best
  const d=saved?.data,known=(list,book)=>Array.isArray(list)&&list.every(id=>Object.hasOwn(book,id))
- if(d&&Number.isInteger(d.day)&&d.day>=1&&d.day<1e4&&(d.seed===undefined||Number.isInteger(d.seed)&&d.seed>=0)&&(!d.plan||Object.hasOwn(upgrades,d.plan))&&(!d.sites||typeof d.sites==='object'&&Object.entries(d.sites).every(([id,n])=>Object.hasOwn(upgrades,id)&&Number.isInteger(n)&&n>=0&&n<stepsOf(id)))&&['day','night'].includes(d.phase)&&['left','hp','tank','fed','crates','bench','saved','repelled','delivered','today'].every(k=>Number.isFinite(d[k])&&d[k]>=0)
-  &&Array.isArray(d.stock)&&d.stock.length===3&&d.stock.every((l,k)=>known(l,goods)&&l.every(id=>goods[id].kind===k))&&known(d.loose,goods)&&known(d.hands,goods)&&known(d.fitted,upgrades)
+ if(d&&Number.isInteger(d.day)&&d.day>=1&&d.day<1e4&&(d.seed===undefined||Number.isInteger(d.seed)&&d.seed>=0)&&(!d.plan||Object.hasOwn(upgrades,d.plan))&&(!d.sites||typeof d.sites==='object'&&Object.entries(d.sites).every(([id,n])=>Object.hasOwn(upgrades,id)&&Number.isInteger(n)&&n>=0&&n<6))&&['day','night'].includes(d.phase)&&['left','hp','tank','fed','crates','bench','saved','repelled','delivered','today'].every(k=>Number.isFinite(d[k])&&d[k]>=0)
+  &&Array.isArray(d.stock)&&d.stock.length===3&&d.stock.every((l,k)=>known(l,goods)&&l.every(id=>goods[id].kind===k))&&known(d.loose,goods)&&known(d.hands,goods)&&known(d.fitted,upgrades)&&(d.guided===undefined||Array.isArray(d.guided)&&d.guided.every(Number.isInteger))
   &&Array.isArray(d.wash)&&d.wash.every(w=>Array.isArray(w)&&tideline[w[0]]&&Object.hasOwn(goods,w[1]))
   &&Array.isArray(d.holes)&&d.holes.every(h=>h&&mendSpots[h.spot]&&Number.isFinite(h.harm)&&h.harm>=0)){
    data={...fresh(),...d};stored=true
+   // Jobs used to have up to five parts: one that was further along than today's last part keeps just that part to do.
+   for(const id in data.sites)data.sites[id]=Math.min(data.sites[id],stepsOf(id)-1)
+   // Saves from before upgrades were paid for when chosen: pay for the plan now, or drop it.
+   if(data.plan&&data.sites[data.plan]===undefined){const cost=upgrades[data.plan].cost;if(!data.fitted.includes(data.plan)&&data.stock[2].length>=cost){data.stock[2].splice(-cost);data.sites[data.plan]=0}else data.plan=Object.keys(data.sites)[0]||''}
  }
 }catch{}
 let dusk=null
@@ -82,7 +86,7 @@ const feeds=m=>goods[m.id].n*(m.hot?1.5:1)*(has('smoke')?1.25:1)
 // Hungry work is slow work: 1 when fed, less when hungry, least when starving.
 const vigour=()=>data.fed>20?1:data.fed>0?.8:.62
 const seconds=()=>Math.max(0,Math.ceil(data.left))
-function message(text){noticeText=text;flash=3.8}
+function message(text,secs=3.8){noticeText=text;flash=secs}
 let audio,bus,echo,grit
 function unlock(){
  if(!window.AudioContext)return
@@ -143,6 +147,7 @@ function confirmNew(){
  button('Start over',()=>start(true),true);button('Keep my watch',title)
 }
 function start(reset){
+ if(carry&&!reset)data.crates++ // back to the dock, or going to the title would lose it
  carry=tool=false;if(reset){
    data=fresh();data.fast=settings.fast;data.left=duration().day;tide()
  }else if(data.phase==='night'&&dusk)data=structuredClone(dusk)
@@ -157,7 +162,7 @@ function tide(){
 }
 function face(yaw,tip){heading=wantHeading=yaw;pitch=wantPitch=tip}
 function setupPhase(){
- letGo();dread=fear=0
+ letGo();dread=fear=0;if(harpoonLine){scene.remove(harpoonLine.line,harpoonLine.bolt);harpoonLine=null}
  for(const o of vessels)o.scale.setScalar(shipScale)
  lookout=spin=pour=opened=tight=sleepy=0;squeeze=false;job=meal=craft=null;kindle=9;clearMotion();state=data.phase;flame=Number(state==='night');night=state==='night'?1:0;aim=false;events=[];progress=0;vx=vz=hop=hopSpeed=0
  buildRampart()
@@ -238,7 +243,7 @@ function around(){
    add(state==='day'?{name:'Lens control',text:'Turns the great lens. There is nothing to light yet.',verb:'End day early',act:useLamp}:{name:'Lens control',text:'Take the light and search the sea.',verb:'Take the light',act:useLamp},{x:.75,y:topY+.95,z:-2.45},.6)
  }else if(inside){
    if(data.loose.length)data.loose.forEach((id,i)=>add({...plain(goods[id].name,goods[id].text),id,verb:'Pick up',act:()=>pickUp(data.loose,i,spotAt(looseSpot(i))),snack:goods[id].kind===1?()=>data.loose.splice(i,1)[0]:null},looseSpot(i),.17,{lift:.1}))
-   else add(carry&&!data.bench?{name:'Workbench',text:'Room for the crate.',verb:'Put the crate down',act:setCrate}:data.bench?{name:'Supply crate',text:'Nailed shut. The lid needs a good pull.',verb:'Open the crate',act:openCrate}:{name:'Workbench',text:data.plan?'The plan for the '+upgrades[data.plan].name.toLowerCase()+' is pinned up.':'Pick a plan, then build it by hand where it belongs.',verb:'Choose what to build',act:workshop},{x:-2.2,y:1.25,z:9.37},.75)
+   else add(carry&&!data.bench?{name:'Workbench',text:'Room for the crate.',verb:'Put the crate down',act:setCrate}:data.bench?{name:'Supply crate',text:'Nailed shut. The lid needs a good pull.',verb:'Open the crate',act:openCrate}:{name:'Workbench',text:data.plan?'Bought and waiting to be built: '+Object.keys(data.sites).map(id=>upgrades[id].name.toLowerCase()).join(', ')+'.':'Buy an upgrade, then build it by hand where it belongs.',verb:'Choose an upgrade',act:workshop},{x:-2.2,y:1.25,z:9.37},.75)
    for(let k=0;k<3;k++){
      const mine=data.hands.filter(id=>goods[id].kind===k).length,name=['Fuel shelf','Food shelf','Scrap shelf'][k]
      add({name,text:data.stock[k].length?['Oil for the lamp: '+total(0)+' measures.',data.stock[1].length+' things to eat.',data.stock[2].length+' pieces for building and mending.'][k]:['No oil left.','The pantry is empty.','No scrap left.'][k],...(mine?{verb:'Put away'+(mine>1?' '+mine+' things':''),act:()=>store(k)}:{})},{x:2.62,y:1.2,z:5.44+k*1.98},mine?1:.8)
@@ -247,13 +252,13 @@ function around(){
    add({name:'Keeper’s bed',text:state==='day'?'Sleep through the rest of the day.':'No sleep while the lamp is lit.',...(state==='day'?{verb:'Sleep until nightfall',act:useBed}:{})},{x:.75,y:.75,z:4.75},.85)
    const food=data.stock[1].length||data.hands.some(id=>goods[id].kind===1)
    add({name:'Iron stove',text:'A hot meal fills you half as much again.',...(food?{verb:'Cook and eat',act:cook}:{})},{x:-1.3,y:.8,z:4.86},.6)
-   add({name:'Toolbox',text:'Hammer, spanner, nails and a folding ladder. For building and mending.',verb:tool?'Put it back':'Take the toolbox',act:takeTools},{x:toolSpot.x,y:toolSpot.y+.2,z:toolSpot.z},.4)
+   add({name:tool?'Toolbox place':'Toolbox',text:tool?'The toolbox lives here, by the door.':'Hammer, spanner, nails and a folding ladder. For building and mending.',verb:tool?'Put the toolbox away':'Take the toolbox',act:takeTools},{x:toolSpot.x,y:toolSpot.y+.2,z:toolSpot.z},tool?.7:.4)
  }else{
    add({name:'Supply landing',text:data.crates?data.crates+(data.crates>1?' crates':' crate')+' from the ships you guided.':'Empty until a ship gets through.',...(carry?{verb:'Put the crate back',act:useDock}:data.crates&&state==='day'?{verb:'Pick up a crate',act:useDock}:{})},{x:0,y:1.3,z:31.6},1.5,{reach:3.3})
    data.wash.forEach(([spot,id],i)=>{const at=washSpot(spot);add({...plain(goods[id].name,'Left by the tide. '+goods[id].text),id,verb:'Pick up',act:()=>{if(carry||data.hands.length>=room())return pickUp([],0);const got=[id];data.wash.splice(i,1);pickUp(got,0,spotAt(at))}},at,.5)})
  }
  if(!top&&!inside)for(const h of data.holes){const s=mendSpots[h.spot],at=mendAt(s);add(h.harm?{name:'Broken wall',text:'Something hit the tower here. Mending it gives back '+h.harm+' integrity.',verb:tool?'Mend it · 1 scrap':'Needs the toolbox',act:()=>mend(h)}:{name:'Mended wall',text:'Your work. It will hold.'},at,1.5,{reach:3.6,see:9})}
- if(data.plan&&state==='day'&&!carry){const [bx,by,bz,where]=buildAt[data.plan],u=upgrades[data.plan],n=data.sites[data.plan];add({name:'Building site: '+u.name,text:u.text+(n===undefined?' Takes '+u.cost+' scrap from the shelf.':' '+n+' of '+stepsOf(data.plan)+' parts done.'),verb:tool?(n?'Keep building':'Build it'):'Needs the toolbox',act:build},{x:bx,y:by,z:bz},.9,{reach:3.4,see:12})}
+ if(state==='day'&&!carry)for(const id in data.sites){const [bx,by,bz]=buildAt[id],u=upgrades[id],n=data.sites[id];add({name:'Building site: '+u.name,text:u.text+' '+n+' of '+stepsOf(id)+' parts done.',verb:tool?(n?'Keep building':'Build it'):'Needs the toolbox',act:()=>build(id)},{x:bx,y:by,z:bz},.9,{reach:3.4,see:12})}
  for(const [name,text,sx,sy,sz,r,where] of sights)if(name!=='Iron stove'&&(where==='i')===inside&&(where==='t')===top)add({name,text},{x:sx,y:sy,z:sz},r,{see:where?3.4:6})
  for(const e of events)if(!e.done&&e.seen>0)add({name:e.kind===3&&e.lit<.6?'Ship?':e.spec.name,text:e.spec.text},{x:e.model.position.x,y:e.model.position.y+e.spec.mid,z:e.model.position.z},4,{see:130})
  return list
@@ -299,7 +304,7 @@ function useBed(){
 function takeTools(){
  if(carry){message('Put the crate down first');return}
  tool=!tool;sound(tool?'lift':'metal');if(!tool)sound('wood',.08)
- message(tool?(data.plan?'Build the '+upgrades[data.plan].name.toLowerCase()+' '+buildAt[data.plan][3]:data.holes.some(h=>h.harm)?'Find the broken wall outside':'Nothing to mend · pick a plan at the workbench'):'Toolbox put away')
+ message(tool?(data.plan?'Build the '+upgrades[data.plan].name.toLowerCase()+' '+buildAt[data.plan][3]:data.holes.some(h=>h.harm)?'Find the broken wall outside':'Nothing to build or mend yet · its place by the door is marked'):'Toolbox put away')
 }
 function useDock(){
  const top=stackSpot(Math.min(17,data.crates-Number(!carry)))
@@ -319,14 +324,19 @@ function openCrate(){
 function land(p){courier.visible=false;settle=.25;puff(p,14,dust,{speed:1.3,up:.4,size:.13,spread:.35})}
 function workshop(){
  const pieces=total(2)
- show('work','<h2>Keeper’s workshop</h2>',pieces+' scrap on the shelf · Pick a plan, take the toolbox, and build it where the sign hangs. Building uses up daylight.')
+ show('work','<h2>Keeper’s workshop</h2>',pieces+' scrap on the shelf · Buy as many as you can pay for. Then take the toolbox and build each one where its hammer sign hangs, in any order.')
  const card=menu.firstChild;card.className='wide';const grid=document.createElement('div');grid.className='grid';card.append(grid)
  for(const [id,u] of Object.entries(upgrades)){
-   const begun=data.sites[id],b=button('',()=>{data.plan=id;persist();resume();message(u.name+': '+(tool?'build it ':'take the toolbox, then build it ')+buildAt[id][3])}),lacking=u.needs&&!has(u.needs)
-   b.className='card'+(has(id)?' have':data.plan===id?' now':'');b.innerHTML='<b>'+u.name+'</b><span>'+u.text+'</span><i>'+(has(id)?'Built':begun!==undefined?'Half built, '+begun+' of '+stepsOf(id):lacking?'Needs '+upgrades[u.needs].name.toLowerCase():u.cost+' scrap')+'</i>'
+   const begun=data.sites[id],b=button('',()=>{buy(id);resume();message(u.name+': '+(tool?'build it ':'take the toolbox, then build it ')+buildAt[id][3])}),lacking=u.needs&&!has(u.needs)
+   b.className='card'+(has(id)?' have':data.plan===id?' now':'');b.innerHTML='<b>'+u.name+'</b><span>'+u.text+'</span><i>'+(has(id)?'Built and working':begun!==undefined?(begun?'Half built, '+begun+' of '+stepsOf(id):'Bought · not built yet'):lacking?'Needs '+upgrades[u.needs].name.toLowerCase():u.cost+' scrap')+'</i>'
    b.disabled=has(id)||begun===undefined&&(lacking||pieces<u.cost);grid.append(b)
  }
  button('Back to work',resume,true)
+}
+// Buying takes the scrap at once. Everything bought keeps its own building site until it stands; plan is the one the guide talks about.
+function buy(id){
+ if(data.sites[id]===undefined){if(has(id)||data.stock[2].length<upgrades[id].cost)return;data.stock[2].splice(-upgrades[id].cost);data.sites[id]=0;sound('metal')}
+ data.plan=id;persist()
 }
 function beginNight(){
  craft=null
@@ -334,15 +344,16 @@ function beginNight(){
  for(const id of [...data.loose,...data.hands.filter(id=>goods[id].kind!==1)])data.stock[goods[id].kind].push(id)
  data.loose=[];data.hands=data.hands.filter(id=>goods[id].kind===1)
  if(carry){data.crates++;carry=false}
- data.phase=state='night';data.left=duration().night;data.today=0;events=[];progress=0;aim=false;job=null
+ data.phase=state='night';data.left=duration().night;data.today=0;data.guided=[];told=new Set();reload=0;events=[];progress=0;aim=false;job=null
  buildRampart();data.emergency=false;dusk=owed(structuredClone(data))
  kindle=0;message('Nightfall · climb to the light');sound('ignite');sound('horn',1.9);persist()
 }
 function refuel(){
  if(state!=='night'||height<6)return
+ data.hands=data.hands.filter(id=>goods[id].kind||!data.stock[0].push(id)) // a can in the hand counts too
  // Pour the smallest can that fits best, so little is wasted.
  const space=tankSize()-data.tank,cans=[...data.stock[0].entries()].sort((a,b)=>goods[a[1]].n-goods[b[1]].n),pick=cans.filter(c=>goods[c[1]].n<=space).at(-1)||(space>8?cans[0]:null)
- if(pick){data.tank=Math.min(tankSize(),data.tank+goods[pick[1]].n*(has('pump')?1.25:1));data.stock[0].splice(pick[0],1);pour=.9;pulse=.6;sound('refuel');message(goods[pick[1]].name+' poured in')}
+ if(pick){data.tank=Math.min(tankSize(),data.tank+goods[pick[1]].n*(has('pump')?1.25:1));data.stock[0].splice(pick[0],1);pour=.9;pulse=.6;sound('refuel');message(goods[pick[1]].name+' poured in'+(has('pump')?' · the pump saved a quarter more':''))}
  else message(cans.length?'The lamp is full':'No oil left · condense only when you must')
 }
 function ending(eater){
@@ -355,15 +366,17 @@ function ending(eater){
    start(true)
  })
 }
+// What the dock gets at dawn: a crate for every ship guided, one more with the harbour contract, and one out of pity for none.
+const pay=()=>data.today?data.today+Number(has('harbour')):1
+const crateCount=n=>n+(n===1?' crate':' crates')
 function dawn(){
  const record=!data.retried&&data.day>best;if(record)best=data.day
  owed(data);dusk=null;data.day++;data.phase=state='day';data.left=duration().day;tide()
- const add=(data.today||1)+Number(data.today&&has('harbour'));data.crates+=add;data.delivered+=add
- const bad=data.today===0
+ const add=pay(),ships=data.today,bad=ships===0;data.crates+=add;data.delivered+=add
  if(bad){data.tank=Math.max(data.tank,24);data.hp=Math.max(data.hp,38)}
- if(has('line'))data.stock[1].push('herring')
- if(has('mason')){let work=12;for(const h of data.holes){const n=Math.min(work,h.harm);h.harm-=n;work-=n;data.hp=Math.min(hull(),data.hp+n)}}
- setupPhase();persist();sound('dawn');message((record&&data.day>2?'New record: '+best+' nights · ':'')+(bad?'Emergency crate delivered · check the dock':add+(add>1?' crates':' crate')+' on the dock'+(data.holes.some(h=>h.harm)?' · the tower needs mending':'')))
+ const gifts=[];if(has('line')){data.stock[1].push('herring');gifts.push('a herring from the fishing line')}
+ if(has('mason')&&data.holes.some(h=>h.harm)){let work=12;gifts.push('the masons mended the wall');for(const h of data.holes){const n=Math.min(work,h.harm);h.harm-=n;work-=n;data.hp=Math.min(hull(),data.hp+n)}}
+ setupPhase();persist();sound('dawn');message((record&&data.day>2?'New record: '+best+' nights · ':'')+(bad?'No ship guided · one emergency crate on the dock':ships+(ships>1?' ships':' ship')+' guided'+(has('harbour')?' + harbour contract':'')+': '+crateCount(add)+' on the dock')+gifts.map(g=>' · '+g).join('')+(data.holes.some(h=>h.harm)?' · the tower needs mending':''),7)
 }
 
 let opened=0,lookout=0,spin=0,flame=0,kindle=9,pulse=0,gearAt=0,pour=0,settle=0
@@ -407,9 +420,11 @@ function strike(e){
 function nightStep(dt){
  const rate=data.fast?5:1,t=(duration().night-data.left)*rate,schedule=plan()
  while(progress<schedule.length&&schedule[progress][0]<=t){
-   const [at,kind,az]=schedule[progress++],spec=encounters[kind],model=freeModel(kind)
+   const slot=progress,[at,kind,az]=schedule[progress++]
+   if(!kind&&data.guided.includes(slot))continue // already through, before this night was started again
+   const spec=encounters[kind],model=freeModel(kind)
    model.visible=true;model.scale.setScalar(kind?beastScale[kind-1]:shipScale)
-   const e={kind,at,az:az*rad,spec,model,lit:0,age:0,bearing:az*rad,seen:0,slow:0};events.push(e)
+   const e={kind,at,slot,az:az*rad,spec,model,lit:0,age:0,bearing:az*rad,seen:0,slow:0};events.push(e)
    // Ships call for help, and so does the thing that looks like one. Nothing else announces itself.
    if(kind===0||kind===3){sound(spec.call,0,1,clamp(Math.sin(wrap(heading-e.az))*1.2,-.9,.9));message('A horn to the '+quarter(e.az))}
  }
@@ -429,8 +444,8 @@ function nightStep(dt){
      if(e.r<42)e.slow+=dt*rate*.3
      if(e.r<26&&!e.spiked){e.spiked=true;e.wound=(e.wound||0)+spec.hold*.3;e.lit=Math.max(e.lit,e.wound);sound('hurt');puff(model.position,14,stone,{speed:2,up:2.4,size:.16,fall:6,spread:.8});message('The spikes caught the '+spec.name.toLowerCase())}
    }
-   if(kind&&has('nets')&&![4,6,9].includes(kind)&&e.r<58&&e.r>49){e.slow+=dt*rate*.6;if(!e.netted){e.netted=true;splash(model.position,.6)}}
-   if(kind&&has('fires')&&e.r<36&&kind!==6){e.seen=Math.max(e.seen,1);e.wound=(e.wound||0)+dt*rate*.09;e.lit=Math.max(e.lit,e.wound)}
+   if(kind&&has('nets')&&![4,6,9].includes(kind)&&e.r<58&&e.r>49){e.slow+=dt*rate*.6;if(!e.netted){e.netted=true;splash(model.position,.6);tell('nets','The nets caught the '+(kind===3?'thing out there':spec.name.toLowerCase())+' · it lost time')}}
+   if(kind&&has('fires')&&e.r<36&&kind!==6){e.seen=Math.max(e.seen,1);e.wound=(e.wound||0)+dt*rate*.09;e.lit=Math.max(e.lit,e.wound);tell('fires','The fire baskets lit up the '+spec.name.toLowerCase())}
    // While it fights a wall it gets no nearer.
    if(e.siege||e.hunt)e.slow=t-e.at-(e.siege?e.siege.age:spec.window)
    const age=t-e.at-e.slow,f=clamp(age/spec.window,0,1),r=e.hunt?e.r:mix(spec.r0,spec.r1,f)
@@ -475,7 +490,11 @@ function nightStep(dt){
    }else if(kind)e.lit=Math.max(e.wound||0,e.lit-dt*rate*.22)
    if(e.lit>=spec.hold){
      e.done=true;e.age=0;if(e.hunt)e.turned=wrap(e.hunt.yaw-e.bearing);e.hunt=e.siege=null
-     if(kind){data.repelled++;message(spec.name+' driven off')}else{data.saved++;data.today++;message('Ship guided safely · it will send a crate at dawn')}
+     if(kind){data.repelled++;message(spec.name+(e.shot?' finished off by the harpoon':' driven off'))}else{
+       data.saved++;data.today++;if(e.slot>=0)data.guided.push(e.slot);message('Ship guided safely · '+crateCount(pay())+' at dawn so far')
+       // Its crate is earned for good, even if the night has to be started again.
+       if(dusk){dusk.saved=data.saved;dusk.today=data.today;dusk.guided=[...data.guided];persist()}
+     }
      sound('safe');pulse=.7;if(kind)sound('hurt');else{sound('toot',.7);puff({x:model.position.x,y:model.position.y+4,z:model.position.z},22,gold,{speed:3.5,up:4.5,size:.45,glow:1,life:1.6,fall:2.2,grow:.4})}
    }else if(e.hunt){}
    else if(e.siege&&!e.siege.tower){
@@ -483,7 +502,7 @@ function nightStep(dt){
      const [at,...beside]=holding(e);if(landed&&at>=0&&hitWall(at,blows[kind][1])){for(const i of beside)hitWall(i,99,true);message('The '+spec.name.toLowerCase()+' broke through the sea wall')}
      if(!holding(e).length&&(e.pull||0)<.02){e.siege=null;e.pull=e.jar=0;e.past=true}
    }else if(walled&&!e.siege&&!e.past&&r<stop){
-     if(holding(e).length)e.siege={age,t:0};else e.past=true
+     if(holding(e).length){e.siege={age,t:0};tell('wall','The sea wall is holding back the '+spec.name.toLowerCase())}else e.past=true
    }else if(f>=1&&kind&&kind!==4&&!landed){
      if(!e.siege)e.siege={age,t:0,tower:true}
    }else if(f>=1&&kind){
@@ -496,16 +515,33 @@ function nightStep(dt){
  if(has('gun'))gunStep(dt*rate)
  events=events.filter(e=>!e.gone)
 }
+// The first time each night that something built does its work, it says so.
+let told=new Set()
+function tell(id,text){if(!told.has(id)){told.add(id);message(text)}}
 // The harpoon gun picks the nearest creature it can reach and fires by itself.
-let reload=0
+let reload=0,harpoonLine=null
 function gunStep(dt){
- reload-=dt;const e=events.filter(e=>e.kind&&!e.done&&e.r<52).sort((a,b)=>a.r-b.r)[0];if(!e)return
+ reload-=dt;const e=events.filter(e=>e.kind&&!e.done&&e.r<60).sort((a,b)=>a.r-b.r)[0];if(!e)return
  const p=e.model.position,yaw=Math.atan2(gun.position.x-p.x,gun.position.z-p.z);gun.rotation.y+=wrap(yaw-gun.rotation.y)*Math.min(1,dt*3)
  if(reload>0||Math.abs(wrap(yaw-gun.rotation.y))>.2)return
- reload=8;e.wound=(e.wound||0)+.9;e.lit=Math.max(e.lit,e.wound);sound('thud',0,1);sound('metal',.02);const tip={x:gun.position.x-Math.sin(yaw)*1.2,y:gun.position.y+1.15,z:gun.position.z-Math.cos(yaw)*1.2};puff(tip,14,smoke,{speed:1,up:.8,size:.35,life:1})
- const bolt=mesh(boltGeo,metal);bolt.lookAt(p.x-tip.x,p.y+e.spec.mid-tip.y,p.z-tip.z);const q=bolt.quaternion.clone(),s=new V3(1,1,1);fly(bolt,{p:new V3(tip.x,tip.y,tip.z),q,s},()=>({p:e.model.position.clone().setY(e.model.position.y+e.spec.mid),q,s}),.28,.4,0,()=>{scene.remove(bolt);sound('hurt',0,.5);puff(e.model.position,10,gold,{speed:3,up:2,size:.16,glow:1,life:.5,fall:6,spread:.6})})
+ // Its flash and the line behind the bolt can be seen from the lamp. The hit counts when the bolt lands.
+ reload=6;const side=clamp(Math.sin(wrap(heading-e.bearing)),-.9,.9);sound('harpoon',0,1.3,side);if(!calm())gun.position.z=-8.25;const tip={x:gun.position.x-Math.sin(yaw)*1.2,y:gun.position.y+1.15,z:gun.position.z-Math.cos(yaw)*1.2};puff(tip,16,smoke,{speed:1.4,up:1,size:.5,life:1.4});puff(tip,18,gold,{speed:4,up:1.4,size:.22,glow:1,life:.3,fall:2})
+ const line=mesh(lineGeo,lineMat);line.position.set(tip.x,tip.y,tip.z);
+ const bolt=mesh(boltGeo,metal);bolt.lookAt(p.x-tip.x,p.y+e.spec.mid-tip.y,p.z-tip.z);const q=bolt.quaternion.clone(),s=new V3(1,1,1);fly(bolt,{p:new V3(tip.x,tip.y,tip.z),q,s},()=>({p:e.model.position.clone().setY(e.model.position.y+e.spec.mid),q,s}),.3,.4,0,()=>scene.remove(bolt));harpoonLine={line,bolt,e,t:.3,side}
 }
-const boltGeo=new T.CylinderGeometry(.03,.03,1.3,6).rotateX(Math.PI/2)
+function harpoonHit(e,side){
+ if(e.done)return
+ e.wound=(e.wound||0)+1.5;e.lit=Math.max(e.lit,e.wound);e.seen=9;e.met=true;e.shot=e.lit>=e.spec.hold;sound('hurt',0,.9,side);puff({x:e.model.position.x,y:e.model.position.y+e.spec.mid,z:e.model.position.z},26,gold,{speed:5,up:3.5,size:.34,glow:1,life:.7,fall:6,spread:.8})
+ if(!e.shot)tell('gun','Harpoon hit the '+e.spec.name.toLowerCase()+' · it is reloading')
+}
+const boltGeo=new T.CylinderGeometry(.07,.05,2.2,6).rotateX(Math.PI/2),lineGeo=new T.CylinderGeometry(.03,.03,1,5).rotateX(Math.PI/2).translate(0,0,.5),lineMat=new T.MeshBasicMaterial({color:0xffcf86,transparent:true,opacity:.75,fog:false})
+
+// The rope pays out behind the flying bolt.
+function stepHarpoon(dt){
+ gun.position.z=mix(gun.position.z,-8.4,1-Math.exp(-6*dt));const h=harpoonLine;if(!h)return
+ if((h.t-=dt)<=0){scene.remove(h.line,h.bolt);harpoonLine=null;harpoonHit(h.e,h.side);return}
+ h.line.lookAt(h.bolt.position);h.line.scale.z=Math.max(.01,h.line.position.distanceTo(h.bolt.position))
+}
 // Puts a creature on its spot: swimming in deep water, walking wherever its legs reach the ground. Returns how much it walks, 0 to 1.
 function tread(e,dt,px,pz,swimPace,flinch,sunk=0){
  const {kind,model}=e,k=kind-1,s=beastScale[k],L=1.2*s
@@ -612,7 +648,7 @@ function mealStep(dt){
    const c=Math.cos(pitch);puff({x:x-Math.sin(heading)*c*.5,y:visualHeight+1.5+Math.sin(pitch)*.5,z:z-Math.cos(heading)*c*.5},9,dust,{speed:.35,up:.35,size:.022,life:.55,fall:3.4,grow:.8,spread:.03})
  }
  if(crossed(3.5))sound('gulp')
- if(meal.t>=mealTime){message((meal.hot?food.hot:food.name)+(data.fed>85?' · completely full':data.fed>55?' · well fed':' · still peckish'));meal=null;persist()}
+ if(meal.t>=mealTime){message((meal.hot?food.hot:food.name)+(data.fed>85?' · completely full':data.fed>55?' · well fed':' · still peckish')+(has('smoke')?' · smoked, a quarter more filling':''));meal=null;persist()}
 }
 // Mending: the ladder swings up, the keeper climbs, nails three boards over the hole and climbs down.
 const jobTime=6.2,hitAt=[1.9,2.25,2.75,3.1,3.6,3.95,4.3]
@@ -630,53 +666,6 @@ function jobStep(dt){
  }
 }
 function mended(){data.hp=Math.min(hull(),data.hp+job.hole.harm);job.hole.harm=0;job=null}
-// ---- The building game. Nails: strike while the mark crosses the gold. Bolts: hold to turn, let go on the gold.
-function build(){
- const id=data.plan,u=upgrades[id]
- if(!tool){message('Take the toolbox first · it stands by the cottage door');return}
- if(data.sites[id]===undefined){
-   if(data.stock[2].length<u.cost){message('Not enough scrap on the shelf · it takes '+u.cost);return}
-   data.stock[2].splice(-u.cost);data.sites[id]=0;persist()
- }
- craft={id,t:0,mark:0,since:9,wait:.6,tint:0};vx=vz=0;sound('lift');sound('metal',.12);nextPart()
-}
-function nextPart(){const c=craft;c.bolt=data.sites[c.id]%2===1;c.left=c.bolt?2:3;c.held=false;c.phase=0;c.mark=0;gild()}
-// A new gold stretch, narrower with every hit on the same part.
-function gild(){const c=craft,w=c.bolt?.17:[.17,.21,.26][c.left-1],at=c.bolt?.6+Math.random()*.2:.12+Math.random()*(.76-w);c.zone=[at,at+w];c.speed=c.bolt?.75+Math.random()*.25:2.5+(3-c.left)*.45}
-const onGold=c=>c.mark>=c.zone[0]-.015&&c.mark<=c.zone[1]+.015
-function press(){
- const c=craft;if(!c||c.wait>0||screen!=='play')return
- if(c.bolt){c.held=true;return}
- c.since=0;hit(onGold(c))
-}
-function release(){const c=craft;if(!c?.held)return;c.held=false;if(c.mark>.12&&screen==='play')hit(onGold(c))}
-function hit(good){
- const c=craft,[bx,by,bz]=buildAt[c.id],p=new V3(bx,by,bz).lerp(camera.position,.35);c.tint=good?.25:-.35
- if(!good){sound('metal',.05,.8);sound('knock',.05,.7);c.wait=.45;if(c.bolt)c.mark=0;return}
- sound(c.bolt?'metal':'build1',.05);puff(p,c.bolt?5:9,gold,{speed:1.5,up:1.1,size:.03,glow:1,life:.35,fall:5,grow:.5,spread:.03})
- if(--c.left){c.wait=c.bolt?.25:.12;if(c.bolt)c.mark=0;gild();return}
- const id=c.id;data.sites[id]++;puff(new V3(bx,by,bz),16,dust,{speed:1.2,up:.6,size:.12,spread:.4});sound('crate',.1,.8)
- if(data.sites[id]<stepsOf(id)){c.wait=.55;nextPart();persist();return}
- delete data.sites[id];data.plan='';data.fitted.push(id);data.hp+=upgrades[id].hp||0;craft=null;pulse=.6
- sound('safe',.15);puff(new V3(bx,by,bz),30,gold,{speed:2.6,up:2.6,size:.07,glow:1,life:1.1,fall:3,spread:.5});message(upgrades[id].name+' built · '+upgrades[id].text);persist()
-}
-function craftStep(dt){
- const c=craft;if(!c)return
- c.t+=dt;c.since+=dt;c.wait=Math.max(0,c.wait-dt);c.tint=c.tint>0?Math.max(0,c.tint-dt):Math.min(0,c.tint+dt)
- // The keeper turns to face the work.
- const [bx,by,bz]=buildAt[c.id],dx=bx-x,dz=bz-z,k=1-Math.exp(-7*dt);heading=wantHeading=wrap(heading+wrap(Math.atan2(-dx,-dz)-heading)*k);pitch=wantPitch=pitch+(clamp(Math.atan2(by-visualHeight-1.67,Math.hypot(dx,dz)),-1.1,1.1)-pitch)*k
- if(c.wait)return
- if(c.bolt){if(c.held){c.mark+=dt*c.speed;if(c.mark>=1){c.held=false;hit(false)}}else c.mark=Math.max(0,c.mark-dt*2)}
- else{c.phase+=dt*c.speed;c.mark=.5-.5*Math.cos(c.phase)}
-}
-const craftBox=document.querySelector('#craft'),[craftName,craftPips]=craftBox.querySelectorAll('header span'),craftBar=craftBox.querySelector('.bar'),craftZone=craftBox.querySelector('.zone'),craftMark=craftBox.querySelector('.mark'),craftHelp=craftBox.querySelector('p');let craftText=''
-function showCraft(){
- const c=craft;craftBox.hidden=!c;if(!c)return
- craftMark.style.left=c.mark*100+'%';craftZone.style.left=c.zone[0]*100+'%';craftZone.style.width=(c.zone[1]-c.zone[0])*100+'%';craftBar.className='bar'+(c.tint>0?' good':c.tint<0?' bad':'')
- const n=data.sites[c.id],text=c.id+n+c.bolt+device;if(text===craftText)return;craftText=text
- craftName.textContent=c.bolt?'Tighten the bolts':'Drive the nails';craftPips.innerHTML=Array.from({length:stepsOf(c.id)},(_,i)=>'<u'+(i<n?' class="on"':'')+'></u>').join('')
- craftHelp.innerHTML=(c.bolt?'Hold and let go on the gold':'Hit it on the gold')+'<b>'+(device==='pad'?'A':'E')+'</b>or click<b>'+(device==='pad'?'Y':'Q')+'</b>Stop'
-}
 // Where the middle of the view meets land or sea, so the lamp can be turned onto exactly that point.
 function aimPoint(){
  const c=Math.cos(pitch),dx=-Math.sin(heading)*c,dy=Math.sin(pitch),dz=-Math.cos(heading)*c,ox=-Math.sin(heading)*4.3,oy=visualHeight+2.15,oz=-Math.cos(heading)*4.3
@@ -707,7 +696,7 @@ function update(dt){
    const was=sleepy;sleepy=Math.max(0,sleepy-dt)
    if(was>1.5&&sleepy<=1.5&&state==='day'){data.fed=Math.max(0,data.fed-Math.min(20,data.left*.06));beginNight();x=.79;z=-1.2;height=visualHeight=topY;face(0,-.08)}
  }
- data.left=Math.max(0,data.left-dt)
+ data.left=Math.max(0,data.left-dt*(craft?.5:1)) // the day goes easy on careful work
  const squeezing=aim&&lookout>.6&&data.tank>0&&(squeeze||keys.Space||gamepad[7])
  if(squeezing!==update.squeezed){update.squeezed=squeezing;if(aim)sound(squeezing?'focus':'unfocus')}
  tight=mix(tight,Number(!!squeezing),1-Math.exp(-(squeezing?7.5:6)*dt));if(tight<.002)tight=0
@@ -721,7 +710,7 @@ function update(dt){
      beamYaw=yaw;beamTip=Math.atan2(dy,Math.hypot(dx,dz))
    }
    beam.rotation.set(beamTip,beamYaw+spin,0);lampRay.set(0,0,-1).applyEuler(beam.rotation)
-   nightStep(dt);fear=mix(fear,dread,1-Math.exp(-3*dt))
+   nightStep(dt);stepHarpoon(dt);fear=mix(fear,dread,1-Math.exp(-3*dt))
    if(fear>.2&&(beatAt-=dt)<0){beatAt=1.15-.6*fear;sound('heart',0,.5+fear)}
    if(state==='night'&&!data.left)dawn()
  }
@@ -762,16 +751,16 @@ function hudUpdate(){
  strip.innerHTML='<header><span>'+(state==='night'?'Night ':'Day ')+data.day+'</span><span>'+time+'</span></header>'+gauge('Integrity',data.hp,hull(),35)+gauge('Lamp oil',data.tank,tankSize(),12)+gauge('Hunger',data.fed,100,20)
   +'<footer><span>Fuel '+total(0)+'</span><span>Food '+data.stock[1].length+'</span><span>Scrap '+total(2)+'</span></footer>'
  const live=events.filter(e=>!e.done)
- scope.innerHTML=state==='night'?live.map(e=>{
+ scope.innerHTML=state==='night'?(data.today?'<div class="far">'+data.today+(data.today>1?' ships':' ship')+' guided · '+crateCount(pay())+' at dawn</div>':'')+live.map(e=>{
    const d=wrap(e.bearing-heading),where=Math.abs(d)<.14?'•':d>0?'←':'→',ship=e.kind===0||e.kind===3&&e.lit<.6
    if(!e.seen&&!has('bells'))return e.kind===0||e.kind===3?'<div class="far">A horn to the '+quarter(e.az)+'</div>':''
    return '<div>'+where+' '+(ship?'Ship':e.spec.name)+' '+bearing(e.bearing)+'<meter min="0" max="1" value="'+Math.min(1,e.lit/e.spec.hold)+'"></meter>'+(e.covered?(e.kind?'Burning':'Guiding'):'')+'</div>'
  }).join(''):''
  target=focus()
  touch.hidden=device!=='touch'
- lookHint.hidden=device!=='mouse'||locked()
+ lookHint.hidden=device!=='mouse'||locked()||!!craft
  const key={touch:'Tap',pad:'A',mouse:'E'}[device],press=(text,k=key)=>'<b>'+k+'</b>'+text,food=data.hands.some(id=>goods[id].kind===1),eatKey={touch:'',pad:'Y',mouse:'Q'}[device]
- document.querySelector('#cross').className=target?'on':''
+ document.querySelector('#cross').className=target?'on':'';document.querySelector('#cross').hidden=!!craft
  let line=''
  if(craft)line=''
  else if(job)line='Mending the wall'
@@ -780,7 +769,7 @@ function hudUpdate(){
    const keys=(target?.act&&target.near?press(target.verb):target?.verb&&target.near?target.verb:'')+((target?.food!==undefined||target?.snack)&&target.near||food?press(food?'Eat '+goods[data.hands.find(id=>goods[id].kind===1)].name.toLowerCase():'Eat it',eatKey):'')
    line=(target?'<strong>'+target.name+'</strong><em>'+target.text+'</em>'+(target.id?shelfTag(goods[target.id].kind):''):'')+(keys?'<span>'+keys+'</span>':'')
  }
- const load=aim?'':data.hands.map(id=>'<div><span>'+goods[id].name+'</span>'+shelfTag(goods[id].kind)+'</div>').join('');if(load!==shownLoad)carrying.innerHTML=shownLoad=load
+ const load=aim?'':(tool&&!craft?'<div><span>Toolbox</span><i class="tag" style="--c:#e9c385">by the cottage door</i></div>':'')+data.hands.map(id=>'<div><span>'+goods[id].name+'</span>'+shelfTag(goods[id].kind)+'</div>').join('');if(load!==shownLoad)carrying.innerHTML=shownLoad=load
  if(line!==shownPrompt)prompt.innerHTML=shownPrompt=line
  mark.innerHTML=aim&&target?'<strong>'+target.name+'</strong>'+(tight<.5?'<br>'+(target.name.startsWith('Ship')||target.name==='Cargo ship'?'Condense the light to guide it':'Condense the light to burn it'):''):''
  const words=flash?noticeText:'';if(words!==shownNotice){notice.textContent=shownNotice=words;notice.style.animation='none';notice.offsetWidth;notice.style.animation=''}
@@ -789,8 +778,9 @@ function hudUpdate(){
  const broken=data.holes.some(h=>h.harm),nothing=!data.loose.length&&!data.bench&&!carry&&!data.hands.length
  guide.textContent=state==='day'?(
    data.fed<30?'You are hungry. Take food from the shelf and eat it.'
-   :job||craft?'':data.plan&&!carry&&!data.hands.length?(tool?'Build the '+upgrades[data.plan].name.toLowerCase()+' '+buildAt[data.plan][3]+'. Follow the hammer sign.':'Take the toolbox in the cottage to build your plan.')
+   :job||craft?'':data.plan&&!carry&&!data.hands.length?(tool?'Build the '+upgrades[data.plan].name.toLowerCase()+' '+buildAt[data.plan][3]+'. Follow the hammer sign.':'Take the toolbox in the cottage to build your '+upgrades[data.plan].name.toLowerCase()+'.')
    :broken?(tool?'Find the broken wall on the outside of the tower.':'The tower is damaged. Get the toolbox in the cottage.')
+   :tool&&!carry?'Done with the toolbox? Put it back on its marked place by the cottage door.'
    :data.day>1?'':carry?'Follow the stone path to the workbench.':data.bench?'Open the crate on the workbench.':data.loose.length||data.hands.length?'Match the colours: put each thing on its own shelf.':data.crates===2?'Pick up a crate at the dock.':nothing&&data.fed<80?'Eat before dark, so you last the night.':'Build upgrades at the workbench, search the beach, or sleep until night. Hold Shift to sprint.')
   :events.some(e=>e.hunt&&!e.hunt.goal)?'It is after you. Get up the lighthouse stairs.'
   :!aim&&events.some(e=>e.siege?.tower&&!e.done)?'Something is tearing at the tower. Get up there and burn it off with the light.'
@@ -817,12 +807,12 @@ function render(){
    if(job)jobView(job,camera)
    if(caught)caughtView(camera)
  }
- showPan();showSite(dt);showCraft();ladder.visible=!!job;if(job)jobLadder(job)
+ showPan();showSite(dt);showCraft(dt);ladder.visible=!!job;if(job)jobLadder(job)
  const fov=69-(calm()?0:out*(5+9*tight)-6*rush*(1-out));if(Math.abs(camera.fov-fov)>.01){camera.fov=fov;camera.updateProjectionMatrix()}
  const playing=screen==='play'||screen==='pause'
  held.visible=carry&&playing&&!flights.has(courier)
  const gait=Math.min(1.5,Math.hypot(vx,vz)/3.3)*(calm()?.25:1);held.position.set(Math.sin(stride)*.012*gait,-.78-Math.abs(Math.sin(stride))*.022*gait,-.86);held.rotation.set(.1,0,Math.sin(stride)*.014*gait)
- handView(dt,playing&&out<.5&&!caught)
+ handView(dt,playing&&out<.5&&!caught&&!craft)
  const arriving=flights.has(courier)&&!carry,toBench=arriving&&data.bench
  stack.forEach((o,i)=>{o.visible=i<Math.min(data.crates-Number(arriving&&!toBench),18);o.position.copy(stackSpot(i))})
  const at=opened?openTime-opened:0,squash=calm()?0:Math.sin(settle*40)*settle*.35
@@ -834,7 +824,7 @@ function render(){
  looseSlots.forEach((o,i)=>showItem(o,data.loose[i],dt))
  washSlots.forEach((o,i)=>{const w=data.wash[i];if(w){o.position.copy(washSpot(w[0]));o.quaternion.setFromAxisAngle(o.up,i*2.1).premultiply(slopeTurn(o.position.x,o.position.z))}showItem(o,w?.[1],dt)});showTags()
  toolModel.visible=!tool;breaches.forEach((o,i)=>{const h=data.holes.find(h=>h.spot===i);o.visible=!!h;torn.value.setComponent(i,h?(i%2?-1:1):0);if(h)o.userData.boards.forEach((b,n)=>b.visible=!h.harm||job?.hole===h&&job.hits>n*2)})
- fittings.forEach(([id,list])=>{if(works?.id!==id)for(const o of list)o.visible=has(id)})
+ fittings.forEach(([id,list])=>{if(!works.has(id))for(const o of list)o.visible=has(id)})
  lens.rotation.y=beamYaw+spin;beam.rotation.set(beamTip,beamYaw+spin,0)
  lever.rotation.x=.55-1.1*ease(0,.35,lookout)+.5*tight
  halo.material.opacity=height<6||screen==='title'?.55*flame:0;halo.scale.setScalar(7+pulse*5+tight*3)
@@ -864,10 +854,11 @@ function resize(){
  renderer.setSize(innerWidth,innerHeight,false);sizeAir(renderer.domElement.width,renderer.domElement.height)
  sun.shadow.needsUpdate=true
  renderer.toneMappingExposure=.65+settings.brightness*.009
- camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
+ camera.aspect=tableCam.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();tableCam.updateProjectionMatrix();keep.setSize(Math.max(2,renderer.domElement.width>>4),Math.max(2,renderer.domElement.height>>4));blurred=false
 }
 function look(dx,dy){
- if(craft||caught)return
+ if(craft){reach3(dx*1.15,dy*1.15);return}
+ if(caught)return
  const k=aim?.8-.25*tight:1
  wantHeading-=dx*k;wantPitch=clamp(wantPitch-dy*k*(settings.invert?-1:1),aim?-1.41:-1.43,aim?.35:1.43)
  if(!aim){heading=wrap(wantHeading);wantHeading=heading;pitch=wantPitch}
@@ -875,7 +866,8 @@ function look(dx,dy){
 if(graphics){
  renderer.domElement.onclick=()=>{if(screen==='play')lock()}
  document.addEventListener('mousemove',e=>{
-   if(screen==='play'&&(locked()||dragLook&&e.buttons&1)){
+   if(screen==='play'&&craft&&!locked())reachTo(e.clientX,e.clientY)
+   else if(screen==='play'&&(locked()||dragLook&&e.buttons&1)){
      const f=(.00075+.000027*settings.sens)*(locked()?1:2);look(e.movementX*f,e.movementY*f)
    }
  })
@@ -887,10 +879,12 @@ if(graphics){
    if(screen!=='play')return
    if(e.pointerType!=='touch'){if(craft&&e.button===0)press();dragLook=!locked()&&e.button===0;if(locked()&&aim&&e.button===0)squeeze=true;return}
    viewport.setPointerCapture(e.pointerId)
+   if(craft){reachTo(e.clientX,e.clientY);press();return}
    const p={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0}
    if(e.clientX<innerWidth*.49)touchMove=p;else touchLook=p
  }
  viewport.onpointermove=e=>{
+   if(craft&&e.pointerType==='touch'){reachTo(e.clientX,e.clientY);return}
    if(touchMove?.id===e.pointerId){touchMove.dx=clamp((e.clientX-touchMove.x)/42,-1,1);touchMove.dy=clamp((touchMove.y-e.clientY)/42,-1,1)}
    if(touchLook?.id===e.pointerId){look((e.clientX-touchLook.x)*.007,(e.clientY-touchLook.y)*.007);touchLook.x=e.clientX;touchLook.y=e.clientY}
  }
@@ -952,5 +946,7 @@ resize();title()
 if(graphics){
  const o=new T.Group();for(const m of [...Object.values(bitten),...Object.values(hollows).map(h=>h[0].material)])o.add(new T.Mesh(m.vertexColors?geometry('cheese')[0][1]:ballGeo,m))
  scene.add(o);renderer.setRenderTarget(shot);renderer.compile(scene,camera);renderer.setRenderTarget(null);scene.remove(o)
+ const tray=new T.Group();for(const m of [...Object.values(grain),toolGhostMat,smudgeMat,paintMat,threadMat,ropeMat,hintMat])tray.add(new T.Mesh(m===smudgeMat||m===paintMat?smudgeGeo:m.vertexColors?geometry('beam')[0][1]:threadGeo,m));tray.children.forEach(o=>o.castShadow=o.receiveShadow=true)
+ bench3.add(tray);renderer.setRenderTarget(shot);renderer.compile(bench3,tableCam);renderer.setRenderTarget(null);bench3.remove(tray)
 }
 requestAnimationFrame(frame)

@@ -40,7 +40,7 @@ const upgrades={
  stakes:{cost:4,name:'Shore spikes',text:'Creatures are wounded and slowed as they climb ashore, and hit less hard.'},
  nets:{cost:5,name:'Fishing nets',text:'Swimmers get tangled off the shore and lose time.'},
  fires:{cost:5,name:'Fire baskets',text:'Whatever walks past them is lit up and singed.'},
- gun:{cost:8,name:'Harpoon gun',text:'Shoots the nearest creature every 8 seconds by itself.'},
+ gun:{cost:8,name:'Harpoon gun',text:'Fires by itself every 6 seconds. Two or three bolts finish most creatures.'},
  wall:{cost:6,name:'Sea wall',text:'Creatures have to batter their way through it. What they break stays open until dawn.'},
  ram:{cost:8,needs:'wall',name:'Iron-faced wall',text:'Iron plates: every section takes twice the beating.'},
  harbour:{cost:7,name:'Harbour contract',text:'The first ship you guide each night sends an extra crate.'},
@@ -50,7 +50,7 @@ const upgrades={
  satchel:{cost:3,name:'Canvas satchel',text:'Carry six things instead of three.'},
  boots:{cost:3,name:'Hobnail boots',text:'You walk 20% faster.'}
 }
-const stepsOf=id=>upgrades[id].cost<4?3:upgrades[id].cost<7?4:5
+const stepsOf=id=>upgrades[id].cost<7?3:4
 // Things worth a look: [name, description, x, y, z, radius], i = inside the cottage, t = up in the lantern room.
 const sights=[
  ['Iron stove','Keeps the damp out. Cook here for a hot meal.',-1.3,.75,4.86,.55,'i'],

@@ -130,8 +130,8 @@ function stepAct(dt){
 const aimAt=new V3(),lag=new V3();let lastYaw=0,lastTip=0
 function handView(dt,playing){
  const spooning=meal&&meal.t>-.35&&spoonFood(meal),biting=meal&&meal.t>-.35&&!spooning,lampLit=night>.5&&height<6
- const wantR=craft?(craft.bolt?'spanner':'hammer'):job?'hammer':carry?'crate':spooning?'spoon':biting?mealModel(meal):meal?undefined:data.hands.at(-1)
- const wantL=job||craft?undefined:carry?'crate':spooning?dish(meal):tool?'toolbox':lampLit?'handlamp':meal?undefined:data.hands.at(-2)
+ const wantR=job?'hammer':carry?'crate':spooning?'spoon':biting?mealModel(meal):meal?undefined:data.hands.at(-1)
+ const wantL=job?undefined:carry?'crate':spooning?dish(meal):tool?'toolbox':lampLit?'handlamp':meal?undefined:data.hands.at(-2)
  // Hands trail a little behind the view and settle.
  const k=Math.exp(-10*dt);lag.x=clamp(lag.x*k+wrap(heading-lastYaw)*.5,-.12,.12);lag.y=clamp(lag.y*k+(pitch-lastTip)*.5,-.1,.1);lastYaw=heading;lastTip=pitch
  const pace=Math.min(1.5,Math.hypot(vx,vz)/3.3)*(calm()?.25:1)
@@ -144,8 +144,7 @@ function handView(dt,playing){
    const g=h.id&&h.id!=='crate'?hold(inHand(h.id)):null,[place,turn]=rest[h.id==='crate'?'crate':h.id==='bowl'?'bowl':h.id==='tinopen'||h.id==='jaropen'?'tin':g?.type||'wrap']
    let p=aimAt.set(...place),q=turn,bends=g?g.bends:h.id?crateBends:looseBends,speed=15,grip=20
    if(busy){const to=stepAct(dt);if(to){p=aimAt.copy(to);q=reachTurn;speed=24;grip=30;if(act.take&&act.t>.15)bends=hold(inHand(act.id)).bends;else if(!act.take&&act.t<putDelay&&g)bends=g.bends}}
-   else if(h===right&&meal&&!craft&&!job&&!carry&&h.id===want&&(spooning||biting)){[p,q]=spooning?spoonPose(meal):bitePose(meal,g);speed=26}
-   else if(craft&&h===right)[p,q]=craftPose(craft,g)
+   else if(h===right&&meal&&!job&&!carry&&h.id===want&&(spooning||biting)){[p,q]=spooning?spoonPose(meal):bitePose(meal,g);speed=26}
    else if(job)[p,q]=hammerPose(job)
    else{
      // Carrying while walking: the load dips on every step, swings side to side every second one, and heavy things do it more.
@@ -170,13 +169,6 @@ function hammerPose(j){
  aimAt.x+=.05*swing;aimAt.y+=swing*.12-(1-ready)*.9;aimAt.z+=swing*.2
  // The model is turned inside the hand, so undo that to find where the hand itself goes.
  q.multiply(tmpQ.copy(g.q).invert());aimAt.sub(tmpV.copy(g.p).applyQuaternion(q));return [aimAt,q]
-}
-// At a building site: the hammer waits raised and falls when the key goes down, the spanner turns with the bolt.
-function craftPose(c,g){
- const lift=c.since<.07?1-c.since/.07:ease(.1,.36,c.since),head=c.bolt?tmpV.set(0,.225,0):tmpV.set(0,.215,-.072)
- const q=c.bolt?biteQ.setFromAxisAngle(tmpW.set(0,0,1),.75-c.mark*1.5).multiply(tmpQ.setFromAxisAngle(tmpW.set(1,0,0),-.35)):biteQ.setFromAxisAngle(tmpW.set(1,0,0),.5-lift*.95).multiply(tmpQ.setFromAxisAngle(tmpW.set(0,0,1),.42))
- head.multiplyScalar(g?.s||1).applyQuaternion(q);aimAt.set(.035,-.03,-.56).sub(head);if(!c.bolt){aimAt.y+=lift*.07;aimAt.z+=lift*.1}
- if(g){q.multiply(tmpQ.copy(g.q).invert());aimAt.sub(tmpV.copy(g.p).applyQuaternion(q))}return [aimAt,q]
 }
 // ---- Eating. Bread, fish and cheese are bitten; everything else is spooned from its tin, jar or a bowl.
 // Off the stove every food stays itself: a grilled herring, a toasted loaf, a melted cheese, or its own bowl of beans, peaches or mussels.
