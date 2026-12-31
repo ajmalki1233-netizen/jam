@@ -112,13 +112,15 @@ $('#writing').onsubmit=e=>{e.preventDefault();const t=$('#words').value.trim();i
 function dropSign(){if(pending){G.stock.sign++;pending=null}}
 
 // every sign flies a little flag you can see through the rock; off screen it waits on a ring round the middle, on the side to turn to
+// it fades away from FLAG_FADE metres off and is gone at FLAG_GONE
+const FLAG_FADE=25,FLAG_GONE=40
 function marks(){const box=$('#marks'),w=innerWidth/2,h=innerHeight/2,put=[];camera.updateMatrixWorld()
- const list=props.filter(o=>o.t==='sign').map(o=>({o,far:Math.hypot(o.x-me.p.x,o.y-me.p.y,o.z-me.p.z)})).filter(s=>s.far>3.5).sort((a,b)=>a.far-b.far)
+ const list=props.filter(o=>o.t==='sign').map(o=>({o,far:Math.hypot(o.x-me.p.x,o.y-me.p.y,o.z-me.p.z)})).filter(s=>s.far>3.5&&s.far<FLAG_GONE).sort((a,b)=>a.far-b.far)
  while(box.children.length<list.length)box.insertAdjacentHTML('beforeend','<div><svg viewBox="0 0 20 24"><path d="M4 23V2"/><path d="M4 3h14l-5 5 5 5H4z"/></svg><b></b></div>')
  ;[...box.children].forEach((e,i)=>{const s=list[i];e.hidden=!s;if(!s)return;const v=tmp.set(s.o.x,s.o.y+1.2,s.o.z).applyMatrix4(camera.matrixWorldInverse),m=camera.projectionMatrix.elements
   let x=v.z<0?v.x/-v.z*m[0]*w:1e9,y=v.z<0?-v.y/-v.z*m[5]*h:0;if(Math.abs(x)>w*.66||y>h*.42||y<-h*.6){const dx=v.x,dy=Math.abs(v.x)+Math.abs(v.y)<.01?-1:v.y,k=1/Math.hypot(dx/(w*.66),dy/(h*(dy<0?.42:.6)));x=dx*k;y=-dy*k}
   while(put.some(q=>Math.abs(q[0]-x)<h*.3&&Math.abs(q[1]-y)<h*.13))y-=h*.15
-  put.push([x,y]);e.style.transform='translate('+(w+x|0)+'px,'+(h+y|0)+'px)';e.style.opacity=Math.hypot(x,y)<h*.14?.35:1;setText(e.lastChild,s.o.text+' '+Math.round(s.far*FEET)+' FT')})}
+  put.push([x,y]);e.style.transform='translate('+(w+x|0)+'px,'+(h+y|0)+'px)';e.style.opacity=(Math.hypot(x,y)<h*.14?.35:1)*Math.min(1,(FLAG_GONE-s.far)/(FLAG_GONE-FLAG_FADE));setText(e.lastChild,s.o.text+' '+Math.round(s.far*FEET)+' FT')})}
 
 // ---- keys and mouse
 function lock(){const r=renderer.domElement.requestPointerLock?.();r?.catch?.(()=>{})}

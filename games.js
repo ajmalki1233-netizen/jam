@@ -6,7 +6,7 @@ const games = [
     text: ['You keep the last working light on a dark coast. By day you fish, cook, and patch up the tower. After sunset you guide ships home, and hold the beam on whatever climbs out of the sea.', 'There is no final night. See how many you can last.'],
     keys: [['WASD', 'Walk'], ['Shift', 'Sprint'], ['Mouse', 'Look and aim'], ['E', 'Use and pick up']],
     cover: 'lighthouse.webp', size: 10.1e6, saves: ['lastLighthouse'] },
-  { id: 'deep-delve', title: 'Deep Delve', genre: 'First-person mining', glow: '#7d3a24', updated: '2026-12-31h', news: 'Find a humming hagstone in the rock, bring it up, and Widow Wick wakes one of ten charms in your pick. Lightning, frost, explosions, gold. Loads faster too.',
+  { id: 'deep-delve', title: 'Deep Delve', genre: 'First-person mining', glow: '#7d3a24', updated: '2026-12-31i', news: 'Sign flags now fade away when you are far off, and come back as you get close.',
     text: ['You start in the middle of nowhere with a rusty pick. Dig down, fill your sack, haul it back up, and spend it on better gear.', 'It gets hotter and stranger the deeper you go, so keep an eye on your air.'],
     keys: [['WASD', 'Walk'], ['Shift', 'Run'], ['Mouse', 'Look, hold to dig'], ['Space', 'Jump'], ['C', 'Crouch']],
     cover: 'deep-delve.webp', size: 8.9e6, saves: ['deepDelve'], db: ['deepDelve', 'ground'] },
