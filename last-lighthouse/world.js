@@ -83,7 +83,7 @@ const slate=surface3(0xffffff,{tile:2,size:1.7,bump:.0024}),boulder=surface3(0xf
 const brass=surface3(0xb98a4c,{tile:0,size:.8,mono:.8,bump:.0008});brass.roughness=.48
 function mat(color,emissive=0){return finish(new T.MeshStandardMaterial({color,emissive,roughness:.72}))}
 const metal=mat(0x29383a),glass=new T.MeshBasicMaterial({color:0x7cbdbe,transparent:true,opacity:.14,depthWrite:false,side:T.DoubleSide})
-const amber=mat(0xf4c580,0xdf8e39),monster=mat(0x224b54,0x081d26),eye=mat(0x9fefd9,0x47aeae),white=mat(0xf0f4cb,0xcac1a1)
+const amber=mat(0xf4c580,0xdf8e39),monster=mat(0x224b54,0x081d26),white=mat(0xf0f4cb,0xcac1a1)
 const warm=new T.PointLight(0xffcb94,12,11,1.5);warm.position.set(0,2.72,7.9);scene.add(warm)
 const lantern=new T.PointLight(0xffd68c,15,12,1.45);lantern.position.set(0,11.4,0);scene.add(lantern)
 const base=new T.Vector3()
@@ -377,11 +377,14 @@ const posts=[];for(let z=25.6;z<34;z+=2.7)for(const x of [-2,2]){
  posts.push([x,0,z,z+x])
  if(z<33)mesh(new T.TubeGeometry(new T.CatmullRomCurve3([0,.25,.5,.75,1].map(t=>new T.Vector3(x,1.06-.5*t*(1-t),z+2.7*t))),14,.026,6),skins0,0,0,0)
 }
-props('post',posts);prop('staging',0,0,32.2);prop('davit',1.72,0,33.7,2.62);for(const x of [-1.1,1.1])rod([x,1.1,32.42],[x,2.72,32.42],.045,dark);prop('barrel',1.62,0,30.9);prop('coil',1.5,0,27.1,1);prop('pot',-1.5,0,27.6,.5);prop('pot',-1.48,.42,27.62,.9)
+props('post',posts);prop('staging',0,0,32.2);prop('davit',1.72,0,33.7,2.62);for(const x of [-1.1,1.1])rod([x,1.1,33.05],[x,4.02,33.05],.045,dark);prop('barrel',1.62,0,30.9);prop('coil',1.5,0,27.1,1);prop('pot',-1.5,0,27.6,.5);prop('pot',-1.48,.42,27.62,.9)
 prop('barrel',2.35,0,13.35);prop('barrel',2.95,0,13.1,2);prop('coil',2.36,.86,13.35)
-sign('SUPPLY LANDING',0,2.42,32.37,2.55,Math.PI)
+sign('SUPPLY LANDING',0,3.72,33,2.55,Math.PI)
 cylinder(0,4.86,0,3.57,9.68,cream,scene,64,3.02)
-for(const [y,r,h,m] of [[.28,3.61,.54,slate],[1.42,3.55,.14,red]])cylinder(0,y,0,r,h,m,scene,64)
+// The door stands at doorAt; everything that runs round the foot of the tower stops at its frame.
+const doorAt=1.15,doorHalf=.215
+const footBand=(y,r,h,m)=>mesh(new T.CylinderGeometry(r,r,h,60,1,true,doorAt+doorHalf,tau-2*doorHalf),m,0,y,0)
+for(const [y,r,h,m] of [[.28,3.61,.54,slate],[1.42,3.55,.14,red]])footBand(y,r,h,m)
 const topY0=10,lift=2.8 // the lantern head was drawn for a 7.2 m tower
 base.y=lift
 for(const [y,r,h,m] of [[5.95,3.12,.15,red],[6.92,4.1,.25,red],[7.12,4.18,.16,metal],[9.67,3.85,.31,red]])cylinder(0,y,0,r,h,m,scene,64)
@@ -508,7 +511,7 @@ function crateModel(){
  return p
 }
 const held=crateModel();scene.add(camera);camera.add(held);held.scale.setScalar(.62)
-const stack=[...Array(12)].map(crateModel)
+const stack=[...Array(18)].map(crateModel)
 const workCrate=crateModel()
 base.z=0
 // Solid furniture: things the keeper cannot walk through.
@@ -535,34 +538,63 @@ const beastScale=[1.6,1.6,1.55,1.5,1.25,4.2,1.7,1.3,1.12,1.5]
 // a beetle's tripods, a turtle hauling out, crabs going sideways, seals, mudskippers, spider crabs and vampire bats.
 const gaits=[[1.56,.5,.16,0,0,0],[1.1,.55,.03,.05,0,0],[.86,.6,.02,.34,0,0],[0,0,0,0,0,0],[.6,.42,0,0,0,0],[0,0,0,0,0,0],[.52,.5,0,.22,.3,0],[.42,.55,.04,.1,0,.8],[5,1.05,.02,.1,0,0],[1.02,.5,.04,.12,0,0]]
 const beastGeo=[]
+// What each one's eyes are like, after a real animal: [pupil shape, inner iris, outer iris, white of the eye, how it shines back at a light].
+// Crocodile, jumping spider, frogfish, box jellyfish, crab, cuttlefish, hammerhead shark, mudskipper, heron, skate.
+const eyeKinds=[[0,0xd9c23a,0x5d7a1e,0x3a3a22,0xff8a3c],[1,0x7a3a12,0x120a08,0x0b0808,0xff5a36],[2,0xe8a04a,0x7a3218,0x5a3a2a,0xffb45a],[3,0xff9ab0,0x8a3a66,0xd8c6d8,0xa8e4ff],[4,0xb5502a,0x2a0f0a,0x1a0a08,0xffa070],
+ [5,0xf2b632,0x8a3a10,0x2c2620,0xffc24a],[0,0xd9dccb,0x6f7a78,0xb9a9a0,0xd8f4ff],[6,0xf0c850,0x9a5a1a,0x2a4a46,0xb8ff9a],[2,0xffd21e,0xe07a08,0x4a1c18,0xfff07a],[7,0xc9b2f0,0x4c3a8a,0x2a2440,0xb79aff]]
 function beast(type){
  const p=group(),part=creatureParts[type],n=part.rig.length+1,geo=beastGeo[type]??=(()=>{
    const g=new T.BufferGeometry(),paint=bytes(part.col),col=new Float32Array(paint.length)
    for(let i=0;i<col.length;i++)col[i]=i%4===3?paint[i]/255:(paint[i]/255)**2.2
    g.setAttribute('position',new T.Float32BufferAttribute(Float32Array.from(new Int16Array(bytes(part.pos).buffer),v=>v*creatureScale),3));g.setAttribute('normal',new T.BufferAttribute(new Int8Array(bytes(part.nor).buffer),3,true))
+   {const tail=new Int8Array(bytes(part.own).buffer);const all=new Int8Array(g.attributes.position.count*4);all.set(tail,part.first*4);g.setAttribute('own',new T.BufferAttribute(all,4,true))}
    g.setAttribute('paint',new T.BufferAttribute(col,4));g.setAttribute('limb',new T.BufferAttribute(bytes(part.limbs),2));g.setIndex(new T.BufferAttribute(new Uint16Array(bytes(part.index).buffer),1));return g
  })()
  const hide=finish(new T.MeshStandardMaterial({color:0xffffff,side:T.DoubleSide}),{tile:4,size:1.7,mono:.35,bump:.011}),coat=hide.onBeforeCompile;hide.roughness=.38;hide.defines={LIMBS:n};hide.customProgramCacheKey=()=>'beast'+n
- const u=p.userData.u={gait:{value:0},shore:{value:0},walk:{value:new T.Vector4(...gaits[type].slice(1,5))},leap:{value:gaits[type][5]},flinch:{value:0},swim:{value:part.swim},pivot:{value:Array.from({length:n},(_,i)=>new T.Vector4(...(part.rig[i-1]||[0,0,0,0]).slice(0,4)))},phase:{value:Array.from({length:n},(_,i)=>part.rig[i-1]?.[4]||0)},glow:{value:0},burn:{value:0},hurt:{value:0},crust:{value:part.crust},shell:{value:tiles[5]},lure:{value:type===3?.6:.1}}
+ const u=p.userData.u={gait:{value:0},shore:{value:0},walk:{value:new T.Vector4(...gaits[type].slice(1,5))},leap:{value:gaits[type][5]},flinch:{value:0},swim:{value:part.swim},pivot:{value:Array.from({length:n},(_,i)=>new T.Vector4(...(part.rig[i-1]||[0,0,0,0]).slice(0,4)))},phase:{value:Array.from({length:n},(_,i)=>part.rig[i-1]?.[4]||0)},glow:{value:0},burn:{value:0},hurt:{value:0},crust:{value:part.crust},shell:{value:tiles[5]},lure:{value:type===3?.6:.1},pupil:{value:eyeKinds[type][0]},iris:{value:eyeKinds[type].slice(1).map(c=>new T.Color(c))},gaze:{value:new T.Vector3()}}
  p.userData.part=part;p.userData.type=type
  hide.onBeforeCompile=o=>{coat(o);Object.assign(o.uniforms,u)
   // Wide light picks out the outline and wakes the light spots; the condensed light sets the edges burning and spreads embers with the harm done.
-  o.fragmentShader=o.fragmentShader.replace('#include <common>','#include <common>\nuniform float glow,burn,hurt,crust,lure;uniform sampler2D shell;varying vec4 vPaint;')
+  o.fragmentShader=o.fragmentShader.replace('#include <common>',`#include <common>\nuniform float glow,burn,hurt,crust,lure;uniform sampler2D shell;varying vec4 vPaint;varying vec4 vOwn;uniform float pupil;uniform vec3 iris[4];uniform vec3 gaze;
+   // 0 slit, 1 all black, 2 round, 3 wide round, 4 facets, 5 the cuttlefish's W, 6 a bar, 7 the skate's fringed crescent. Below 0 is inside the pupil.
+   float hole(vec2 p){float r=length(p);
+    if(pupil<.5)return abs(p.x)-.15*(1.-.95*p.y*p.y);if(pupil<1.5)return r-.78;if(pupil<2.5)return r-.36;if(pupil<3.5)return r-.6;
+    if(pupil<5.5)return max(abs(p.y-.26*cos(p.x*7.)+.05)-.13*(1.-.7*p.x*p.x),abs(p.x)-.78);if(pupil<6.5)return length(p*vec2(.62,1.5))-.4;
+    return max(r-.66,p.y-(.46*p.x*p.x-.02+.13*abs(sin(p.x*13.))));}
+   vec3 eyeShine=vec3(0.),mirror=vec3(0.);
+   vec3 eyeball(vec3 d,float ao){d=normalize(d);d.xy-=gaze.xy*.42*max(d.z,0.);vec2 p=d.xy/.70;float r=d.z>0.?length(p):2.,a=atan(p.y,p.x);vec3 c;
+    if(pupil>3.5&&pupil<4.5){ // a crab: facets, with the dark spot that always looks at you
+     vec2 h=vec2(atan(d.x,d.z),asin(clamp(d.y,-1.,1.)))*9.;h.x+=.5*mod(floor(h.y*1.155),2.);vec2 f=fract(vec2(h.x,h.y*1.155))-.5;float dome=1.-smoothstep(.30,.52,length(f));
+     float spot=1.-smoothstep(.16,.42,length(d.xy*vec2(1.6,.75)));c=mix(iris[1],iris[0],dome*.75)*(1.-.92*spot);eyeShine=iris[3]*dome*(1.-spot)*.5;}
+    else{
+     float fib=.5+.5*sin(a*46.+7.*sin(a*5.)+r*5.),fleck=smoothstep(.55,.95,sin(a*9.+3.*sin(r*9.))*sin(r*17.+a*4.)),in_=1.-smoothstep(.86,.97,r),h=hole(p),dark=smoothstep(-.015,.03,h);
+     c=mix(iris[0],iris[1],smoothstep(.3,.98,r+.16*(fib-.5)));c*=(.62+.6*fib)*(1.-.55*fleck);c*=.35+.65*smoothstep(.0,.16,h);c*=1.-.75*smoothstep(.74,.95,r);c*=dark;
+     float vein=smoothstep(.90,1.,sin(a*13.+4.*sin(r*7.)));vec3 w=mix(iris[2],vec3(.42,.07,.05),.6*vein)*.8;c=mix(w,c,in_);
+     // Behind the pupil a mirror throws the light back, like a crocodile's or a shark's at night.
+     eyeShine=in_*c*.6;mirror=in_*iris[3]*(1.-dark)*(1.25-1.1*r)*(.8+.4*fib);}
+    float shut=smoothstep(gaze.z-.03,gaze.z+.03,abs(d.y)+.12*d.x*d.x);eyeShine*=1.-shut;mirror*=1.-shut;return mix(c,vPaint.rgb*vec3(.23,.17,.15),shut)*mix(.35,1.,ao);}
+   float hot(vec3 n,vec3 v,vec3 l,float k){return pow(max(dot(n,normalize(v+l)),0.),k);}`)
   .replace('#include <color_fragment>',`#include <color_fragment>
    {vec3 g=vP*.9;float patchy=sin(g.x*2.3+sin(g.z*1.7))*sin(g.z*1.9+sin(g.y*2.9))+.35*sin(g.y*5.+g.x*3.);
     float on=crust*smoothstep(.30,.52,patchy+.25*relief-.25)*smoothstep(.15,.5,dot(vPaint.rgb,vec3(.4)));
     vec3 s=texture2D(shell,q.zy).rgb*w.x+texture2D(shell,q.xz).rgb*w.y+texture2D(shell,q.xy).rgb*w.z;
-    diffuseColor.rgb=mix(diffuseColor.rgb*1.55,s*.8,on)*vPaint.rgb;relief=mix(relief,dot(s,vec3(1.3)),on);}`)
+    if(vOwn.w>.25){diffuseColor.rgb=vOwn.w>.8?vec3(.9,.62,.32):eyeball(vOwn.xyz,vPaint.r);}else{
+    diffuseColor.rgb=mix(diffuseColor.rgb*1.55,s*.8,on)*vPaint.rgb;relief=mix(relief,dot(s,vec3(1.3)),on);}}`)
+  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nif(vOwn.w>.25)roughnessFactor=.12;')
   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
    {float rim=pow(1.-saturate(abs(dot(normal,normalize(vViewPosition)))),2.2),cell=sin(vP.x*5.1+sin(vP.y*3.7))*sin(vP.y*4.3+sin(vP.z*4.1))*sin(vP.z*3.3+vP.x);
-    totalEmissiveRadiance+=vPaint.rgb*vPaint.a*(lure+glow*2.2)+glow*vec3(.20,.50,.46)*rim*.8+burn*vec3(1.,.42,.10)*(rim*1.7+.04)+(.35+burn)*hurt*vec3(1.,.26,.04)*1.3*smoothstep(.62-hurt*.75,.9-hurt*.6,cell+.35*relief);}`)
+    if(vOwn.w>.8){ // the lure: a skin of light with veins wandering through it
+     vec3 l=normalize(vOwn.xyz);float web_=abs(sin(l.x*5.+3.*sin(l.y*4.+gaze.x*2.))*sin(l.y*6.+2.*sin(l.z*5.)));totalEmissiveRadiance+=iris[3]*(.35+1.5*smoothstep(.05,.5,web_))*mix(.7,1.25,dot(normalize(vNormal),normalize(vViewPosition)));}
+    else if(vOwn.w>.25){normal=normalize(vNormal)*faceDirection;vec3 v=normalize(vViewPosition);
+     totalEmissiveRadiance+=eyeShine*(.16+glow*.95+burn*.7)+mirror*(glow*glow*1.5+burn*.6)+(glow+.22)*vec3(.95,1.,.96)*(hot(normal,v,normalize(vec3(-.35,.8,.45)),420.)*1.6+hot(normal,v,normalize(vec3(.5,-.25,.7)),160.)*.16);}
+    else totalEmissiveRadiance+=vPaint.rgb*vPaint.a*(lure+glow*2.2)+glow*vec3(.20,.50,.46)*rim*.8+burn*vec3(1.,.42,.10)*(rim*1.7+.04)+(.35+burn)*hurt*vec3(1.,.26,.04)*1.3*smoothstep(.62-hurt*.75,.9-hurt*.6,cell+.35*relief);}`)
   o.vertexShader=o.vertexShader.replace('#include <common>',`#include <common>
-   attribute vec2 limb;attribute vec4 paint;varying vec4 vPaint;uniform float gait,flinch,swim,shore,leap;uniform vec4 walk;uniform vec4 pivot[LIMBS];uniform float phase[LIMBS];
+   attribute vec2 limb;attribute vec4 paint;attribute vec4 own;varying vec4 vOwn;varying vec4 vPaint;uniform float gait,flinch,swim,shore,leap;uniform vec4 walk;uniform vec4 pivot[LIMBS];uniform float phase[LIMBS];
    mat2 turn(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
    // One step: for the first 62% the foot stands still on the ground while the body passes over it, then it lifts and swings forward. x is where the foot is, y how high.
    vec2 tread(float ph){float s=fract(ph/6.28318);return s<.62?vec2(1.-2.*s/.62,0.):vec2(-1.+2.*smoothstep(.62,1.,s),sin(3.14159*(s-.62)/.38));}`)
   .replace('#include <project_vertex>',`{
-   vPaint=paint;int id=int(limb.x+.5);vec4 pv=pivot[id];float k=limb.y/255.,ph=gait+phase[id],z0=transformed.z,side=sign(pv.x+.001);vec3 q=transformed-pv.xyz;vec2 st=tread(ph);float body=1.,fore=smoothstep(-1.5,1.5,z0);
+   vPaint=paint;vOwn=own;int id=int(limb.x+.5);vec4 pv=pivot[id];float k=limb.y/255.,ph=gait+phase[id],z0=transformed.z,side=sign(pv.x+.001);vec3 q=transformed-pv.xyz;vec2 st=tread(ph);float body=1.,fore=smoothstep(-1.5,1.5,z0);
    if(pv.w>6.5){
     // A wing: beats in the water; ashore the wrist comes down as a foot and the outer half folds up and back.
     float ax=abs(q.x),in_=min(ax,1.2)/1.2,out_=max(0.,ax-1.2);q.xy=turn(side*sin(gait*.8-ax*.55)*.42*(1.-shore)*smoothstep(0.,1.2,ax))*q.xy;
@@ -586,10 +618,11 @@ function beast(type){
   }
   #include <project_vertex>`)}
  const body=mesh(geo,hide,0,0,0,p);body.frustumCulled=false;body.castShadow=true
+ // Far off an eye is only a glint in the dark; close up the glint fades and the eye itself is there.
  p.userData.face=part.eyes.map(([x,y,z,r,kind,id,k])=>{
-   const lure=kind===2,o=mesh(new T.SphereGeometry(r,12,8),lure?amber:eye,x,y,z,p);o.userData={x,y,z,lure,id,k}
-   o.userData.shine=beacon(o,0,0,lure?0:.05,lure?(type===3?0x9fe8ff:0xffa66c):type===5?0xffc060:0xbcf5e4,lure?(type===3?5:3.4):r*(type===4?6:9));o.userData.size=o.userData.shine.scale.x;return o
+   const lure=kind===2,o=beacon(p,x,y,z,lure?(type===3?0x9fe8ff:0xffa66c):eyeKinds[type][4],lure?(type===3?5:3.4):Math.max(.3,r*4.2));o.userData={x,y,z,lure,id,k,size:o.scale.x};return o
  })
+ p.userData.look={x:0,y:0,to:[0,0],wait:Math.random()*2,blink:2+Math.random()*4}
  return p
 }
 // Advance one creature's rig. The eyes and lure repeat the shader's motion for their own spot.
@@ -597,9 +630,14 @@ function beast(type){
 const paceFor=(type,speed)=>gaits[type][1]?Math.min(15,Math.PI*speed*.62/(gaits[type][1]*beastScale[type])):6
 function animateBeast(p,dt,pace,flinch,swim,shore=0){
  const {u,part}=p.userData,quick=1-Math.exp(-7*dt);u.gait.value+=dt*pace;u.flinch.value+=(flinch-u.flinch.value)*quick;u.swim.value+=(swim*part.swim-u.swim.value)*quick;u.shore.value=shore
+ // The eyes jump from one thing to the next, blink, and screw up in the burning light.
+ const l=p.userData.look;if((l.wait-=dt)<0){l.wait=.5+Math.random()*2.2;l.to=Math.random()<.55?[0,0]:[Math.random()*1.2-.6,Math.random()*.7-.4]}if((l.blink-=dt)<0)l.blink=2.5+Math.random()*4.5
+ const snap=1-Math.exp(-22*dt);l.x+=(l.to[0]-l.x)*snap;l.y+=(l.to[1]-l.y)*snap;u.gaze.value.set(l.x,l.y,Math.min(1.25-.85*u.flinch.value,l.blink<.16?Math.abs(l.blink-.08)*12:2))
  const g=u.gait.value,f=u.flinch.value
  const [,,bend,heave,wave,leap]=gaits[p.userData.type],s0=g/tau%1,push=s0<.62?Math.sin(Math.PI*s0/.62):0,lead=s0<.62?0:Math.sin(Math.PI*(s0-.62)/.38)
+ const far=ease(9,40,p.position.distanceTo(camera.position))
  for(const o of p.userData.face){
+   if(!o.userData.lure)o.material.opacity=.9*far
    const {x,y,z,lure,id,k}=o.userData,front=ease3(z),stalk=lure&&part.rig[id-1]?.[3]===4
    o.position.set(x+shore*bend*Math.sin(z*.75)*Math.cos(g)+Math.sin(z*1.05+g)*.08*u.swim.value+f*Math.sin(g*9+z)*.05+(stalk?Math.sin(g*.8+k*2)*.4*k*k:0),y+Math.sin(g*2)*.06+f*front*front*.95+shore*(heave*push*(.35+.65*ease(-1.5,1.5,z))+wave*Math.max(0,Math.sin(g-z*1.15+1.2))+leap*lead),z-f*front*.4+(stalk?(Math.cos(g*.6)*.25-f*.9)*k*k:0))
  }
@@ -641,13 +679,15 @@ const mortar=mat(0x283a3d),lime=mat(0xd0c9b4),iron=mat(0x343333)
 const roofStone=[0x3a4247,0x405056,0x536065,0x4a4d51].map(c=>mat(c))
 function masonry(r,y0,rows,count){
  for(let j=0;j<rows;j++)for(let i=0;i<count;i++){
-   const a=(i+(j%2)*.5)*tau/count,rr=r-j*.013
-   const o=box(rr*Math.sin(a),y0+j*.241,rr*Math.cos(a),tau*rr/count-.031,.225,.18,ashlar[(i*3+j*2)%ashlar.length])
+   const rr=r-j*.013,at=(i+(j%2)*.5)*tau/count;let from=at-Math.PI/count,to=at+Math.PI/count
+   // Cut the stones that meet the door frame.
+   if(from<doorAt+doorHalf&&to>doorAt-doorHalf){if(from<doorAt-doorHalf)to=doorAt-doorHalf;else if(to>doorAt+doorHalf)from=doorAt+doorHalf;else continue;if(to-from<.03)continue}
+   const a=(from+to)/2,o=box(rr*Math.sin(a),y0+j*.241,rr*Math.cos(a),(to-from)*rr-.031,.225,.18,ashlar[(i*3+j*2)%ashlar.length])
    o.rotation.y=a
  }
 }
 masonry(3.58,.15,5,32)
-cylinder(0,1.36,0,3.6,.09,lime,scene,64)
+footBand(1.36,3.6,.09,lime)
 base.y=lift
 for(const y of [6.75,7.23,9.73])cylinder(0,y,0,y>9.6?3.96:4.2,.075,y===7.23?wood:lime,scene,64)
 for(let i=0;i<24;i++){
@@ -670,9 +710,9 @@ for(let row=0;row<9;row++){
  }
 }
 base.y=0
-prop('towerdoor',Math.sin(1.15)*3.5,0,Math.cos(1.15)*3.5,1.15)
+prop('towerdoor',Math.sin(doorAt)*3.565,0,Math.cos(doorAt)*3.565,doorAt)
 for(let i=0;i<8;i++){
- const a=.67+(i%4)*1.52+(i>3?.76:0),y=i>3?6.3:2.7,r=3.57-.55*y/9.68
+ const a=i?.67+(i%4)*1.52+(i>3?.76:0):1.02,y=i>3?6.3:2.7,r=3.57-.55*y/9.68
  const p=group(Math.cos(a)*r,y,Math.sin(a)*r);p.rotation.y=Math.PI/2-a
  box(0,0,0,.75,1.31,.13,red,p)
  box(0,0,.072,.54,.99,.041,metal,p)

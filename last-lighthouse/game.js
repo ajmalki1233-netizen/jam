@@ -4,7 +4,7 @@ const strip=document.querySelector('#strip'),scope=document.querySelector('#scop
 let device=matchMedia('(pointer:coarse)').matches?'touch':'mouse'
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),mix=(a,b,t)=>a+(b-a)*t,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 const normal={day:300,night:180},short={day:60,night:36}
-const settings={sens:45,invert:false,brightness:50,master:65,effects:70,steady:false,fast:false}
+const settings={graphics:100,sens:45,invert:false,brightness:50,master:65,effects:70,steady:false,fast:false}
 // The first five nights: [seconds in, kind, compass side in degrees (positive is west)]. plan() writes every night after them.
 const schedules=[
  [[12,0,-24],[46,1,34],[80,0,36],[102,1,-62],[132,4,10]],
@@ -15,16 +15,16 @@ const schedules=[
 ]
 const encounters=[
  {name:'Cargo ship',call:'horn',text:'Lost in the dark. Condense the light on it to guide it past the rocks.',window:33,hold:3.6,r0:107,r1:75,mid:2},
- {name:'Lurker',text:'Swims low and fast, then runs like a crocodile. The condensed light burns it.',window:26,hold:2,r0:72,r1:5,damage:22,mid:1},
- {name:'Climber',text:'Six legs, and it remembers the way up. Burn it before it lands.',window:32,hold:3,r0:78,r1:5,damage:30,mid:2.6},
- {name:'Mimic',call:'mimic',text:'It wears a mast and a lamp to look like a ship. It is not a ship.',window:29,hold:2.7,r0:80,r1:5,damage:27,mid:2},
- {name:'Drifter',text:'Drifts in on the fog. If it reaches the lamp it drinks your oil.',window:34,hold:1.5,r0:64,r1:4.6,damage:8,drink:18,mid:4},
- {name:'Skitter pack',text:'Three at once, all claws. Keep the light on them.',window:24,hold:2.3,r0:62,r1:5,damage:20,mid:1},
+ {name:'Lurker',text:'Swims low and fast, then runs like a crocodile. The condensed light burns it.',window:26,hold:2,r0:72,r1:10,damage:22,mid:1},
+ {name:'Climber',text:'Six legs, and it remembers the way up. Burn it before it lands.',window:32,hold:3,r0:78,r1:8.1,damage:30,mid:2.6},
+ {name:'Mimic',call:'mimic',text:'It wears a mast and a lamp to look like a ship. It is not a ship.',window:29,hold:2.7,r0:80,r1:8.1,damage:27,mid:2},
+ {name:'Drifter',text:'Drifts in on the fog. If it reaches the lamp it drinks your oil.',window:34,hold:1.5,r0:64,r1:6.3,damage:8,drink:18,mid:4},
+ {name:'Skitter pack',text:'Three at once, all claws. Keep the light on them.',window:24,hold:2.3,r0:62,r1:6.4,damage:20,mid:1},
  {name:'Leviathan',text:'As old as the rock. Burn it until it lets go.',window:44,hold:7.5,r0:96,r1:46,damage:55,mid:8},
- {name:'Hammerbull',text:'Two tons of temper that hauls itself up the beach. Slow to burn.',window:40,hold:5,r0:74,r1:6.5,damage:42,mid:1.6},
- {name:'Mudleaper',text:'Small and quick, and never alone. One touch of the light turns it.',window:17,hold:1.1,r0:60,r1:5,damage:12,mid:.8},
- {name:'Stilt',text:'Wades where others swim, and steps over spikes and walls.',window:46,hold:4.2,r0:92,r1:7,damage:34,mid:1.5},
- {name:'Cloak ray',text:'Flies through the water and walks on its wrists. Burns best once it is ashore.',window:28,hold:2.6,r0:84,r1:5,damage:26,mid:.8}
+ {name:'Hammerbull',text:'Two tons of temper that hauls itself up the beach. Slow to burn.',window:40,hold:5,r0:74,r1:10.1,damage:42,mid:1.6},
+ {name:'Mudleaper',text:'Small and quick, and never alone. One touch of the light turns it.',window:17,hold:1.1,r0:60,r1:6.4,damage:12,mid:.8},
+ {name:'Stilt',text:'Wades where others swim, and steps over spikes and walls.',window:46,hold:4.2,r0:92,r1:9.3,damage:34,mid:1.5},
+ {name:'Cloak ray',text:'Flies through the water and walks on its wrists. Burns best once it is ashore.',window:28,hold:2.6,r0:84,r1:7.1,damage:26,mid:.8}
 ]
 // Weather by night: how thick the mist lies, how hard it rains, lightning or not.
 const weather=[[.8,0,0],[1.5,0,0],[1.1,.5,0],[2,.25,0],[1.2,1,1]]
@@ -91,7 +91,7 @@ function unlock(){
    grit=audio.createBuffer(1,audio.sampleRate*2.5,audio.sampleRate);grit.getChannelData(0).forEach((_,i,a)=>a[i]=Math.random()*2-1)
    // One generated echo of open water and stone gives every sound the same place to live in.
    const rate=audio.sampleRate,tail=audio.createBuffer(2,rate*2.4,rate);for(let c=0;c<2;c++){const d=tail.getChannelData(c);let low=0;for(let i=0;i<d.length;i++){const t=i/d.length;low+=(Math.random()*2-1-low)*(.55-.45*t);d[i]=low*(1-t)**3.2}}
-   const room=audio.createConvolver();room.buffer=tail;echo=audio.createGain();echo.gain.value=.34;echo.connect(room).connect(bus);startAmbience()
+   const room=audio.createConvolver();room.buffer=tail;echo=audio.createGain();echo.gain.value=.34;echo.connect(room).connect(bus);startAmbience();loadStones()
  }
  if(audio.state==='suspended')audio.resume()
 }
@@ -159,7 +159,7 @@ function face(yaw,tip){heading=wantHeading=yaw;pitch=wantPitch=tip}
 function setupPhase(){
  for(const o of vessels)o.scale.setScalar(shipScale)
  lookout=spin=pour=opened=tight=sleepy=0;squeeze=false;job=meal=craft=null;kindle=9;clearMotion();state=data.phase;flame=Number(state==='night');night=state==='night'?1:0;aim=false;events=[];progress=0;vx=vz=hop=hopSpeed=0
- data.wallLeft=0;if(state==='night')data.wallLeft=has('ram')?3:Number(has('wall'))
+ buildRampart()
  if(state==='day'){x=0;z=data.day===1?20:15;height=visualHeight=0;face(Math.PI,-.06)}
  else{x=.79;z=-1.2;height=visualHeight=topY;face(0,-.08)}
  beamYaw=0;beamTip=-.12
@@ -179,11 +179,11 @@ function reposition(){
 }
 function options(back){
  show('settings','<h2>Settings</h2>')
- for(const [k,label] of Object.entries({sens:'Mouse sensitivity',invert:'Invert vertical look',brightness:'Brightness',master:'Master volume',effects:'Effects volume',steady:'Reduce impact motion',fast:'Short test watch on new runs'})){
+ for(const [k,label] of Object.entries({graphics:'Graphics quality',sens:'Mouse sensitivity',invert:'Invert vertical look',brightness:'Brightness',master:'Master volume',effects:'Effects volume',steady:'Reduce impact motion',fast:'Short test watch on new runs'})){
    const row=document.createElement('label'),input=document.createElement('input')
    input.type=typeof settings[k]==='boolean'?'checkbox':'range';input.checked=!!settings[k];input.value=settings[k]
    row.append(label,input);menu.firstChild.append(row)
-   input.oninput=()=>{settings[k]=input.type==='checkbox'?input.checked:+input.value;resize();persistSettings()}
+   input.oninput=()=>{settings[k]=input.type==='checkbox'?input.checked:+input.value;if(k==='graphics')fit=1;resize();persistSettings()}
  }
  button('Back',back,true)
 }
@@ -299,7 +299,7 @@ function takeTools(){
  message(tool?(data.plan?'Build the '+upgrades[data.plan].name.toLowerCase()+' '+buildAt[data.plan][3]:data.holes.some(h=>h.harm)?'Find the broken wall outside':'Nothing to mend · pick a plan at the workbench'):'Toolbox put away')
 }
 function useDock(){
- const top=stackSpot(Math.min(11,data.crates-Number(!carry)))
+ const top=stackSpot(Math.min(17,data.crates-Number(!carry)))
  if(carry){carry=false;data.crates++;message('Crate returned to the dock');sound('fly');sound('crate',.32);fly(courier,pose(held),spotAt(top),.4,.35,0,()=>land(top))}
  else if(data.hands.length)message('Your hands are full · put those away first')
  else{tool=false;data.crates--;carry=true;message('Take the crate to the workbench in the cottage');sound('lift');puff(top,8,dust,{speed:.9,up:.5});fly(courier,spotAt(top),()=>pose(held),.42,.3,0,()=>courier.visible=false)}
@@ -332,7 +332,7 @@ function beginNight(){
  data.loose=[];data.hands=data.hands.filter(id=>goods[id].kind===1)
  if(carry){data.crates++;carry=false}
  data.phase=state='night';data.left=duration().night;data.today=0;events=[];progress=0;aim=false;job=null
- data.wallLeft=has('ram')?3:Number(has('wall'));data.emergency=false;dusk=owed(structuredClone(data))
+ buildRampart();data.emergency=false;dusk=owed(structuredClone(data))
  kindle=0;message('Nightfall · climb to the light');sound('ignite');sound('horn',1.9);persist()
 }
 function refuel(){
@@ -371,13 +371,31 @@ const lampRay=new T.Vector3(),toward=new T.Vector3()
 // Angle between the middle of the beam and a point in the world.
 const offBeam=p=>Math.acos(clamp(toward.copy(p).sub(lampHead).normalize().dot(lampRay),-1,1))
 const quarter=a=>['north','north-east','east','south-east','south','south-west','west','north-west'][Math.round(wrap(-a)/(Math.PI/4)+8)%8]
+// From the middle of each creature to its nose, before scale: it stops where the nose touches, never inside the wall.
+const reach=[3.9,2.7,2.8,0,2.1,0,3.7,2,4.9,2.2]
+// How each fights a wall: seconds per blow, and how hard the blow lands.
+const blows=[,[1.7,1],[1.9,1.2],[2.1,1.3],,[1.2,.6],[2.4,1],[2.3,3],[1,.45],[2.1,1],[1.5,.9]],landAt=.56
+// The section a creature is lined up with; the broad ones need the ones beside it down too before they fit through.
+const broad=[2,3,5,7,10],holding=e=>e.lane>=0?(broad.includes(e.kind)?[e.lane,e.lane-1,e.lane+1]:[e.lane]).filter(standing):[]
+const nearSpot=b=>mendSpots.reduce((m,a)=>Math.abs(wrap(a-b))<Math.abs(wrap(m-b))?a:m)
+// One creature at a wall: it draws back, rears and throws itself forward. True on the frame the blow lands.
+function batter(e,dt){
+ const s=e.siege,beat=blows[e.kind][0],was=s.t%beat/beat;s.t+=dt*(e.covered?.45:1);const p=s.t%beat/beat
+ e.pull=ease(.02,.4,p)*(1-ease(.47,landAt,p));e.jar=p>=landAt?Math.exp(-(p-landAt)*9)*(1-ease(.85,1,p)):0
+ return was<landAt&&(p>=landAt||p<was)
+}
 function strike(e){
  const harm=Math.round(e.spec.damage*(has('stakes')?.65:1));data.hp=Math.max(0,data.hp-harm);damageTilt=.65
+ const from=new V3(-Math.sin(e.bearing),0,-Math.cos(e.bearing)),drink=e.spec.drink
  let near=0;mendSpots.forEach((a,i)=>{if(Math.abs(wrap(a-e.bearing))<Math.abs(wrap(mendSpots[near]-e.bearing)))near=i})
  const old=data.holes.find(h=>h.spot===near);if(old)old.harm+=harm;else data.holes.push({spot:near,harm})
  if(e.spec.drink){data.tank=Math.max(0,data.tank-e.spec.drink);sound('refuel')}
- message(e.spec.name+(e.spec.drink?' drank your oil and cracked the wall':' broke the wall')+' · −'+harm);sound('strike')
- puff({x:-Math.sin(e.bearing)*3.4,y:height>6?topY+2:4,z:-Math.cos(e.bearing)*3.4},34,stone,{speed:2.6,up:2,size:.2,fall:7,life:1.2,spread:1.2})
+ message(e.spec.name+(e.spec.drink?' drank your oil and cracked the wall':' broke into the tower')+' · −'+harm);sound('strike')
+ const at=new V3(from.x*(drink?4.1:3.8),drink?topY+1.4:3.3,from.z*(drink?4.1:3.8))
+ // The stones burst outward, a cloud climbs the tower, grit falls from the ceiling and the lamp gutters.
+ shards(at,drink?14:42,from,{speed:drink?4:6.5,up:drink?3:6,size:drink?.11:.21,spread:.8});quakeFrom(at,1.1);rock('break',at,1.2);rock('rubble',at,1,.2)
+ puff(at,44,stone,{glow:.2,speed:3.6,up:3.4,size:.9,fall:1.8,life:1.9,spread:1.1,alpha:.6,grow:3});puff(at,18,dust,{speed:1.3,up:5.5,size:1.4,fall:.8,life:3.2,spread:1,alpha:.32,grow:2.6})
+ if(height>6){puff({x:camera.position.x*.8,y:topY+2.5,z:camera.position.z*.8},26,dust,{speed:.5,up:-.4,size:.09,fall:3.4,life:1.3,spread:1.7,alpha:.7,grow:1});if(!calm())flame*=.35}
 }
 function nightStep(dt){
  const rate=data.fast?5:1,t=(duration().night-data.left)*rate,schedule=plan()
@@ -405,17 +423,24 @@ function nightStep(dt){
    }
    if(kind&&has('nets')&&![4,6,9].includes(kind)&&e.r<58&&e.r>49){e.slow+=dt*rate*.6;if(!e.netted){e.netted=true;splash(model.position,.6)}}
    if(kind&&has('fires')&&e.r<36&&kind!==6){e.seen=Math.max(e.seen,1);e.wound=(e.wound||0)+dt*rate*.09;e.lit=Math.max(e.lit,e.wound)}
+   // While it fights a wall it gets no nearer.
+   if(e.siege)e.slow=t-e.at-e.siege.age
    const age=t-e.at-e.slow,f=clamp(age/spec.window,0,1),r=mix(spec.r0,spec.r1,f)
    e.bearing=e.az+(kind===0?.145*Math.sin(age*.0475):(.11*Math.sin(age*.21+e.at)+.04*Math.sin(age*.55))*(1-f*.6))
-   const px=-Math.sin(e.bearing)*r,pz=-Math.cos(e.bearing)*r
+   if(kind&&kind!==4&&kind!==6)e.bearing+=wrap(nearSpot(e.az)+.12*Math.sin(e.at*7)-e.bearing)*ease(.62,1,f)
+   const walled=kind&&kind!==4&&kind!==6&&kind!==9&&rampart.length,stop=walled?wallR+(has('ram')?1.3:.65)+reach[kind-1]*beastScale[kind-1]:0
+   if(walled&&r<stop+8)e.lane??=sectionAt(e.bearing)
+   if(e.lane>=0)e.bearing+=wrap(wallFrom+e.lane*wallStep-e.bearing)*(1-ease(stop,stop+8,r))*ease(13,21,r)
+   const landed=e.siege?batter(e,dt*rate):false,back=(e.pull||0)*1.15*(beastScale[kind-1]||1)
+   const px=-Math.sin(e.bearing)*(r+back),pz=-Math.cos(e.bearing)*(r+back)
    e.r=r;e.near=f
    if(kind===0){e.yaw=e.bearing+Math.PI+.75;sail(model,px,pz,e.yaw,clock,dt,night)}
    else if(kind===4){
      model.position.set(px,mix(sea(px,pz,clock)+9.5,topY+1,ease(.55,1,f))+Math.sin(clock*.9+e.at)*.5,pz);model.rotation.set(0,e.bearing+Math.sin(clock*.4)*.3,Math.sin(clock*.7)*.08,'YXZ')
      animateBeast(model,dt,e.covered?5:2.2,Number(!!e.covered),1)
    }else{
-     const lunge=ease(.93,1,f),shore=tread(e,dt,px,pz,e.covered?1.6:3.4,Number(!!e.covered),kind===6?4.2*(1-ease(.05,.45,f)):0)
-     model.position.y+=lunge*(kind===9?.4:1.4);model.rotation.set(model.rotation.x-lunge*(kind===9?.15:.5),e.bearing+Math.sin(clock*1.3+e.at)*.07*(1-shore),Math.sin(clock*2+e.at)*.05*(1-shore),'YXZ')
+     const rear=e.pull||0,jar=e.jar||0,big=beastScale[kind-1],shore=tread(e,dt,px,pz,e.covered?1.6:3.4,Number(!!e.covered),kind===6?4.2*(1-ease(.05,.45,f)):0)
+     model.position.y+=rear*(kind===9?.25:.42)*big;model.rotation.set(model.rotation.x-rear*(kind===9?.12:.38)+jar*(kind===9?.5:.1),e.bearing+Math.sin(clock*1.3+e.at)*.07*(1-shore),Math.sin(clock*2+e.at)*.05*(1-shore)+jar*Math.sin(clock*38)*.05,'YXZ')
      e.wake=(e.wake||0)-dt
      if((shore<.6||kind===9&&r>47)&&e.wake<0){e.wake=.36;ripple(px,pz,kind===6?12:7,2.1);puff({x:px,y:sea(px,pz,clock)+.5,z:pz},kind===6?12:7,foamy,{speed:2.2,up:2.2,size:.6,life:1,fall:6,spread:kind===6?3:1.2,alpha:.75,glow:.12})}
      else if(shore>.8&&e.wake<0&&r<44&&kind!==6){e.wake=.45;puff({x:px,y:model.position.y-gaits[kind-1][0]*beastScale[kind-1]+.1,z:pz},4,dust,{speed:1,up:.7,size:.28,life:.8,spread:.9,alpha:.4});if(kind===7||kind===9)sound('thud',0,.7*(1-r/60),clamp(Math.sin(wrap(heading-e.bearing)),-.9,.9))}
@@ -426,7 +451,7 @@ function nightStep(dt){
    e.covered=burning&&tight>.6&&off<spread*1.12
    const touched=off<spread*1.04
    e.glow=mix(e.glow||0,touched?1:0,1-Math.exp(-7*dt));e.burn=mix(e.burn||0,Number(e.covered&&kind>0),1-Math.exp(-9*dt))
-   if(model.userData.u){model.userData.u.glow.value=Math.max(e.glow,.17+.05*Math.sin(clock*2+e.at));for(const o of model.userData.face){const k=o.userData.size*(1.25+r/38);o.userData.shine.scale.set(k,k,1)}model.userData.u.burn.value=e.burn;model.userData.u.hurt.value=e.lit/spec.hold}
+   if(model.userData.u){model.userData.u.glow.value=Math.max(e.glow,.17+.05*Math.sin(clock*2+e.at));for(const o of model.userData.face){const k=o.userData.size*(1.25+r/38);o.scale.set(k,k,1)}model.userData.u.burn.value=e.burn;model.userData.u.hurt.value=e.lit/spec.hold}
    if(touched){
      if(!e.met){e.met=true;sound(kind&&kind!==3?'found':'sail');message(kind===0||kind===3?'A ship · hold to condense the light':spec.name+' · hold to condense the light')}
      e.seen=9
@@ -443,9 +468,14 @@ function nightStep(dt){
      e.done=true;e.age=0
      if(kind){data.repelled++;message(spec.name+' driven off')}else{data.saved++;data.today++;message('Ship guided safely · it will send a crate at dawn')}
      sound('safe');pulse=.7;if(kind)sound('hurt');else{sound('toot',.7);puff({x:model.position.x,y:model.position.y+4,z:model.position.z},22,gold,{speed:3.5,up:4.5,size:.45,glow:1,life:1.6,fall:2.2,grow:.4})}
-   }else if(kind&&kind!==6&&kind!==4&&kind!==9&&data.wallLeft>0&&r<31){
-     data.wallLeft--;e.done=true;e.age=0;sound('crate');sound('hurt');damageTilt=.2;splash(model.position,.7)
-     message('The sea wall stopped the '+spec.name.toLowerCase()+(data.wallLeft?' · '+data.wallLeft+' more':''))
+   }else if(e.siege&&!e.siege.tower){
+     // At the sea wall, blow by blow, until it (or another beside it) is through.
+     const [at,...beside]=holding(e);if(landed&&at>=0&&hitWall(at,blows[kind][1])){for(const i of beside)hitWall(i,99,true);message('The '+spec.name.toLowerCase()+' broke through the sea wall')}
+     if(!holding(e).length&&(e.pull||0)<.02){e.siege=null;e.pull=e.jar=0;e.past=true}
+   }else if(walled&&!e.siege&&!e.past&&r<stop){
+     if(holding(e).length)e.siege={age,t:0};else e.past=true
+   }else if(f>=1&&kind&&kind!==4&&!landed){
+     if(!e.siege)e.siege={age,t:0,tower:true}
    }else if(f>=1){
      e.done=true;e.age=0
      if(kind){strike(e);if(!data.hp){ending(false);return}}else message('The ship passed without your light')
@@ -642,7 +672,7 @@ function aimPoint(){
 function update(dt){
  if(screen!=='play')return
  lookout=clamp(lookout+(aim?dt:-dt)/(calm()?.25:1.05),0,1);spin=calm()?0:spin*Math.exp(-3.4*dt);if(spin<.004)spin=0
- clock+=dt;flash=Math.max(0,flash-dt);opened=Math.max(0,opened-dt);damageTilt=Math.max(0,damageTilt-dt);settle=Math.max(0,settle-dt);pulse=Math.max(0,pulse-dt*.8)
+ clock+=dt;flash=Math.max(0,flash-dt);opened=Math.max(0,opened-dt);damageTilt=Math.max(0,damageTilt-dt);quake*=Math.exp(-2.9*dt);settle=Math.max(0,settle-dt);pulse=Math.max(0,pulse-dt*.8)
  // Nightfall kindles the wick slowly with a stutter.
  kindle+=dt
  const burn=state==='night'&&data.tank>0,full=ease(.15,2.3,kindle)
@@ -761,8 +791,9 @@ function render(){
    // Taking control glides the view round the lens and out onto the gallery.
    const r0=Math.hypot(x,z),a0=Math.atan2(-x,-z),a=a0+wrap(heading-a0)*out,r=mix(r0,4.3,out)
    camera.position.set(-Math.sin(a)*r,visualHeight+hop+1.67+.48*out,-Math.cos(a)*r)
-   const shake=calm()?0:damageTilt,nod=meal&&!calm()?biteAt.reduce((n,k)=>n+Math.exp(-(((meal.t-k)*7)**2)),0)*.035:0
-   camera.position.y+=Math.sin(clock*47)*shake*.09;camera.rotation.set(pitch-nod+Math.sin(clock*39)*shake*.02,heading,Math.sin(clock*28)*shake*.035,'YXZ')
+   const jolt=calm()?0:quake,nod=meal&&!calm()?biteAt.reduce((n,k)=>n+Math.exp(-(((meal.t-k)*7)**2)),0)*.035:0
+   camera.position.y+=(Math.sin(clock*47)+.6*Math.sin(clock*83+1))*jolt*.085;camera.position.x+=Math.sin(clock*61)*jolt*.05;camera.position.z+=Math.sin(clock*55+2)*jolt*.05
+   camera.rotation.set(pitch-nod+(Math.sin(clock*39)+.5*Math.sin(clock*71))*jolt*.017,heading+Math.sin(clock*43+1)*jolt*.011,Math.sin(clock*28)*jolt*.032,'YXZ')
    if(job)jobView(job,camera)
  }
  showPan();showSite(dt);showCraft();ladder.visible=!!job;if(job)jobLadder(job)
@@ -772,7 +803,7 @@ function render(){
  const gait=Math.min(1.5,Math.hypot(vx,vz)/3.3)*(calm()?.25:1);held.position.set(Math.sin(stride)*.012*gait,-.78-Math.abs(Math.sin(stride))*.022*gait,-.86);held.rotation.set(.1,0,Math.sin(stride)*.014*gait)
  handView(dt,playing&&out<.5)
  const arriving=flights.has(courier)&&!carry,toBench=arriving&&data.bench
- stack.forEach((o,i)=>{o.visible=i<Math.min(data.crates-Number(arriving&&!toBench),12);o.position.copy(stackSpot(i))})
+ stack.forEach((o,i)=>{o.visible=i<Math.min(data.crates-Number(arriving&&!toBench),18);o.position.copy(stackSpot(i))})
  const at=opened?openTime-opened:0,squash=calm()?0:Math.sin(settle*40)*settle*.35
  workCrate.visible=!!data.bench&&!toBench||opened>0;workCrate.position.copy(benchSpot)
  workCrate.scale.set(1+squash*.5,1-squash,1+squash*.5).multiplyScalar(opened?1-ease(1.35,openTime,at):1)
@@ -791,10 +822,10 @@ function render(){
  handLight.intensity=screen==='play'&&!aim?Math.max(0,night-.35)*(height>6?1.6:4.2)*(1+.05*Math.sin(clock*13)):0
  handLight.position.copy(camera.position).add(handLightAt.set(-.25,.55,.1).applyQuaternion(camera.quaternion))
  air.mist.value=mix(.32,sky()[0],night)
- chimneySmoke(clock,100)
- drawWorld(clock,night,100)
+ chimneySmoke(clock,settings.graphics)
+ drawWorld(clock,night,settings.graphics)
 }
-// Always full graphics. Only a machine that stays slow for several seconds in a row steps resolution and grass down.
+// The graphics setting starts at full. A machine that stays slow for several seconds in a row steps resolution and grass down.
 let fit=1,slowTime=0,slowFrames=0,slowRuns=0
 function keepUp(ms){
  if(ms>250||screen!=='play')return
@@ -805,8 +836,9 @@ function keepUp(ms){
 }
 function resize(){
  if(!graphics)return
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.55)*1.19*fit)
- tuft.count=Math.round(bladeCount*fit*fit)
+ const sharp=fit*(.5+settings.graphics/200)
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.55)*1.19*sharp)
+ tuft.count=Math.round(bladeCount*sharp*sharp)
  renderer.setSize(innerWidth,innerHeight,false);sizeAir(renderer.domElement.width,renderer.domElement.height)
  sun.shadow.needsUpdate=true
  renderer.toneMappingExposure=.65+settings.brightness*.009

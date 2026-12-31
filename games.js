@@ -1,6 +1,6 @@
 // One entry per published game. Change `updated` and `news` when a game changes: the Updated tag comes back until it is played again.
 const games = [
-  { id: 'last-lighthouse', title: 'The Last Lighthouse', genre: 'First-person survival', glow: '#1d4a57',
+  { id: 'last-lighthouse', title: 'The Last Lighthouse', genre: 'First-person survival', glow: '#1d4a57', updated: '2026-12-31', news: 'Monsters smash through your sea wall stone by stone, every creature has new eyes, crates stack neatly, and there is a graphics slider.',
     text: ['You keep the last working light on a dark coast. By day you fish, cook, and patch up the tower. After sunset you guide ships home, and hold the beam on whatever climbs out of the sea.', 'There is no final night. See how many you can last.'],
     keys: [['WASD', 'Walk'], ['Shift', 'Sprint'], ['Mouse', 'Look and aim'], ['E', 'Use and pick up']],
     cover: 'lighthouse.webp' },

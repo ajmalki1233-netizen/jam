@@ -22,10 +22,11 @@ function stepFlights(dt){
 }
 const courier=crateModel();courier.visible=false
 const benchSpot=new V3(-2.19,1.09,9.37)
-const stackSpot=i=>new V3((i%3-1)*1.16,1.17+Math.floor(i/3)%2*.73,31.92+Math.floor(i/6)*.2)
+// Three by two on the landing, then the next layer square on top, with a gap round every crate.
+const stackSpot=i=>new V3((i%3-1)*1.25,1.17+Math.floor(i/6)*.73,32.2+(i%6<3?-.42:.42))
 
 // One pooled point cloud for dust, spray, smoke and sparks.
-const dotCount=520,dots=Array.from({length:dotCount},()=>({life:0,p:new V3(),v:new V3()}))
+const dotCount=900,dots=Array.from({length:dotCount},()=>({life:0,p:new V3(),v:new V3()}))
 const dotGeo=new T.BufferGeometry(),dotPos=new Float32Array(dotCount*3),dotCol=new Float32Array(dotCount*4),dotSize=new Float32Array(dotCount*2)
 for(const [n,a,k] of [['position',dotPos,3],['tint',dotCol,4],['look',dotSize,2]])dotGeo.setAttribute(n,new T.BufferAttribute(a,k).setUsage(T.DynamicDrawUsage))
 const dotMat=new T.ShaderMaterial({
@@ -138,7 +139,7 @@ function stepWeather(dt){
  rainU.flash.value=calm()?0:bolt*(.6+.4*Math.sin(bolt*31))
 }
 function stepMotion(dt,t,night){
- stepFlights(dt);stepDots(dt);stepRings(dt,t,night)
+ stepRampart(dt);stepFlights(dt);stepDots(dt);stepRings(dt,t,night)
  gulls.visible=night<.5
  pendant.rotation.set(Math.sin(t*1.1)*.035,0,Math.sin(t*1.43)*.05);warm.intensity=13+Math.sin(t*9)*.35+Math.sin(t*23)*.25
  stepShore(t)
@@ -147,5 +148,5 @@ function stepMotion(dt,t,night){
 function clearMotion(){
  for(const o of flights.keys())if(o!==courier)scene.remove(o)
  flights.clear();courier.visible=false
- for(const d of dots)d.life=0;for(const o of rings)o.visible=false
+ for(const d of dots)d.life=0;for(const s of shardList)s.life=0;quake=0;for(const o of rings)o.visible=false
 }
