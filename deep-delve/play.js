@@ -17,8 +17,9 @@ function reticle(k){const e=$('#dot');if(k==='kick'){e.classList.remove('kick');
   g.restore()}
  document.documentElement.style.setProperty('--pop','url('+c.toDataURL()+')')}
 function pop(x,y,row=0,k=1){const e=document.createElement('i');e.className='pop';e.style.cssText='left:'+x+'px;top:'+y+'px;--row:'+row+';scale:'+k+';rotate:'+rnd(360)+'deg';document.body.append(e);setTimeout(()=>e.remove(),270)}
-{const img=new Image,root=document.documentElement.style;let down='';img.onload=()=>{const c=document.createElement('canvas'),g=c.getContext('2d');c.width=c.height=46;g.translate(11,3);g.rotate(-.24);g.scale(.94,.8);g.drawImage(img,-11,-3);down='url('+c.toDataURL()+') 11 3, pointer'};img.src=art.glove;const up='url('+art.glove+') 11 3, pointer'
- addEventListener('pointerdown',e=>{if(mode==='play'){const k=$('#dot').dataset.k;$('#dot').classList.add('held');reticle('kick');pop(innerWidth/2,innerHeight/2,k==='ore'?1:k==='no'?2:0,.8);return}if(down)root.setProperty('--glove',down);const b=e.target.closest('button,input');pop(e.clientX,e.clientY,b&&!b.matches('.poor,.done')?1:0,b?1:.7)},true)
+// tapping fast stays quiet: only the first click after a pause gets the full crack
+{const img=new Image,root=document.documentElement.style;let down='',tapped=-1e4;img.onload=()=>{const c=document.createElement('canvas'),g=c.getContext('2d');c.width=c.height=46;g.translate(11,3);g.rotate(-.24);g.scale(.94,.8);g.drawImage(img,-11,-3);down='url('+c.toDataURL()+') 11 3, pointer'};img.src=art.glove;const up='url('+art.glove+') 11 3, pointer'
+ addEventListener('pointerdown',e=>{const calm=e.timeStamp-tapped>900;tapped=e.timeStamp;if(mode==='play'){const k=$('#dot').dataset.k;$('#dot').classList.add('held');if(calm)pop(innerWidth/2,innerHeight/2,k==='ore'?1:k==='no'?2:0,.55);return}if(down)root.setProperty('--glove',down);const b=e.target.closest('button,input');pop(e.clientX,e.clientY,b&&!b.matches('.poor,.done')?1:0,calm?b?.9:.6:.4)},true)
  for(const t of ['pointerup','pointercancel','blur'])addEventListener(t,()=>{$('#dot').classList.remove('held');setTimeout(()=>root.setProperty('--glove',up),70)})}
 let rayKick=0
 function bump(id){if(id==='ray'){rayKick=1;return}const e=$('#'+id);e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump')}
@@ -33,13 +34,13 @@ function picture(name){if(pics[name])return pics[name];const N=160,rt=new THREE.
 
 // ---- gauges
 let beltKey='',promptT=''
-function hud(){const o=BELT[held]==='tool'&&aimOre(3),T=TOOLS[G.tool];if(BELT[held]==='tool'){const t=strike(camera.position,dir,3),y=camera.position.y+dir.y*t;reticle(o&&(t<0||o[1]<t+.35)?ORE[o[0].kind].need>T.power?'no':'ore':t>0&&T.power<rockAt(y)?'no':t>0?'near':'')}else reticle('');setText($('#money'),cashText(G.money));setText($('#load'),G.load.length+'/'+GEAR.sack.value[G.sack]);setText($('#feet'),Math.round(depthOf(me.p.y)*FEET)+' FT')
+function hud(){const o=BELT[held]==='tool'&&aimOre(3),T=TOOLS[G.tool];if(BELT[held]==='tool'){const t=strike(camera.position,dir,3),y=camera.position.y+dir.y*t;reticle(o&&(t<0||o[1]<t+.35)?ORE[o[0].kind].need>T.power?'no':'ore':t>0&&T.power<rockAt(y)?'no':t>0?'near':'')}else reticle('');setText($('#money'),cashText(G.money-(sale?.due||0)));setText($('#load'),G.load.length+'/'+GEAR.sack.value[G.sack]);setText($('#feet'),Math.round(depthOf(me.p.y)*FEET)+' FT')
  const a=G.air/GEAR.tank.value[G.tank];$('#air').style.setProperty('--a',(-104+208*a+(a<.22?rnd(3,-3):0)).toFixed(1)+'deg');$('#air').classList.toggle('low',a<.22)
  rayKick*=.86;const near3=U.zoneKind.value.some((k,i)=>k===3&&tmp.set(U.zone.value[i].x,U.zone.value[i].y,U.zone.value[i].z).distanceTo(me.p)<U.zone.value[i].w*2.6);$('#ray').classList.toggle('off',!near3);if(near3)$('#ray').style.setProperty('--a',(-78+rayKick*(me.zone===3?130:45)+rnd(4,-4)).toFixed(1)+'deg')
  const h=me.zone===1?.06:me.zone===2?.97:.38;$('#heat').classList.toggle('off',me.zone!==1&&me.zone!==2);$('#heat').style.setProperty('--h',h)
  $('#wear').classList.toggle('off',!G.suit);if(G.suit)$('#wear i').style.setProperty('--i',SUITS[G.suit].icon)
  const key=held+'|'+G.tool+JSON.stringify(G.stock);if(key!==beltKey){beltKey=key;$('#belt').innerHTML=BELT.map((t,i)=>'<div class="'+(i===held?'on ':'')+(i&&!G.stock[t]?'none':'')+'">'+(i?'<i class="pic" style="--i:'+STOCK[t].icon+'"></i><b>'+(G.stock[t]||'')+'</b>':'<img src="'+picture(TOOLS[G.tool].model)+'">')+'<small>'+(i+1)+'</small></div>').join('')}
- const p=near2?'E  sell ore':near?'E  shop':touch?'E  '+touch.text:plan&&!plan.ok?plan.why:'';if(p!==promptT){promptT=p;$('#prompt').textContent=p}}
+ const p=sale?'':near2?'E  sell ore':near?'E  shop':touch?'E  '+touch.text:plan&&!plan.ok?plan.why:'';if(p!==promptT){promptT=p;$('#prompt').textContent=p}}
 
 // ---- the pack: everything you carry, laid out
 function openBag(){setMode('bag');sound('plant',.5,1.4);const n=G.load.length,all=G.load.reduce((s,o)=>s+o.w,0),kinds=Object.keys(ORE).map(k=>[k,G.load.filter(o=>o.k===k)]).filter(([,l])=>l.length).sort((a,b)=>b[1].length*ORE[b[0]].worth-a[1].length*ORE[a[0]].worth),T=TOOLS[G.tool]
@@ -55,12 +56,34 @@ $('#bag').addEventListener('click',e=>{const b=e.target.closest('[data-suit]');i
 function openShop(){if(!near)return;setMode('shop');sound('click');drawShop();save()}
 // ---- the chute: drop in what you want to sell, then pull the lever. Until then it is still yours
 const paid=l=>Math.round(l.reduce((s,o)=>s+o.w,0)*(1+(has(1)?.08:0)+(has(8)?.25:0))),inChute=new Set
-function openChute(){if(!near2)return;inChute.clear();$('#sold').textContent='';setMode('sell');sound('click');drawChute()}
+function openChute(){if(!near2)return;inChute.clear();setMode('sell');sound('click');drawChute()}
 function pieces(list,none){return Object.keys(ORE).map(k=>[k,list.filter(o=>o.k===k)]).filter(([,l])=>l.length).sort((a,b)=>paid(b[1])-paid(a[1])).map(([k,l])=>'<button data-ore="'+k+'"><img src="'+picture(k)+'" alt=""><b>'+l.length+'</b>'+ORE[k].name+'<em>'+cashText(paid(l))+'</em></button>').join('')||'<p>'+none+'</p>'}
 function drawChute(){const inn=[...inChute],out=G.load.filter(o=>!inChute.has(o));$('#ore').innerHTML=pieces(out,G.load.length?'All of it is in the chute.':'Your sack is empty.');$('#bin').innerHTML=pieces(inn,'Nothing in it yet.');$('#all').hidden=!out.length;$('#pull').hidden=!inn.length;$('#pull').textContent='Sell for '+cashText(paid(inn))}
-function drop(k,back,one){const l=G.load.filter(o=>(!k||o.k===k)&&inChute.has(o)===back);for(const o of one?l.slice(0,1):l)back?inChute.delete(o):inChute.add(o);sound(back?'pickup':'rubble',.6,rnd(1.1,.9));$('#sold').textContent='';drawChute()}
-function sell(){const list=[...inChute],got=paid(list),n=list.length;if(!n)return;G.money+=got;tally('sold',got);G.load=G.load.filter(o=>!inChute.has(o));inChute.clear();sound('plant',.8,.8);sound('rubble',.9,.8);for(let i=0;i<Math.min(6,n);i++)setTimeout(()=>sound('sell',i?.4:1,1+i*.06),160+i*70);if(near2.camp)folk[1].nod=1
- $('#sold').textContent='Sold '+n+(n>1?' pieces for ':' piece for ')+cashText(got);drawChute();save()}
+function drop(k,back,one){const l=G.load.filter(o=>(!k||o.k===k)&&inChute.has(o)===back);for(const o of one?l.slice(0,1):l)back?inChute.delete(o):inChute.add(o);sound(back?'pickup':'rubble',.6,rnd(1.1,.9));drawChute()}
+function sell(){const list=[...inChute],got=paid(list),n=list.length;if(!n)return;G.money+=got;tally('sold',got);G.load=G.load.filter(o=>!inChute.has(o));inChute.clear();save();pour(list,got,near2);resume()}
+// ---- the sale: the ores fly out of the sack, circle down the hopper into each other and pay out in coins. The money is already saved; only the counter waits
+let sale=null
+function endSale(){for(const q of sale?.bits||[])scene.remove(q.m);sale=null}
+function pour(list,got,at){endSale();const camp=at.camp,x=camp?chute.x:at.x,z=camp?chute.z:at.z,turn=camp?chute.turn:at.turn,y=camp?core.height(x,z)-.03:at.y,n=Math.min(16,list.length),bits=[]
+ for(let i=0;i<n;i++){const o=list[i*list.length/n|0],m=thing(o.k,oreMat);m.visible=false;scene.add(m);bits.push({m,t:-i*Math.min(.1,1.2/n),a:rnd(6.28),spin:rnd(9,4),size:rnd(.62,.48),end:[rnd(.2,-.2),rnd(.42,.36),-1.16+rnd(.2,-.2)]})}
+ sale={camp,x,y,z,C:Math.cos(turn),S:Math.sin(turn),bits,n,got,due:got,t:0,shake:0,paid:false,hopper:camp?chute.m:null}
+ // look into the hopper, unless the player moves the mouse
+ const to=saleSpot(camp?0:.55,camp?.9:1,.1,tmp),d=Math.hypot(to.x-camera.position.x,to.z-camera.position.z);sale.yaw=Math.atan2(camera.position.x-to.x,camera.position.z-to.z);sale.pitch=Math.atan2(to.y-camera.position.y,d);sound('plant',.7,.8);sound('rubble',.6,.8)}
+const saleSpot=(a,h,b,v)=>v.set(sale.x+a*sale.C+b*sale.S,sale.y+h,sale.z-a*sale.S+b*sale.C)
+const FLY=.5,WHIRL=.8,SLIDE=.42
+function moveSale(dt){const s=sale;if(!s)return;s.t+=dt;if(s.t<.45&&mode==='play'&&!turned.x&&!turned.y){const k=1-Math.exp(-dt*11);me.yaw+=wrap(s.yaw-me.yaw)*k;me.pitch+=(s.pitch-me.pitch)*k}
+ for(const q of s.bits){q.t+=dt;if(q.t<0||q.done)continue;const m=q.m,p=m.position;m.visible=true;let k=q.size;m.rotation.x+=dt*q.spin;m.rotation.z+=dt*q.spin*.7
+  if(q.coin){const u=q.t/.55;if(u>=1){q.done=true;scene.remove(m);sound('sell',.22,1+q.i*.06);if(!q.i)bump('purse');continue}saleSpot(q.from[0],q.from[1],q.from[2],p).lerp(tmp2.set(0,-.35,-.35).applyQuaternion(camera.quaternion).add(camera.position),u*u);p.y+=Math.sin(u*Math.PI)*.55;m.scale.setScalar(.75);continue}
+  const ell=(r,u,v)=>{const X=Math.cos(q.a+u*11)*r,Z=Math.sin(q.a+u*11)*r;return s.camp?saleSpot(X*.34,1.1-.5*(1-r)-Z*.24*.353,.06-.17*(1-r)+Z*.24,v):saleSpot(.55+X*.3,1.06-.3*(1-r),.15+Z*.05,v)}
+  if(q.t<FLY){const u=q.t/FLY;if(!q.from)q.from=tmp2.set(.28,-.42,-.55).applyQuaternion(camera.quaternion).add(camera.position).clone();ell(1,0,p).lerp(q.from,1-u);p.y+=Math.sin(u*Math.PI)*.42;k*=.5+.5*u}
+  else if(q.t<FLY+WHIRL){if(!q.in){q.in=true;s.shake=.012;sound('stephard',.35,rnd(1.7,1.3))}const u=(q.t-FLY)/WHIRL,w=u**1.5;ell(1-w*.86,w,p);p.y+=Math.abs(Math.sin(u*10))*.05*(1-u);k*=1-.22*u}
+  else{if(!q.fed){q.fed=true;const i=s.fed=(s.fed||0)+1;s.due=Math.max(0,s.got*(1-i/s.n));s.shake=.03;sound('pickup',.55,.8+i/s.n*.9);sparks(p,5,Y,[1,.8,.35]);bump('money')
+    if(i===s.n){sound('sell');float('+ '+cashText(s.got));if(s.camp)folk[1].nod=1;for(let c=0;c<Math.min(9,3+s.n);c++){const c1=thing('luckycoin',oreMat);c1.visible=false;scene.add(c1);s.bits.push({m:c1,t:-.1-c*.07,i:c,coin:true,spin:rnd(12,6),from:s.camp?[rnd(.12,-.12),.95,.05]:[.55+rnd(.2,-.2),1,.15]})}}}
+   if(!s.camp){q.done=true;scene.remove(m);continue}
+   const u=(q.t-FLY-WHIRL)/SLIDE;k*=.78;if(u<1){const w=u*u;saleSpot(0,.62-.22*w-.1*w*w,-.12-.82*w,p)}else{const v=Math.min(1,(u-1)*2.4);saleSpot(q.end[0]*v,lerp(.34,q.end[1],v)+Math.sin(v*Math.PI)*.1,lerp(-.94,q.end[2],v),p);if(u>1.45)m.rotation.x-=dt*q.spin,m.rotation.z-=dt*q.spin*.7;k*=clamp(3.4-u,0,1);if(u>3.4){q.done=true;scene.remove(m);continue}}}
+  m.scale.setScalar(k)}
+ s.shake*=Math.exp(-dt*9);if(s.hopper){const w=s.shake*Math.sin(s.t*70);s.hopper.rotation.z=w;s.hopper.rotation.x=w*.6}
+ if(s.bits.every(q=>q.done)){if(s.hopper)s.hopper.rotation.x=s.hopper.rotation.z=0;sale=null}}
 function row(id,pic,name,text,cost,state=''){const poor=cost>G.money&&!state;return'<button class="row '+(state||(poor?'poor':''))+'" data-buy="'+id+'">'+pic+'<span><strong>'+name+'</strong>'+text+'<em>'+(state==='done'?'Yours':state==='on'?'Wearing it':state==='own'?'Put it on':cashText(cost))+'</em></span></button>'}
 const icon=i=>'<i class="pic" style="--i:'+i+'"></i>'
 const cost=k=>priceOf(k,k==='station'?G.stations.length+G.stock.station:k==='rig'?rigs().length+G.stock.rig:0)
@@ -104,7 +127,12 @@ addEventListener('mouseup',e=>{if(e.button===0)holding=false});addEventListener(
 addEventListener('mousemove',e=>{if(mode!=='play'||!document.pointerLockElement)return;const k=.0021*settings.mouse,x=clamp(e.movementX,-300,300),y=clamp(e.movementY,-300,300);me.yaw-=x*k;me.pitch=clamp(me.pitch-y*k,-1.54,1.54);turned.x+=x;turned.y+=y})
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&mode==='play')pause()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();save()}});addEventListener('pagehide',()=>save())
+// kept apart from the other settings: it belongs to this computer
+function showLook(){$('#sharp').value=pretty;fill($('#sharp'))}
+$('#sharp').oninput=e=>{pretty=+e.target.value;fill(e.target);stash('deepDelveLook',{v:pretty});resize()}
+const fill=e=>e.style.setProperty('--v',(e.value-e.min)/(e.max-e.min));for(const e of document.querySelectorAll('#set input'))e.addEventListener('input',()=>fill(e))
 for(const [id,k] of [['vol','sound'],['tune','music'],['aim','mouse'],['jolt','shake']]){$('#'+id).value=settings[k];$('#'+id).oninput=e=>{settings[k]=+e.target.value;stash('deepDelveSettings',settings);if(k==='sound'){unlock();sound('pickup')}}}
+showLook();document.querySelectorAll('#set input').forEach(fill)
 
 // browsers allow sound only after the first click or key: the music starts with it, on the title already
 for(const e of ['pointerdown','keydown'])addEventListener(e,()=>unlock(),{once:true})
@@ -116,11 +144,11 @@ function mend(o){const f=FRESH(),num=a=>Array.isArray(a)&&a.length>2&&a.every(Nu
  if(o.count)f.count=Object.fromEntries(Object.entries(f.count).filter(([,v])=>Number.isFinite(v)));else{f.count={ore:f.tool*20,sold:TOOLS.slice(0,f.tool+1).reduce((s,t)=>s+t.cost,0),pipe:f.pipe.length};for(const q of f.placed)if(q?.t)f.count[q.t]=(f.count[q.t]||0)+1}
  f.placed=f.placed.filter(q=>q&&STOCK[q.t]&&q.t!=='pipe'&&num([q.x,q.y,q.z]));for(const q of f.placed)if(q.path&&!(Array.isArray(q.path)&&q.path.length>4&&q.path.length<22&&q.path.every(v=>Number.isFinite(v)&&Math.abs(v)<7)))delete q.path;f.pipe=f.pipe.filter(num);f.stations=f.stations.filter(num);if(!num(f.at)||f.at.length<4)f.at=null;return f}
 let sure=0
-function world(ground){gone=new Set(G.gone);for(const o of props)toss(o.g,o.path);props.length=0;for(const o of loose)scene.remove(o.m);loose.length=0;dirty.clear();for(const b of bombs)scene.remove(b.m);bombs.length=cards.length=0;flash=null;me.fuel=null;me.climb=over=null;rise=0;rigSum=0;G.sites??=planSites(G.seed,ground);G.caves??=planCaves(G.seed,ground,G.sites);startGround(G.seed,ground,G.sites,G.caves);startWild();buildSites();chute.n=0;buildCamp();buildFar();for(const s of G.placed)build({...s}).src=s;drawPipe();wield();handWear(G.suit);me.harm=0;me.yaw=.0;me.pitch=-.12;goTo(0,null,1);touch=null;jobs()}
+function world(ground){endSale();gone=new Set(G.gone);for(const o of props)toss(o.g,o.path);props.length=0;for(const o of loose)scene.remove(o.m);loose.length=0;dirty.clear();for(const b of bombs)scene.remove(b.m);bombs.length=cards.length=0;flash=null;me.fuel=null;me.climb=over=null;rise=0;rigSum=0;G.sites??=planSites(G.seed,ground);G.caves??=planCaves(G.seed,ground,G.sites);startGround(G.seed,ground,G.sites,G.caves);startWild();buildSites();chute.n=0;buildCamp();buildFar();for(const s of G.placed)build({...s}).src=s;drawPipe();wield();handWear(G.suit);me.harm=0;me.yaw=.0;me.pitch=-.12;goTo(0,null,1);touch=null;jobs()}
 $('#go').onclick=()=>{const first=mode==='title';if(first){unlock();if(G.at)goTo(...G.at.slice(0,3)),me.yaw=G.at[3];else goTo(0,null,1);$('#logo').style.width='calc(var(--u)*44)'}sound('click');resume()
  if(first)setTimeout(()=>tell('hello','Aim at the ground and hold the mouse button. There is copper down there. Your jobs are in the top left corner.'),900)}
 $('#fresh').onclick=async()=>{if(Date.now()>sure){sure=Date.now()+4000;$('#fresh').textContent='Really lose this mine?';setTimeout(()=>$('#fresh').textContent='New mine',4000);return}sure=0;setMode('title');await wipe();G=FRESH();world();$('#fresh').hidden=true;$('#note').textContent='';$('#go').textContent='Dig in'}
-async function start(){await Promise.all([...[['Chango',art.big],['Boogaloo',art.text]].map(([n,u])=>new FontFace(n,'url('+u+')').load().then(f=>document.fonts.add(f))),loadPaint(groundPaint,stuffPaint,deepPaint)])
+async function start(){await Promise.all([...[['Chango',art.big],['Boogaloo',art.text]].map(([n,u])=>new FontFace(n,'url('+u+')').load().then(f=>document.fonts.add(f))),loadPaint(groundPaint,stuffPaint,deepPaint)]);document.documentElement.style.setProperty('--nugget','url('+picture('gold')+')')
  const old=recall('deepDelve')
  if(old)G=mend(old);$('#fresh').hidden=!old;if(old){$('#go').textContent='Back to work';$('#note').textContent='Deepest: '+G.best+' ft'}
  world(old?await loadGround():undefined);{const s=new THREE.Scene;s.add(new THREE.Mesh(new THREE.BoxGeometry,cracked));renderer.compile(s,camera)}renderer.setAnimationLoop(t=>frame(t))}

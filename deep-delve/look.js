@@ -4,14 +4,14 @@ const LIGHTS=8,ZONES=4,SCARS=8
 const noiseTex=(()=>{const n=256,d=new Uint8Array(n*n*4),r=new Uint8Array(n*n);let s=77;for(let i=0;i<n*n;i++){s=Math.imul(s,1664525)+1013904223>>>0;r[i]=s>>>24}
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const o=(y*n+x)*4;d[o]=r[y*n+x];d[o+1]=r[(y+17&255)*n+(x+37&255)];d[o+2]=r[(y+91&255)*n+(x+53&255)];d[o+3]=255}
  const t=new THREE.DataTexture(d,n,n);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=t.minFilter=THREE.LinearFilter;t.needsUpdate=true;return t})()
-const U={mood:{value:new THREE.Color(.045,.038,.055)},scar:{value:[...Array(SCARS)].map(()=>new THREE.Vector4(0,0,0,-99))},scarSize:{value:1},scarN:{value:[...Array(SCARS)].map(()=>new THREE.Vector4(0,1,0,-1))},ghost:{value:1},lampOn:{value:1},time:{value:0},noiseTex:{value:noiseTex},paint:{value:null},lamp:{value:new THREE.Vector3},lampDir:{value:new THREE.Vector3(0,0,-1)},lampColor:{value:new THREE.Color(1,.92,.80)},lampReach:{value:20},
+const U={mood:{value:new THREE.Color(.045,.038,.055)},scar:{value:[...Array(SCARS)].map(()=>new THREE.Vector4(0,0,0,-99))},scarSize:{value:1},scarN:{value:[...Array(SCARS)].map(()=>new THREE.Vector4(0,1,0,-1))},ghost:{value:1},lampOn:{value:1},time:{value:0},fine:{value:1},noiseTex:{value:noiseTex},paint:{value:null},lamp:{value:new THREE.Vector3},lampDir:{value:new THREE.Vector3(0,0,-1)},lampColor:{value:new THREE.Color(1,.92,.80)},lampReach:{value:20},
  day:{value:1},sun:{value:new THREE.Vector3(.55,.62,.35).normalize()},skyTone:{value:new THREE.Color(.93,.80,.62)},lightPos:{value:[...Array(LIGHTS)].map(()=>new THREE.Vector4(0,0,0,0))},lightColor:{value:[...Array(LIGHTS)].map(()=>new THREE.Color)},
  zone:{value:[...Array(ZONES)].map(()=>new THREE.Vector4(0,0,0,0))},zoneKind:{value:new Float32Array(ZONES)}}
 const glslShared=`
 // smoothstep that runs downwards: with reversed edges the built-in one is undefined
 float fade(float a,float b,float x){x=clamp((x-a)/(b-a),0.,1.);return x*x*(3.-2.*x);}
 precision highp float;precision highp sampler2DArray;
-uniform float time,lampReach,day,lampOn;uniform sampler2D noiseTex;uniform vec3 mood,lamp,lampDir,lampColor,sun,skyTone,lightColor[${LIGHTS}];uniform vec4 lightPos[${LIGHTS}],zone[${ZONES}];uniform float zoneKind[${ZONES}];
+uniform float time,lampReach,day,lampOn,fine;uniform sampler2D noiseTex;uniform vec3 mood,lamp,lampDir,lampColor,sun,skyTone,lightColor[${LIGHTS}];uniform vec4 lightPos[${LIGHTS}],zone[${ZONES}];uniform float zoneKind[${ZONES}];
 float vnoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec2 q=i.xy+vec2(37.,17.)*i.z+f.xy;vec2 g=textureLod(noiseTex,(q+.5)/256.,0.).rg;return mix(g.r,g.g,f.z);}
 // all light in the game: colour at p facing n
 vec3 lightAt(vec3 p,vec3 n,float open,float sky){
@@ -47,21 +47,21 @@ float split(vec2 q,float len,float wide,float s,out float side){side=0.;if(q.x<0
 #endif
 // stones bedded in the rock: round, each with its own colour, pressed into a dark rim. xyz = which way its skin faces, w = how far out it stands
 vec4 stones(vec3 p,float want,out vec3 id){vec3 i=floor(p-.5),best=vec3(0.);float a=0.;id=vec3(0.);for(int k=0;k<8;k++){vec3 g=i+vec3(k&1,k>>1&1,k>>2),h=textureLod(noiseTex,(g.xy+vec2(37.,17.)*g.z+.5)/256.,0.).rgb;if(h.r>want)continue;vec3 r=(p-g-.5-(h-.5)*.55)*(1.+vec3(h.g,h.b,h.r/want)*.75);float R=.2+.27*fract(h.b*7.3),d=1.-length(r)/R;if(d>a){a=d;best=r/R;id=vec3(fract(h.g*5.1),fract(h.b*3.7),fract(h.r*9.7));}}return vec4(best,a);}
-void main(){vec3 n=normalize(vn),b=pow(abs(n),vec3(8.));b/=b.x+b.y+b.z;float big=vnoise(vp*.35),mid=vnoise(vp*1.6),dist=length(cameraPosition-vp);
+void main(){vec3 n=normalize(vn),b=pow(abs(n),vec3(8.));b/=b.x+b.y+b.z;float big=vnoise(vp*.35),mid=vnoise(vp*1.6),dist=length(cameraPosition-vp),far=dist/fine; // far: how far away the rock's small detail thinks it is
  // which rock: bands by depth, with a brushed edge; below the last one the deep paintings take turns (LAYERS and paintAt in gear.js)
  float dep=-vp.y+(big-.5)*5.+(mid-.5)*1.4,id=dep<6.?0.:dep<18.?1.:dep<40.?2.:dep<75.?3.:dep<120.?4.:dep<165.?5.:dep<215.?20.:dep<300.?19.:dep<400.?21.:22.;if(dep>460.){float k=mod(floor((dep-460.)/60.),4.);id=k<.5?20.:k<1.5?19.:k<2.5?21.:22.;}
  float hot=0.;for(int i=0;i<${ZONES};i++){float r=zone[i].w;if(r<=0.)continue;float q=length((vp-zone[i].xyz)*vec3(.8,1.3,.8))+(big-.5)*5.+(mid-.5)*2.;if(q<r*1.35+1.5){id=zoneKind[i]<3.5?5.+zoneKind[i]:14.+zoneKind[i];hot=fade(r*1.35+1.5,r*.9,q);}}
  float heart=step(21.5,id);id=min(id,21.);
  vec3 c=tri(id,vp*.42,b,vnoise(vp*.55+9.)+(mid-.5)*.12);
- vec3 g=vec3(vnoise(vp*3.1+vec3(.3,0.,0.)),vnoise(vp*3.1+vec3(0.,.3,0.)),vnoise(vp*3.1+vec3(0.,0.,.3)))-vnoise(vp*3.1);n=normalize(n-g*1.1*fade(14.,4.,dist));
+ vec3 g=vec3(vnoise(vp*3.1+vec3(.3,0.,0.)),vnoise(vp*3.1+vec3(0.,.3,0.)),vnoise(vp*3.1+vec3(0.,0.,.3)))-vnoise(vp*3.1);n=normalize(n-g*1.1*fade(14.,4.,far));
  // the paint has thickness: light and dark strokes catch the lamp
- if(dist<11.){float H=dot(c,vec3(.35,.5,.15));vec3 sx=dFdx(vp),sy=dFdy(vp),r1=cross(sy,n),r2=cross(n,sx);float det=dot(sx,r1);n=normalize(abs(det)*n-sign(det)*(clamp(dFdx(H),-.2,.2)*r1+clamp(dFdy(H),-.2,.2)*r2)*.055*fade(11.,3.,dist));}
+ if(far<11.){float H=dot(c,vec3(.35,.5,.15));vec3 sx=dFdx(vp),sy=dFdy(vp),r1=cross(sy,n),r2=cross(n,sx);float det=dot(sx,r1);n=normalize(abs(det)*n-sign(det)*(clamp(dFdx(H),-.2,.2)*r1+clamp(dFdy(H),-.2,.2)*r2)*.055*fade(11.,3.,far));}
  c*=.86+.3*vnoise(vp*.13+5.);if(id==1.)c=mix(vec3(dot(c,vec3(.4,.45,.15))),c,.62)*vec3(.86,.82,.84);
  // the rock lies in beds: hard ones stand out and catch light on top, soft ones are cut back into a dark groove, some are packed with stones
- if(dist<22.){float near=fade(22.,9.,dist),steep=fade(.93,.6,abs(vn.y)),s=vp.y*1.5+vp.x*.24+(big-.5)*3.4+(mid-.5)*.55,k=floor(s),f=s-k,bed=fract(sin(k*91.7)*437.5),bed2=fract(sin((k+1.)*91.7)*437.5),gap=.05+.07*bed2;
+ if(far<22.){float near=fade(22.,9.,far),steep=fade(.93,.6,abs(vn.y)),s=vp.y*1.5+vp.x*.24+(big-.5)*3.4+(mid-.5)*.55,k=floor(s),f=s-k,bed=fract(sin(k*91.7)*437.5),bed2=fract(sin((k+1.)*91.7)*437.5),gap=.05+.07*bed2;
   c*=mix(1.,.80+.42*bed,.8*near*steep);float worn=(vnoise(vp*vec3(5.,2.,5.))-.5)*.07,g=f+worn,groove=max(smoothstep(1.-gap*1.5,1.-gap*1.2,g)*.7,smoothstep(1.-gap*.75,1.-gap*.6,g))*steep*near,lip=fade(1.-gap*1.6,1.-gap*2.,g)*smoothstep(1.-gap*4.4,1.-gap*4.,g)*steep*near;
   n=normalize(n+vec3(0.,.95,0.)*lip*(.4+bed)-vec3(0.,.8,0.)*groove);c*=mix(1.,.33,groove*(.45+.55*step(.35,vnoise(vp*vec3(1.3,.4,1.3)+k))));
-  if(dist<9.&&bed>.62&&vp.y<-1.&&id!=6.&&id!=7.&&id<18.5){vec3 sid;float want=.42;vec3 wp=vp*9.+(vec3(vnoise(vp*21.),vnoise(vp*21.+9.),vnoise(vp*21.+23.))-.5)*.5;vec4 q=stones(wp,want,sid);float show=fade(9.,5.,dist);if(q.w>0.){float rim=fade(.16,.05,q.w);vec3 t=mix(vec3(dot(c,vec3(.4,.45,.15))),c,.35+.5*sid.y)*mix(vec3(.80,.78,.80),vec3(1.4,1.34,1.22),sid.x);c=mix(c,mix(t*(.9+.25*vnoise(vp*17.)),c*.3,rim*.8),show);n=normalize(mix(n,normalize(q.xyz+n*.55),show*.9));}}}
+  if(far<9.&&bed>.62&&vp.y<-1.&&id!=6.&&id!=7.&&id<18.5){vec3 sid;float want=.42;vec3 wp=vp*9.+(vec3(vnoise(vp*21.),vnoise(vp*21.+9.),vnoise(vp*21.+23.))-.5)*.5;vec4 q=stones(wp,want,sid);float show=fade(9.,5.,far);if(q.w>0.){float rim=fade(.16,.05,q.w);vec3 t=mix(vec3(dot(c,vec3(.4,.45,.15))),c,.35+.5*sid.y)*mix(vec3(.80,.78,.80),vec3(1.4,1.34,1.22),sid.x);c=mix(c,mix(t*(.9+.25*vnoise(vp*17.)),c*.3,rim*.8),show);n=normalize(mix(n,normalize(q.xyz+n*.55),show*.9));}}}
  // sun-bleached sand on top, brushed over the red soil
  float top=vx.y*smoothstep(.45,.8,normalize(vn).y+(mid-.5)*.5)*smoothstep(-2.2,-.5,vp.y);if(top>0.)c=mix(c,vec3(1.05,.80,.52)*(.42+.95*dot(c,vec3(.5,.4,.1))),top*.8*smoothstep(.3,.42,vnoise(vp*.5+3.)+top*.25));
  // fresh wounds: the rock breaks into flat, tilted faces, and a few sharp cracks run out from the blow

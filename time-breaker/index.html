@@ -26,6 +26,12 @@ button:active{transform:translateY(.38cqh)}
 .panel:before{content:"";position:absolute;z-index:-1;width:82cqh;height:88cqh;background:#0b1429f7;box-shadow:0 0 0 .4cqh #060818,0 0 0 .7cqh #617896,0 1.6cqh #030918;border-block:.42cqh solid var(--gold)}
 label,p{width:66cqh;display:flex;align-items:center;justify-content:space-between;padding:1.22cqh 1cqh;margin:0;border-bottom:1px solid #334962}
 input{width:26cqh;height:3cqh;accent-color:#39d8c9;margin:0}
+input[type=range]{appearance:none;background:none;height:4cqh;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:1.7cqh;border:.32cqh solid #6e88a6;box-shadow:0 .4cqh #070b19;background:linear-gradient(#fff5 0 35%,#0000 0),linear-gradient(90deg,#39d8c9 var(--v),#0e152d 0)}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:2.1cqh;height:3.6cqh;margin-top:-1.27cqh;background:linear-gradient(#fff0b6 0 22%,#ffce78 0 72%,#d98942 0);border:.32cqh solid #221b2b}
+input[type=range]::-moz-range-track{height:1.1cqh;border:.32cqh solid #6e88a6;background:linear-gradient(90deg,#39d8c9 var(--v),#0e152d 0)}
+input[type=range]::-moz-range-thumb{width:1.5cqh;height:3cqh;border-radius:0;background:#ffce78;border:.32cqh solid #221b2b}
+input[type=range]:hover::-webkit-slider-thumb{filter:brightness(1.15)}
 label:focus-within,b{color:var(--ice)}
 .panel div:not(.actions){font-size:2.24cqh;max-width:63cqh;text-align:center;color:#c1cde1;margin:1cqh 0}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:1.9cqh;margin-top:1cqh}
@@ -46,4 +52,4 @@ section.panel{gap:1.05cqh}
 @media(max-height:520px){main.crt:after{opacity:.45}}
 </style>
 <main><div id="cover"></div><canvas></canvas><div id="touch" hidden><button>Freeze</button><button>Dash</button><button>Swap</button><button>Pause</button></div><section></section></main>
-<script src="game.js"></script><script src="draw.js"></script><script src="ui.js"></script></html>
+<script src="game.js?v=8c4de877"></script><script src="draw.js?v=4f241d1e"></script><script src="ui.js?v=32319772"></script></html>

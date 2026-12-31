@@ -247,7 +247,7 @@ function draw(t){
     box(0,0,1672,941,'#04081a35')
     glow(1360,189,178,'#72ceff',.35)
   }
-  for(let i=0;i<(prefs.low?12:64);i++){
+  for(let i=0;i<12+prefs.graphics*.52;i++){
     const x=(i*173+sin(time*.55+i)*20+26)%1672,y=940-(i*137+time*(6+i%14))%940
     if(!titleView&&hypot(x-835,y-441)<405)continue
     c.globalAlpha=.48+.33*sin(i+time*2)

@@ -1,7 +1,8 @@
 'use strict'
 const menu=document.querySelector('section'),cover=document.querySelector('#cover'),touch=document.querySelector('#touch')
-const prefs={master:45,effects:65,steady:false,dim:false,low:false,crt:true,bloom:true}
-try{Object.assign(prefs,JSON.parse(localStorage.timeBreaker))}catch{}
+const prefs={master:45,effects:65,steady:false,dim:false,graphics:100,crt:true,bloom:true}
+try{const old=JSON.parse(localStorage.timeBreaker);Object.assign(prefs,old);if(old.low&&old.graphics===undefined)prefs.graphics=20}catch{}
+prefs.low=prefs.graphics<30
 let fallen=0,ctx,back,usingTouch=matchMedia("(pointer:coarse)").matches,mouse,keys={},pointer={},pad=[],old=[],last=0
 const sounds={fan:[340,68,.19],lance:[975,41,.33],fire:[710,145,.09],hit:[180,55,.08],hurt:[160,30,.35],dash:[480,52,.19],warn:[235,485,.26],shot:[370,70,.24],freeze:[170,1250,.55],release:[1400,35,.48],mark:[770,1050,.13],break:[119,24,.42],ui:[510,790,.11],win:[330,990,.85],lose:[285,44,.95]}
 function sound(id){
@@ -60,13 +61,15 @@ function pause(){
 function pauseMenu(){resume();pause()}
 function settings(from){
   back=from;screen('settings','<h2>Settings</h2>')
-  for(const [k,name] of Object.entries({master:'Master volume',effects:'Effects volume',steady:'Reduce shake',dim:'Reduce flashes',low:'Low effects',crt:'CRT scanlines',bloom:'Light bloom'})){
+  for(const [k,name] of Object.entries({master:'Master volume',effects:'Effects volume',graphics:'Graphics',steady:'Reduce shake',dim:'Reduce flashes',crt:'CRT scanlines',bloom:'Light bloom'})){
     const row=document.createElement('label'),slider=typeof prefs[k]==='number'
     row.innerHTML=name+'<input type="'+(slider?'range':'checkbox')+'">'
     const el=row.lastChild
     el.checked=!!prefs[k];el.value=prefs[k]
+    const fill=()=>el.style.setProperty('--v',el.value+'%');fill()
     el.oninput=()=>{
       prefs[k]=slider?+el.value:el.checked
+      fill();if(k==='graphics'){prefs.low=prefs.graphics<30;resize()}
       canvas.parentElement.classList.toggle('crt',prefs.crt)
       try{localStorage.timeBreaker=JSON.stringify(prefs)}catch{}
     }
@@ -193,7 +196,7 @@ function poll(){
   old=pad
 }
 function resize(){
-  const scale=min(1.4,canvas.clientWidth/1672*devicePixelRatio)
+  const scale=min(1.4,canvas.clientWidth/1672*devicePixelRatio)*(.4+.006*prefs.graphics)
   canvas.width=Math.round(1672*scale);canvas.height=Math.round(941*scale)
   if(mouse)aim(mouse)
 }
