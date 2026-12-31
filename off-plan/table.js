@@ -59,15 +59,16 @@ const PW=.90,PH=PW*SHEET.H/SHEET.W,HELD=[-PW/2,.10],smooth=k=>k*k*(3-2*k)
 // where a point of a sheet is while it is on its way: k 0 is out of sight on the left, 1 is flat on the table. The far edge lands first
 function carried(x,y,z,k){const a=1-smooth(clamp(k/.72)),q=clamp(1.75*(1-smooth(clamp((k-.18)/.82)))-(.85*(x/PW+.5)+.15*(.5-z/PH)),0,1.3);return[x-.98*a-.05*q,y+.105*q*q+.006*q*Math.sin(x*14+k*9),z+.26*a]}
 function bendSheet(s,k){for(const [o,rest] of [[s.m.geometry,s.rest],[s.line.geometry,s.lineRest]]){const p=o.attributes.position;if(!p||!rest)continue;for(let i=0;i<p.count;i++){const j=i*3,v=k<1?carried(rest[j],rest[j+1],rest[j+2],k):[rest[j],rest[j+1],rest[j+2]];p.setXYZ(i,...v)}p.needsUpdate=true;if(o===s.m.geometry)o.computeVertexNormals()}}
-function toFloor(f){plan.want=clamp(f,0,SHEETS-1);if(TOP.visible)return;endFlip();plan.floor=plan.want;sheets.forEach((s,i)=>{s.m.visible=s.line.visible=i<=plan.floor})}
+const pileOf=f=>{const l=[f];while(f)l.unshift(f=Math.max(0,UNDER[f]));return l}
+function toFloor(f){plan.want=clamp(f,0,SHEETS-1);if(TOP.visible)return;endFlip();plan.floor=plan.want;const l=pileOf(plan.floor);sheets.forEach((s,i)=>{s.m.visible=s.line.visible=l.includes(i)})}
 function endFlip(){const c=plan.flip;if(!c)return;plan.flip=null;paperHand.visible=false;const s=sheets[c.f];bendSheet(s,1);s.m.visible=s.line.visible=c.up;ringMark.position.copy(paperOf(floorOf(...PLAN.start),...PLAN.start,.002))}
 const LAY=.76,LEAVE=.30,REACH=.22,PEEL=.58
-function flipFrame(dt){let c=plan.flip;if(!c){if(plan.want===plan.floor)return;const up=plan.want>plan.floor;c=plan.flip={up,t:0,f:up?plan.floor+1:plan.floor};const s=sheets[c.f];s.lineRest=s.line.geometry.attributes.position?.array.slice();if(up){bendSheet(s,0);sfx('paper');plan.floor++}else plan.floor--;s.m.visible=s.line.visible=true;paperHand.visible=true}
+function flipFrame(dt){let c=plan.flip;if(!c){if(plan.want===plan.floor)return;const l=pileOf(plan.want),up=l.includes(plan.floor);c=plan.flip={up,t:0,f:up?l[l.indexOf(plan.floor)+1]:plan.floor};const s=sheets[c.f];s.lineRest=s.line.geometry.attributes.position?.array.slice();if(up){bendSheet(s,0);sfx('paper');plan.floor=c.f}else plan.floor=Math.max(0,UNDER[c.f]);s.m.visible=s.line.visible=true;paperHand.visible=true}
  c.t+=dt;const s=sheets[c.f],k=c.up?clamp(c.t/LAY):1-clamp((c.t-REACH)/PEEL)**1.35;if(!c.up&&!c.on&&c.t>REACH){c.on=true;sfx('paper')}bendSheet(s,k)
  const [x,y,z]=carried(HELD[0],.002,HELD[1],k),w=c.up?smooth(clamp((c.t-LAY)/LEAVE)):1-smooth(clamp(c.t/REACH));paperHand.position.set(x-.34*w,y+c.f*PILE+.10*Math.sin(w*Math.PI/2)*(1-w*.4),z+.22*w);paperHand.rotation.set(-.10*w,.12*(1-k),.25*(1-k)+.12*w)
  if(c.t>=(c.up?LAY+LEAVE:REACH+PEEL))endFlip()}
 // the pen on a flight of stairs: the line goes on where they end. Back the way it came, the piece upstairs is rubbed out
-function takeStairs(x,z){const w=wellAt(x,z);if(!w){plan.well=null;return false}const [u,v]=wellUV(w,x,z);if(plan.well){if(v<V0)plan.well=null;return true}if(v<V0+.2)return false;const l=LINKS.filter(l=>wellAt(...l.a)===w).sort((p,q)=>((q.fb>q.fa)===u<MIDU)-((p.fb>p.fa)===u<MIDU))[0];if(!l)return false
+function takeStairs(x,z){const w=wellAt(x,z);if(!w){plan.well=null;return false}const [u,v]=wellUV(w,x,z);if(plan.well){if(v<V0)plan.well=null;return true}if(v<V0+.2)return false;const l=LINKS.filter(l=>wellAt(...l.a)===w).sort((p,q)=>(q.up===u<MIDU)-(p.up===u<MIDU))[0];if(!l)return false
  const raw=plan.raw,n=raw.length;let i=n-1;while(i>0&&!leap(raw[i-1],raw[i]))i--
  if(i>0&&wellAt(...raw[i-1])===wellAt(...l.b)&&lengthOf(raw.slice(i))<22){raw.length=i;while(raw.length>1&&wellAt(...raw[raw.length-1]))raw.pop()}
  else{const last=raw[n-1],p=wayTo(last,l.a);if(plan.done||!p||lengthOf(p)>Math.hypot(l.a[0]-last[0],l.a[1]-last[1])*2.2+10)return true;raw.push(...p.slice(1),spot(openCell(...l.b)))}

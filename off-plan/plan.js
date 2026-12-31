@@ -45,7 +45,7 @@ function blocked(x,z,r=0,wallsOnly){if(x<GX+.3||z<GZ+.3||x>WORLD.x1-.3||z>WORLD.
 
 // ---- the sheet: ink on paper
 // every floor has a sheet of its own. SHEETAT brings a floor back over the ground floor, stairs on stairs, so the sheets lie exactly on top of each other
-const SHEETS=MAP.areas?.length||1,SHEETAT=[...Array(SHEETS)].map(()=>[0,0]);for(let i=1;i<SHEETS;i++)for(const l of LINKS)if(l.fb===i&&l.fa===i-1)SHEETAT[i]=[SHEETAT[i-1][0]+l.b[0]-l.a[0]-1.1,SHEETAT[i-1][1]+l.b[1]-l.a[1]]
+const SHEETS=MAP.areas?.length||1,SHEETAT=[...Array(SHEETS)].map(()=>[0,0]);const UNDER=[...Array(SHEETS)].map((_,i)=>i?-1:0);for(let k=0;k<SHEETS;k++)for(const l of LINKS)if(UNDER[l.fb]<0&&UNDER[l.fa]>=0){UNDER[l.fb]=l.fa;SHEETAT[l.fb]=[SHEETAT[l.fa][0]+l.b[0]-l.a[0]-(l.up?1.1:-1.1),SHEETAT[l.fa][1]+l.b[1]-l.a[1]]} // UNDER: the sheet each one is laid on
 const FAR=[-6,-4.4,MAP.w+6,MAP.h+4];for(let i=1;i<SHEETS;i++){const A=MAP.areas[i],[x,z]=SHEETAT[i];FAR[0]=Math.min(FAR[0],A.x0-x);FAR[1]=Math.min(FAR[1],A.z0-z-1);FAR[2]=Math.max(FAR[2],A.x1-x);FAR[3]=Math.max(FAR[3],A.z1-z)}
 const SPAN=Math.max(FAR[2]-FAR[0],(FAR[3]-FAR[1])*3072/2100),SHEET={W:3072,H:2100,x0:(FAR[0]+FAR[2]-SPAN)/2,z0:(FAR[1]+FAR[3]-SPAN*2100/3072)/2,span:SPAN,per:3072/SPAN,f:0} // f: the floor being drawn
 const toSheet=(x,z)=>[(x-SHEETAT[SHEET.f][0]-SHEET.x0)*SHEET.per,(z-SHEETAT[SHEET.f][1]-SHEET.z0)*SHEET.per],onSheet=(x,z)=>floorOf(x,z)===SHEET.f

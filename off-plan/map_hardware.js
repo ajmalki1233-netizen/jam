@@ -30,7 +30,7 @@ day:[
  ['civ',{name:'the clerk',who:'clerk2',staff:1,path:[[7,14,0,9],[2,17.6,-Q,8]]}],
  ['civ',{name:'a customer',who:'lady1',path:[[7,17.8,0,9],[12,17.8,0,8]]}],['civ',{name:'a customer',who:'gent1',path:[[17,14.2,Q,10],[17,21,Q,7]]}],['civ',{name:'a customer',who:'gent2',path:[[24.4,18,-Q,10],[24.4,21,0,6]]}],
  ['civ',{name:'a passer-by',who:'doctor',path:[[-6,24.6],[34,24.6]]}],['civ',{name:'a passer-by',who:'singer',path:[[28,25.2],[2,25.2]]}]],
-plan:{start:[9.5,25.6],truck:[5.9,28.4]},
+plan:{start:[9.5,25.6],truck:[5.9,28.4],posts:[[2,28.4],[13.6,25.2],[22.2,25.2],[29.6,25.2],[-4,11.5],[10,-6],[20.5,-6]]},
 public:['street','alley','court','shop','timber'],plates:['shop'],guarded:['office'],keyRoom:'office',
 floors:{shop:'boards',office:'boards',passage:'boards',timber:'concrete'},sun:['street','shop'],
 dress(){signAt('Pruitt Hardware',9.5,23.32,0,3.75,7.4,1.0,{bg:'red',lit:1});signAt('Timber',26,23.2,0,3.0,3.0,.7,{bg:'red',lit:1});signAt('Office',19,9.4,3,2.6,1.1,.3)},
