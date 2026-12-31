@@ -36,7 +36,7 @@ float lit(vec3 p,vec3 n,bool tiles,out float raw){float best=0.;raw=0.;for(int i
 int toneOf(float light,float dark,vec2 px){float a=light;if(a>.5)return 0;if(a>.14&&dots(px,(a-.14)*1.45)>.5)return 0;return dark>.5?1:dark>.34&&dots(px,(dark-.34)*3.2)>.5?1:2;}
 `.replace('sin(dot2(p))','sin(p.x*127.1+p.y*311.7)')
 // kind and occlusion travel with each vertex (tint.xy); flat colour comes out with the kind as its mark for the line pass
-const inkMaterial=(o={})=>new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,uniforms:{...U,fade:{value:0},own:{value:o.own||0},tex:{value:o.tex||null},hits:{value:[...Array(8)].map(()=>new THREE.Vector4(0,-9,0,0))},swap:{value:o.swap||[...Array(9)].map(()=>new THREE.Vector3(-1,0,0))},cut:{value:new THREE.Vector4(0,0,0,0)}},defines:{...(o.tex?{TEX:1}:{}),...(o.hand?{HAND:1}:{}),...(o.plain?{PLAIN:1}:{}),...(o.person?{PERSON:1}:{}),...(o.relief?{RELIEF:1}:{})},side:THREE.DoubleSide,
+const inkMaterial=(o={})=>new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,uniforms:{...U,fade:{value:0},own:{value:o.own||0},tex:{value:o.tex||null},hits:{value:[...Array(8)].map(()=>new THREE.Vector4(0,-9,0,0))},swap:{value:o.swap||[...Array(9)].map(()=>new THREE.Vector3(-1,0,0))},cut:{value:new THREE.Vector4(0,0,0,0)}},defines:{...(o.tex?{TEX:1}:{}),...(o.lit?{LIT:1}:{}),...(o.hand?{HAND:1}:{}),...(o.plain?{PLAIN:1}:{}),...(o.person?{PERSON:1}:{}),...(o.relief?{RELIEF:1}:{})},side:THREE.DoubleSide,
 vertexShader:`in vec2 tint;out vec3 vp,vn,vb;out float ao;out vec2 vu;flat out int vk,part;
 #include <skinning_pars_vertex>
 void main(){vec3 p=position,n=normal;
@@ -91,8 +91,10 @@ void main(){
  if((k==${KIND.wall}||k==${KIND.dado})&&abs(n.y)<.5){float s=abs(n.x)>.5?vp.z:vp.x;if(k==${KIND.wall}){vec2 q=vec2(s/.42,vp.y/.42);float odd=mod(floor(q.y),2.);q.x+=odd*.5;vec2 f=fract(q)-.5;float a=abs(f.x)*1.7+abs(f.y),star=min(abs(f.x)*9.+abs(f.y),abs(f.y)*9.+abs(f.x));if(far<11.&&(abs(a-.40)<.016||star<.19)&&light>.5)light=0.,dark=.0,k=${KIND.cream}-0,dark=.5;}
   else{float f=fract(s/.62);if(abs(f-.5)>.485)light=min(light,.0),dark-=.35;else{vec2 q=vec2(abs(f-.5)*.62,abs(vp.y-.55));float e=max(q.x-.235,q.y-.31);if(abs(e)<.006)light=0.,dark=e>0.?.9:.1;}}}
  int t=k==${KIND.paper}?0:toneOf(light,dark,gl_FragCoord.xy);vec3 c=ink[k*3+t];
-#ifdef TEX
- vec4 q=texture(tex,vu);if(!gl_FrontFacing)q.rgb=ink[${KIND.paper}*3];if(k==${KIND.paper}){c=q.rgb;if(light<.5&&!(light>.14&&dots(gl_FragCoord.xy,(light-.14)*1.55)>.5))c=mix(ink[${KIND.teal}*3+2],ink[${KIND.teal}*3],smoothstep(.2,.8,q.r));}
+#ifdef LIT
+ c=texture(tex,vu).rgb; // a sign with its own lamp behind it
+#elif defined(TEX)
+ vec4 q=texture(tex,vu);if(!gl_FrontFacing)q.rgb=ink[${KIND.paper}*3];if(k==${KIND.paper}){c=q.rgb;if(light<.5&&!(light>.14&&dots(gl_FragCoord.xy,(light-.14)*1.55)>.5))c=mix(ink[${KIND.teal}*3+2],ink[${KIND.teal}*3],smoothstep(.3,.8,q.g));}
 #endif
  {int w=k==${KIND.suit}?0:k==${KIND.skin}?3:k==${KIND.hair}?6:-1;if(w>=0&&swap[w].x>=0.)c=swap[w+t];} // own suit, skin and hair colours
 #ifdef PERSON
