@@ -69,7 +69,7 @@ const THINGS=[]
  // outside
  T('car',45,43.6,1);T('car',9.5,43.6,3);T('bin',14,39,0);T('bin',42.4,39,0);T('bench',20.2,38.75,0);T('bench',35.8,38.75,0);T('skip',-6.6,6,1);T('bin',-7.3,9,0);T('crates',-1.0,3.2,1);T('crates',24.5,-1.0,0);T('crate',25.8,-.8,1);T('skip',40,-1,0);T('bin',42,-.8,0);T('bin',-7.3,27,0);T('crate',57,5,0);T('bin',59.2,18,0)
  // the shop
- T('plantable',25.5,-19.2,0);T('bolts',22.2,-22.95,0);T('table',29.0,-22.7,0);T('phone',29.45,-22.7,0,.76,{small:1});T('worktable',20.8,-19.5,1);T('sewing',21.0,-16.2,1);T('stool',20.6,-15.1,0);T('dummy',23.0,-15.4,2);T('dummy',30.3,-20.9,3);T('rail',30.5,-19.2,1);T('mirror',30.3,-17.4,3);T('sofa',28.0,-15.2,2);T('crates',30.2,-22.6,3);T('plant',20.6,-22.9,0)
+ T('plantable',25.5,-19.2,0);T('bolts',22.2,-22.95,0);T('table',29.0,-22.7,0);T('phone',29.45,-22.7,0,.76,{small:1});T('worktable',20.8,-19.5,1);T('sewing',21.0,-16.2,1);T('stool',21.60,-16.04,0);T('dummy',23.0,-15.4,2);T('dummy',30.3,-20.9,3);T('rail',30.5,-19.2,1);T('mirror',30.3,-17.4,3);T('sofa',28.0,-15.2,2);T('crates',30.2,-22.6,3);T('plant',20.6,-22.9,0)
  for(const [x,z] of PLAN.posts)T('post',x,z,z>0?2:0)}
 // ---- walls: wherever two rooms meet. t is half the thickness
 const WALLS=[],GAPS=[]
