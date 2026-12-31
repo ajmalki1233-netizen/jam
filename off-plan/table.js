@@ -11,7 +11,8 @@ function wayTo(a,b){const s=openCell(...a),t=openCell(...b);if(s<0||t<0)return n
  const push=n=>{heap.push(n);let i=heap.length-1;while(i){const p=i-1>>1;if(heap[p][0]<=heap[i][0])break;[heap[p],heap[i]]=[heap[i],heap[p]];i=p}},pop=()=>{const r=heap[0],l=heap.pop();if(heap.length){heap[0]=l;let i=0;for(;;){let c=2*i+1;if(c>=heap.length)break;if(c+1<heap.length&&heap[c+1][0]<heap[c][0])c++;if(heap[c][0]>=heap[i][0])break;[heap[c],heap[i]]=[heap[i],heap[c]];i=c}}return r}
  while(heap.length){const [,c]=pop();if(c===t)break;const x=c%GW,z=c/GW|0;for(let j=-1;j<2;j++)for(let i=-1;i<2;i++){if(!i&&!j||x+i<0||x+i>=GW||z+j<0||z+j>=GH)continue;const n=c+j*GW+i;if(!cost[n]||i&&j&&(!cost[c+i]||!cost[c+j*GW]))continue;const v=g[c]+Math.hypot(i,j)*cost[n];if(v<g[n]-1e-4){g[n]=v;from[n]=c;push([v+h(n),n])}}const n=LINK.get(c);if(n!==undefined&&g[c]+24<g[n]){g[n]=g[c]+24;from[n]=c;push([g[n]+h(n),n])}}
  if(from[t]<0&&s!==t)return null;const r=[];for(let c=t;c>=0;c=from[c])r.push(spot(c));return r.reverse()}
-const seen=(a,b,r=.3)=>{const d=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(d/.12);for(let i=1;i<n;i++)if(blocked(lerp(a[0],b[0],i/n),lerp(a[1],b[1],i/n),r))return false;return true}
+let shun=null // set while people look for a way: parked cars are in the way for them, not for the pen
+const seen=(a,b,r=.3)=>{const d=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(d/.12);for(let i=1;i<n;i++){const x=lerp(a[0],b[0],i/n),z=lerp(a[1],b[1],i/n);if(blocked(x,z,r)||shun&&shun(x,z))return false}return true}
 // the landings that join two floors, as cells
 const LINK=new Map;for(const l of LINKS){const a=openCell(...l.a),b=openCell(...l.b);if(a>=0&&b>=0)LINK.set(a,b)}
 // straight runs with rounded corners, the way a steady hand draws it
