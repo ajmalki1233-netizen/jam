@@ -8,7 +8,7 @@ function build(o){const M={desk:[-999,-999],board:[-999,-999],boardFace:[0,0],ha
  const all=k=>M.levels.flatMap(L=>(L[k]||[]).map(q=>Array.isArray(q)?[q[0]+L.at[0],q[1]+L.at[1],...q.slice(2)]:{...q,x:q.x+L.at[0],z:q.z+L.at[1]}))
  if(o.late)Object.assign(M,o.late((l,x,z,...r)=>[x+M.levels[l].at[0],z+M.levels[l].at[1],...r]))
  M.wells=(o.wells||[]).map((q,i)=>({dir:q.dir||1,at:q.at.map((p,l)=>{const L=M.levels[q.on?q.on[l]:l],[x,z]=[p[0]+L.at[0],p[1]+L.at[1]],id='well'+i+'_'+l;M.rooms[id]=['Stairs','well',7,[x,z,x+WELLW,z+WELLD]];return{id,x,z}})}))
- Object.assign(M.rooms,{street:['Street','out',99,[-8,h,w+4,h+12]],alley:['Alley','out',99,[-8,0,0,h]],court:['Side court','out',99,[w,0,w+4,h]],yard:['Back yard','out',99,[-8,-12,w+4,0]]})
+ Object.assign(M.rooms,{street:['Street','out',99,[-8,h,w+4,h+12],...o.forecourt||[]],alley:['Alley','out',99,[-8,0,0,h]],court:['Side court','out',99,[w,0,w+4,h]],yard:['Back yard','out',99,[-8,-12,w+4,0]]})
  if(M.fence)M.join=[...M.join,...openJoins(M.rooms,M.tops||4.8)]
  M.plan={doors:[...all('doors'),D(-4,h,1.9,'gate',{swing:-1,lock:'staff'})],windows:all('windows'),cameras:all('cameras'),posts:[[4,h+5.4],[w*.3,h+2.2],[w*.7,h+2.2],[w-4,h+2.2],[-4,h*.5],[10,-6],[w*.64,-6]],start:[w/2,h+2.6],truck:[w/2-3.6,h+5.4],backTruck:[18,-5],goal:[M.vault.x,M.vault.z+1.6],...o.plan};M.plan.lamps=[...lampsFor(M),...all('lamps')]
  const at=(l,p)=>[p[0]+M.levels[l].at[0],p[1]+M.levels[l].at[1],...p.slice(2)],cast=(o.cast||{});M.cast=cast;for(const k of ['night','day'])M[k]=o[k].map(([kind,q])=>[kind,{...q,path:Object.assign(q.path.map(p=>at(q.on||0,p)),q.staff?{staff:1}:{})}])

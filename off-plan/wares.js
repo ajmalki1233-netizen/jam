@@ -70,7 +70,17 @@ const WARES={
    {id:'squib',name:'A stuntman’s vest',cost:1500,line:'The first hit that should kill you does not',fx:{lives:1}}],
   upgrades:[
    {id:'face',name:'Greasepaint',steps:[[10000,'Every disguise holds a metre closer']],fx:[{face:1}]},
-   {id:'purse',name:'A stunt bag',steps:[[8000,'One more first aid tin and five more coins when you pack them']],fx:[{tins:1,coins:5}]}]}}
+   {id:'purse',name:'A stunt bag',steps:[[8000,'One more first aid tin and five more coins when you pack them']],fx:[{tins:1,coins:5}]}]},
+ casino:{
+  guises:{croupier:{name:'Croupier',cost:9500,line:'Staff let you sweep a table or work at a lock',body:'clerk',swap:'red',near:3.6,busy:1},
+   musician:{name:'Band musician',cost:15000,line:'Nobody asks what is in the case',body:'suit',swap:'cream',extra:'tache',near:3.4,bags:1},
+   roller:{name:'High roller',cost:26000,line:'Has the staff keys, and guards call him sir',body:'portly',swap:'charcoal',hat:'fedora',extra:'glasses',near:2,keys:1}},
+  tools:[
+   {id:'marbles',name:'Two bags of marbles',cost:1000,line:'N sets one down. It spills after three seconds and guards nearby go and look',decoy:{m:'mailsack',n:2,wait:3,reach:18,sound:'chink',rings:3}},
+   {id:'spats',name:'Silk-soled spats',cost:1300,line:'Half the noise, and full bags weigh a quarter less',fx:{hush:.5,light:.25}}],
+  upgrades:[
+   {id:'sleeve',name:'A card sharp’s sleeve',steps:[[13000,'What you take is out of sight twice as fast']],fx:[{calm:1}]},
+   {id:'nerve',name:'A poker face',steps:[[14000,'Every disguise holds half a metre closer'],[21000,'And another half']],fx:[{face:.5},{face:.5}]}]}}
 const waresOf=k=>Object.entries(WARES).flatMap(([at,w])=>k==='guises'?Object.entries(w.guises||{}).map(([id,g])=>[id,{...g,at}]):(w[k]||[]).map(o=>({...o,at})))
 // ---- on sale: the plain goods first, then the place you are planning for, then the others that are open
 const placeOf=id=>PLACES.find(p=>p.id===id),onSale=at=>!at||at==='any'||!!placeOf(at)&&(at===PLACE.id||placeOpen(placeOf(at))),fits=k=>!!GUISES[k]&&(!GUISES[k].at||GUISES[k].at===PLACE.id)

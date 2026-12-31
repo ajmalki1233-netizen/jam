@@ -1,7 +1,7 @@
 'use strict'
 // The City Museum: four wings in a cross with gardens between them, and in the very middle, under the dome, the crown on its trembling plate. Nothing here is locked away: it all stands in the light
 MAPS.museum=()=>{const W=104,H=88,DESKS=[[35.4,86,2,1.1],[68.6,79.6,0,1.1],[36,70.6,2,1.1]],row=(x0,x1,z,w,y0,y1,n,...k)=>[...Array(n)].map((_,i)=>[x0+(i+.5)*(x1-x0)/n,z,w,y0,y1,...k]),col=(x,z0,z1,w,y0,y1,n)=>row(z0,z1,x,w,y0,y1,n).map(([z,q,...r])=>[q,z,...r]),GRILLE={lock:'steel',elec:true,dayopen:true}
-return build({price:2.2,rate:1,seed:31,even:1,goalName:'the crown',
+return build({price:2.2,rate:1,seed:31,even:1,sunHigh:true,goalName:'the crown',
 ways:{front:['Front steps'],side:['Rose garden','A gardener with debts','The garden door is unlocked. Start among the roses'],back:['Bone store','A crate addressed to nobody','Start in the bone store, by the mammoth'],roof:['Through the dome','A pane of the dome lifts out','Start on the gallery under the dome, right above the crown']},
 levels:[
 {name:'Ground floor',w:W,h:H,rooms:{
@@ -100,7 +100,7 @@ plan:{start:[52,90.6],truck:[48.4,93.4],posts:[[4,93.4],[26,90.2],[66,90.2],[84,
 public:['street','alley','court','hall','rotunda','nature','egypt','arms','shop','tearoom','cloak','study','ladies','gents','roses','statues','wild','stones','walk','masters','modern','east','well0_0','well0_1','well1_0','well1_1'],
 plates:['hall','egypt','nature','arms'],guarded:['security','guards'],alarms:['rotunda'],keyRoom:'manager',
 floors:{rotunda:'floor',hall:'floor',egypt:'paving',nature:'boards',arms:'paving',manager:'carpet',study:'boards',shop:'boards',tearoom:'lino',cloak:'lino',security:'boards',guards:'boards',masters:'boards',modern:'lino',east:'carpet',walk:'floor',roses:'leaf',statues:'leaf',wild:'leaf',stones:'leaf'},
-sun:['street','hall','roses','statues','shop','cloak'],
+sun:['street','alley','court','yard','hall','roses','statues','wild','stones','shop','cloak'],
 dress(){for(const [id,l] of Object.entries({roses:[[14.4,54.4,17.6,88],[0,70,29.6,73]],statues:[[88.6,54.4,91.4,88],[74.4,69.6,104,72.4]],wild:[[10.6,0,13.4,33.6],[0,11,24,13]],stones:[[90.6,0,93.4,33.6],[80.4,9,104,11]]})){const f=new Faces;for(const [x0,z0,x1,z1] of l)f.quad('paving',[x0,.012,z1],[x1,.012,z1],[x1,.012,z0],[x0,.012,z0],[0,1,0]);ROOM[id].add(f.mesh())}stand('whale',52,7.4,1,.9,3.3);signAt('City Museum',52,88.32,0,3.75,7.2,1.1,{bg:'red',lit:1});archSigns(['hall','nature','egypt','arms','shop','tearoom','cloak','study','masters','modern','walk','east']);for(const [t,x,z,q] of [['The Crown',52,56.18,0],['Natural history',52,31.82,2],['Ancient Egypt',37.82,44,3],['Arms and armour',66.18,44,1]])signAt(t,x,z,q,3.0,3.4,.6,{bg:'red',lit:1});for(const [t,x,z,q] of [['Natural history',52,32.18,0],['Ancient Egypt',38.18,44,1],['Arms and armour',65.82,44,3],['Way out',52,55.82,2]])signAt(t,x,z,q,3.0,3.4,.6,{lit:1})},
 say:{alarm:'The crown has moved! The museum bell is ringing',boxes:'The director keeps the key. A bullet opens it too',steel:'A steel door with an electric lock. Otis or the desk guard has the key. Or cut the power',night:'Eleven guards, and four locked doors round the crown',day:'Six guards, a full house, every door open, the crown in plain sight'},
 late(at){return{entry:{side:[24,84,Math.PI],back:[78.6,13.4,Math.PI],roof:[...at(1,45,35.4),Math.PI]},vault:{x:52,z:44.2,room:'rotunda'},phones:[[65,70],[26,14]],publicPhone:[43,86],tills:DESKS.map(([x,z,q,y])=>[x+[.1,0,-.1,0][q],z+[0,-.1,0,.1][q],(q+2)%4,y]),
