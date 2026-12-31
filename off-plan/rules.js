@@ -3,6 +3,7 @@
 const GUISES={clerk:{name:'Bank clerk',cost:3500,line:'Staff and cameras look past you. Guards know better up close',body:'clerk',swap:'charcoal',extra:'glasses',near:5.5},
  guard:{name:'Night guard',cost:9000,line:'As the clerk, and guards only notice within three metres',body:'guard',hat:'cap',near:3},
  officer:{name:'Police officer',cost:18000,line:'As the guard, and the police take a second look before they shoot',body:'cop',hat:'cap_cop',near:2.4}}
+for(const [k,g] of waresOf('guises'))GUISES[k]=g
 const HOWS={quiet:{name:'Quiet',line:'In the dark or the crowd, unseen. 20% more if no alarm is raised'},guise:{name:'In disguise',line:'Walk in as one of them. 15% more if nobody sees through it'},loud:{name:'Loud',line:'Mask on, gun out. Two armour plates and two magazines on the house'}}
 plan.how='quiet'
 const guiseOf=()=>heist.guise&&GUISES[heist.guise]
@@ -10,8 +11,8 @@ function blow(){if(!heist.guise)return;heist.guise=null;heist.blown=true;if(!hei
 // open: anybody may walk here. staff: by day you are asked to leave. guarded: by day they draw at once. shut: the bank at night
 const GUARDED=new Set(MAP.guarded),TRESPASS=.45,zoneOf=r=>BANK.night?isOut(r)&&PUBLIC.has(r)?'open':'shut':PUBLIC.has(r)?'open':GUARDED.has(r)?'guarded':'staff',trespass=()=>!BANK.night&&!heist.guise&&sceneOf()===TRESPASS
 // how much is wrong with what this pair of eyes sees, 0 to 1. who: civ, cam or guard; r: metres away
-const sceneOf=()=>{const t=thief;if(heist.base)return 0;if(t.grab||t.drag||heist.theft>0)return 1;if(BANK.night)return PUBLIC.has(t.room)&&isOut(t.room)&&!t.bags&&!t.aim&&!heist.busy&&!(t.mask&&heist.loud)?0:1;if(t.mask||t.aim>.1||t.bags||heist.busy)return 1;return zoneOf(t.room)==='open'?0:zoneOf(t.room)==='staff'?TRESPASS:.85}
-function guilt(who,r=9){const G=guiseOf(),t=thief,s=sceneOf();if(!G||!s||t.grab||t.drag||heist.theft>0||t.mask||t.aim>.1)return s;if(heist.busy&&who!=='cam')return s;if(t.bags)return who==='guard'?(r<G.near*2?.8:.25):.12;return who==='guard'&&r<G.near?.55:0}
+const sceneOf=()=>{const t=thief;if(heist.base)return 0;if(t.grab||t.drag||heist.theft>0)return 1;if(BANK.night)return PUBLIC.has(t.room)&&isOut(t.room)&&!t.bags&&!t.aim&&!heist.busy&&!(t.mask&&heist.loud)?0:1;if(t.mask||t.aim>.1||t.bags>perk('gift')||heist.busy)return 1;return zoneOf(t.room)==='open'?0:zoneOf(t.room)==='staff'?TRESPASS:.85}
+function guilt(who,r=9){const G=guiseOf(),t=thief,s=sceneOf();if(!G||!s||t.grab||t.drag||heist.theft>0||t.mask||t.aim>.1)return s;if(heist.busy&&who!=='cam'&&!(G.busy&&who!=='guard'))return s;const near_=Math.max(1.4,G.near-perk('face'));if(t.bags&&!G.bags)return who==='guard'?(r<near_*2?.8:.25):.12;return who==='guard'&&r<near_?.55:0}
 // a grab or a theft in plain sight is noticed at once, not little by little
 const plainly=()=>thief.grab||heist.theft>0?5:1
 // ---- Q: from behind anybody, or anybody who is not on guard yet and does not see it coming
@@ -27,7 +28,7 @@ function leaveCover(){thief.cover=null}
 function coverMove(w,dt){const t=thief,c=t.cover;if(!c)return w;const out=w.x*c.n.x+w.z*c.n.z;if(out>.6){if((c.out+=dt)>.22){leaveCover();return w}}else c.out=0;w.x-=out*c.n.x;w.z-=out*c.n.z;const k=cast(V(t.at.x,t.at.y+(c.tall?1.2:.55),t.at.z),c.n.clone().negate(),.85);if(!k.n){if(t.aim<.2&&Math.hypot(w.x,w.z)>.1&&(c.off=(c.off||0)+dt)>.12)leaveCover()}else{c.off=0;const pull=(k.d-.31)*7;w.x-=c.n.x*pull;w.z-=c.n.z*pull}return w}
 const covered=()=>!!thief.cover&&thief.aim<.25
 // ---- the eye at the top: how close anybody is to knowing
-function noticeFrame(dt){heist.theft=Math.max(0,(heist.theft||0)-dt);let s=0;for(const g of folks)if(awake(g)&&!g.gone&&!['hunt','phone','panic','floor'].includes(g.state))s=Math.max(s,g.see);s=Math.max(s,heist.watched||0);heist.notice=near(heist.notice||0,s,9,dt);if(heist.guise&&heist.known.has(heist.wear))blow()}
+function noticeFrame(dt){heist.theft=Math.max(0,(heist.theft||0)-dt*(1+perk('calm')));let s=0;for(const g of folks)if(awake(g)&&!g.gone&&!['hunt','phone','panic','floor'].includes(g.state))s=Math.max(s,g.see);s=Math.max(s,heist.watched||0);heist.notice=near(heist.notice||0,s,9,dt);if(heist.guise&&heist.known.has(heist.wear))blow()}
 // plates take the hit first
 function plate(){const t=thief;if(!(t.plates>0))return false;t.plates--;sfx('chip',t.at);t.shake=1.6;t.sting=.35;t.calm=0;hud();return true}
 // ---- the route: what lies behind you is worn off the floor
