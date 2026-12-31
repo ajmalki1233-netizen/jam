@@ -56,6 +56,8 @@ kbd{font:600 .95em Figtree;background:#ffffff14;box-shadow:inset 0 1px 0 #ffffff
 /* through the glass */
 #zoom{position:fixed;inset:0;opacity:0;pointer-events:none;overflow:hidden;z-index:4}#zoom img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;will-change:transform}
 #zoom p{position:absolute;left:0;right:0;bottom:7vh;display:flex;justify-content:center;gap:12px;opacity:0;transition:opacity .4s .5s}#zoom.wait p{opacity:1}#zoom i{width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#ffd3dc 0 9%,#e6234f 24%,#8d0c2a);animation:bob .9s infinite alternate cubic-bezier(.4,0,.6,1)}#zoom i:nth-child(2){animation-delay:.15s}#zoom i:nth-child(3){animation-delay:.3s}
+#load{position:absolute;left:50%;bottom:calc(7vh + 36px);width:min(320px,60vw);transform:translateX(-50%);opacity:0;transition:opacity .4s .5s;text-align:center;font-size:14px}#zoom.wait #load{opacity:1}
+#load u{display:block;height:8px;border-radius:9px;background:var(--cream);transform-origin:left;transition:transform .3s}#load::before{content:"";position:absolute;left:0;right:0;top:0;height:8px;border-radius:9px;background:#1a061099}#load u{position:relative}#load span{display:block;margin-top:6px;text-shadow:0 1px 6px #000}
 @keyframes bob{to{transform:translateY(-14px) scale(.92,1.08)}}
 #stage{position:fixed;inset:52px 0 0;z-index:4;opacity:0;transition:opacity .7s}#stage.on{opacity:1}iframe{border:0;width:100%;height:100%;display:block}
 /* privacy, terms and credits: a pane of the same glass */

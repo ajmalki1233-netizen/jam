@@ -117,6 +117,19 @@ function info(g) {
 function tags() { for (const j of jars) { j.p.querySelector('em')?.remove(); if (isNew(j.g)) { const e = document.createElement('em'); e.textContent = 'Updated'; e.style.setProperty('--up', H * .055 + J * j0() * .83 + 'px'); e.style.setProperty('--side', J * j0() * .16 + 'px'); j.p.append(e) } } }
 const j0 = () => Math.min(H * .59, W * .335) / J
 let turnNo = 0, frameNow = null
+// fetch a big game's files first, so the wait shows how far along it is; the frame then takes them from the browser's cache
+const loads = {}
+function fetchGame(g) {
+  if (!g.size || !/^http/.test(location.protocol)) return { got: 0 }
+  if (loads[g.id]) return loads[g.id]
+  const l = loads[g.id] = { got: 0 }, dir = `./${g.id}/`
+  l.done = fetch(dir + 'index.html').then(r => r.text()).then(page => Promise.all([...page.matchAll(/<(?:script|link)\b[^>]*?(?:src|href)="([^":]+\.(?:js|css)(?:\?[^"]*)?)"/g)].map(async m => {
+    const read = (await fetch(dir + m[1])).body.getReader()
+    for (let part; !(part = await read.read()).done;) { l.got += part.value.length; l.on?.() }
+  }))).catch(() => { delete loads[g.id] })
+  return l
+}
+if (/^http/.test(location.protocol)) navigator.serviceWorker?.register('sw.js').catch(() => {})
 async function show() {
   const [id, play] = location.hash.slice(1).split('/'), j = jars.find(j => j.g.id === id), doc = [...document.querySelectorAll('template')].find(t => t.id === id), me = ++turnNo, before = open
   steps.forEach(clearTimeout)
@@ -125,7 +138,7 @@ async function show() {
   open = j || (doc ? { i: -1 } : null); if (j) { page = Math.floor(j.i / per); j.over = false }
   if (j) info(j.g); $('#info').classList.toggle('sheet', !!doc); if (doc) { const a = document.createElement('article'); a.append(doc.content.cloneNode(true)); a.tabIndex = -1; $('#info').replaceChildren(a) } $('#info').classList.remove('on'); $('#info').inert = true; tags(); aim(); dots()
   if (!open) return void before?.a?.focus({ preventScroll: true })
-  if (!play || doc) { void $('#info').offsetWidth; $('#info').classList.add('on'); $('#info').inert = false; if (me > 1) $('#go, #info article').focus({ preventScroll: true }); return }
+  if (!play || doc) { if (j) fetchGame(j.g); void $('#info').offsetWidth; $('#info').classList.add('on'); $('#info').inert = false; if (me > 1) $('#go, #info article').focus({ preventScroll: true }); return }
   inGame = true
   // into the game: the jar braces, the lid pops, and the camera goes through the glass
   const z = $('#zoom'), pic = z.firstElementChild; pic.src = j.g.cover; pic.style.imageRendering = j.g.pixel ? 'pixelated' : ''
@@ -134,8 +147,11 @@ async function show() {
   z.style.opacity = 1; const far = { duration: calm ? 1 : 900, easing: 'cubic-bezier(.22,.8,.2,1)', fill: 'both' }
   z.animate([{ opacity: 0 }, { opacity: 1 }], { ...far, duration: calm ? 1 : 420 })
   pic.animate([{ transform: `scale(1.75) translateX(${-(j.g.shift || 0) * 60}%)` }, { transform: 'scale(1.02)' }], far); await wait(920); if (me !== turnNo) return
+  const load = fetchGame(j.g), bar = $('#load'), tell = () => { const p = Math.min(99, Math.floor(load.got / j.g.size * 100)); bar.firstChild.style.transform = `scaleX(${p / 100})`; bar.lastChild.textContent = `Loading ${p}%`; bar.setAttribute('aria-valuenow', p) }
+  bar.hidden = !load.done; if (load.done) { load.on = tell; tell() }
   z.classList.add('wait'); body.className = 'playing'; $('#now').textContent = j.g.title; played(j.g); tags()
   await cloud.before(j.g); if (me !== turnNo) return; cloud.start(j.g)
+  await load.done; if (me !== turnNo) return
   const f = document.createElement('iframe'); f.title = j.g.title; f.allow = 'fullscreen *; autoplay *; gamepad *'; f.src = `./${j.g.id}/index.html`
   f.onload = async () => { f.onload = null; await wait(350); if (me !== turnNo) return; z.classList.remove('wait'); $('#stage').classList.add('on'); pic.animate([{ transform: 'scale(1.02)' }, { transform: 'scale(1.12)' }], { duration: 800, fill: 'forwards', easing: 'ease-in' }); f.focus(); await wait(900); if (me === turnNo) body.classList.add('in') }
   $('#stage').hidden = false; $('#stage').append(frameNow = f)
