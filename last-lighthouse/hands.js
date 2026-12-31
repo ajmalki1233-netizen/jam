@@ -166,7 +166,7 @@ function hammerPose(j){
  const ready=ease(1.45,1.8,j.t)*(1-ease(4.45,4.8,j.t)),n=Math.max(0,hitAt.findIndex(k=>j.t<k+.12)),a=mendSpots[j.hole.spot],g=hold('hammer')
  // The face of the hammer lands where the sparks fly, on the nail being driven.
  const q=biteQ.setFromAxisAngle(tmpW.set(1,0,0),-.5+swing*1.05).multiply(tmpQ.setFromAxisAngle(tmpW.set(0,0,1),.45)),head=tmpV.set(0,.215,-.072).multiplyScalar(g.s).applyQuaternion(q)
- toCamera(aimAt.set(-Math.sin(a)*3.68,mendAt(a).y+.42-Math.min(2,Math.floor(n/2))*.36,-Math.cos(a)*3.68)).multiplyScalar(.66).sub(head) // nearer along the same line of sight, within an arm's length
+ toCamera(aimAt.set(-Math.sin(a)*3.68,mendAt(a).y+nailY(Math.min(2,Math.floor(n/2))),-Math.cos(a)*3.68)).multiplyScalar(.66).sub(head) // nearer along the same line of sight, within an arm's length
  aimAt.x+=.05*swing;aimAt.y+=swing*.12-(1-ready)*.9;aimAt.z+=swing*.2
  // The model is turned inside the hand, so undo that to find where the hand itself goes.
  q.multiply(tmpQ.copy(g.q).invert());aimAt.sub(tmpV.copy(g.p).applyQuaternion(q));return [aimAt,q]

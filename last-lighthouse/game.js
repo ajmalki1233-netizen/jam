@@ -91,7 +91,7 @@ function unlock(){
    grit=audio.createBuffer(1,audio.sampleRate*2.5,audio.sampleRate);grit.getChannelData(0).forEach((_,i,a)=>a[i]=Math.random()*2-1)
    // One generated echo of open water and stone gives every sound the same place to live in.
    const rate=audio.sampleRate,tail=audio.createBuffer(2,rate*2.4,rate);for(let c=0;c<2;c++){const d=tail.getChannelData(c);let low=0;for(let i=0;i<d.length;i++){const t=i/d.length;low+=(Math.random()*2-1-low)*(.55-.45*t);d[i]=low*(1-t)**3.2}}
-   const room=audio.createConvolver();room.buffer=tail;echo=audio.createGain();echo.gain.value=.34;echo.connect(room).connect(bus);startAmbience();loadStones()
+   const room=audio.createConvolver();room.buffer=tail;echo=audio.createGain();echo.gain.value=.34;echo.connect(room).connect(bus);startAmbience();loadStones();loadCries()
  }
  if(audio.state==='suspended')audio.resume()
 }
@@ -157,6 +157,7 @@ function tide(){
 }
 function face(yaw,tip){heading=wantHeading=yaw;pitch=wantPitch=tip}
 function setupPhase(){
+ letGo();dread=fear=0
  for(const o of vessels)o.scale.setScalar(shipScale)
  lookout=spin=pour=opened=tight=sleepy=0;squeeze=false;job=meal=craft=null;kindle=9;clearMotion();state=data.phase;flame=Number(state==='night');night=state==='night'?1:0;aim=false;events=[];progress=0;vx=vz=hop=hopSpeed=0
  buildRampart()
@@ -205,6 +206,7 @@ function store(kind){
  message(mine.length>1?mine.length+' things put away':goods[mine[0]].name+' put away');persist()
 }
 function eat(){
+ if(caught)return
  if(craft){craft=null;message('Left half built · it will wait for you');return}
  if(screen!=='play'||meal||job||sleepy>0)return
  let i=data.hands.findIndex(id=>goods[id].kind===1),id
@@ -273,6 +275,7 @@ function focus(){
  return best
 }
 function interact(){
+ if(caught)return
  if(craft){press();return}
  if(screen!=='play'||job||sleepy>0)return
  if(aim){aim=false;squeeze=false;sound('shutter');message('The lamp keeps burning where you left it');return}
@@ -342,11 +345,11 @@ function refuel(){
  if(pick){data.tank=Math.min(tankSize(),data.tank+goods[pick[1]].n*(has('pump')?1.25:1));data.stock[0].splice(pick[0],1);pour=.9;pulse=.6;sound('refuel');message(goods[pick[1]].name+' poured in')}
  else message(cans.length?'The lamp is full':'No oil left · condense only when you must')
 }
-function ending(){
+function ending(eater){
  data.ended='lost';persist();aim=false;state='defeat';const n=data.day-1
- show('end','<h2>The light went out</h2>','You kept it burning for <b>'+n+(n===1?' night':' nights')+'</b> · Best '+best+(data.retried?'<br>Nights after a retry do not count toward your best.':'')+'<br>Ships guided '+data.saved+' · Creatures repelled '+data.repelled+'<br>Crates delivered '+data.delivered)
+ show('end','<h2>'+(eater?'Eaten by the '+eater.spec.name.toLowerCase():'The light went out')+'</h2>',(eater?'At night, stay indoors or up at the light. ':'')+'You kept it burning for <b>'+n+(n===1?' night':' nights')+'</b> · Best '+best+(data.retried?'<br>Nights after a retry do not count toward your best.':'')+'<br>Ships guided '+data.saved+' · Creatures repelled '+data.repelled+'<br>Crates delivered '+data.delivered)
  button('New watch',confirmNew,true);button('Title',title)
- button('Retry night',()=>{
+ if(!eater)button('Retry night',()=>{
    // Each retry finds one more cask and a loaf, so a night begun short of supplies is never a dead end.
    if(dusk){dusk.stock[0].push('cask');dusk.stock[1].push('loaf');dusk.retried=true;data=structuredClone(dusk);setupPhase();persist();resume();return}
    start(true)
@@ -368,6 +371,8 @@ const openTime=1.7,still=matchMedia('(prefers-reduced-motion:reduce)')
 const calm=()=>settings.steady||still.matches
 const wideSpread=()=>.47*(has('wide')?1.3:1),tightSpread=()=>.085*(has('throat')?1.4:1)
 const lampRay=new T.Vector3(),toward=new T.Vector3()
+// Part of a creature's damage done by its first blow on the tower and by each one after.
+const firstBlow=.5,nextBlow=.07
 // Angle between the middle of the beam and a point in the world.
 const offBeam=p=>Math.acos(clamp(toward.copy(p).sub(lampHead).normalize().dot(lampRay),-1,1))
 const quarter=a=>['north','north-east','east','south-east','south','south-west','west','north-west'][Math.round(wrap(-a)/(Math.PI/4)+8)%8]
@@ -384,18 +389,20 @@ function batter(e,dt){
  e.pull=ease(.02,.4,p)*(1-ease(.47,landAt,p));e.jar=p>=landAt?Math.exp(-(p-landAt)*9)*(1-ease(.85,1,p)):0
  return was<landAt&&(p>=landAt||p<was)
 }
+// The first blow breaks in; after that it keeps tearing at the hole until the light drives it off.
 function strike(e){
- const harm=Math.round(e.spec.damage*(has('stakes')?.65:1));data.hp=Math.max(0,data.hp-harm);damageTilt=.65
+ const first=!e.blows;e.blows=(e.blows||0)+1;e.seen=9
+ const harm=Math.max(1,Math.round(e.spec.damage*(first?firstBlow:nextBlow)*(has('stakes')?.65:1)));data.hp=Math.max(0,data.hp-harm);damageTilt=.65
  const from=new V3(-Math.sin(e.bearing),0,-Math.cos(e.bearing)),drink=e.spec.drink
  let near=0;mendSpots.forEach((a,i)=>{if(Math.abs(wrap(a-e.bearing))<Math.abs(wrap(mendSpots[near]-e.bearing)))near=i})
  const old=data.holes.find(h=>h.spot===near);if(old)old.harm+=harm;else data.holes.push({spot:near,harm})
- if(e.spec.drink){data.tank=Math.max(0,data.tank-e.spec.drink);sound('refuel')}
- message(e.spec.name+(e.spec.drink?' drank your oil and cracked the wall':' broke into the tower')+' · −'+harm);sound('strike')
+ if(drink){data.tank=Math.max(0,data.tank-drink*(first?1:.3));sound('refuel')}
+ if(first)message(e.spec.name+(e.spec.drink?' drank your oil and cracked the wall':' broke into the tower')+' · −'+harm);if(first)sound('strike')
  const at=new V3(from.x*(drink?4.1:3.8),drink?topY+1.4:3.3,from.z*(drink?4.1:3.8))
  // The stones burst outward, a cloud climbs the tower, grit falls from the ceiling and the lamp gutters.
- shards(at,drink?14:42,from,{speed:drink?4:6.5,up:drink?3:6,size:drink?.11:.21,spread:.8});quakeFrom(at,1.1);rock('break',at,1.2);rock('rubble',at,1,.2)
- puff(at,44,stone,{glow:.2,speed:3.6,up:3.4,size:.9,fall:1.8,life:1.9,spread:1.1,alpha:.6,grow:3});puff(at,18,dust,{speed:1.3,up:5.5,size:1.4,fall:.8,life:3.2,spread:1,alpha:.32,grow:2.6})
- if(height>6){puff({x:camera.position.x*.8,y:topY+2.5,z:camera.position.z*.8},26,dust,{speed:.5,up:-.4,size:.09,fall:3.4,life:1.3,spread:1.7,alpha:.7,grow:1});if(!calm())flame*=.35}
+ shards(at,drink?14:first?42:12,from,{speed:drink?4:6.5,up:drink?3:6,size:drink?.11:.21,spread:.8});quakeFrom(at,first?1.1:.5);if(first){rock('break',at,1.2);rock('rubble',at,1,.2)}else rock('hit',at,1)
+ puff(at,first?44:14,stone,{glow:.2,speed:3.6,up:3.4,size:.9,fall:1.8,life:1.9,spread:1.1,alpha:.6,grow:3});if(first)puff(at,18,dust,{speed:1.3,up:5.5,size:1.4,fall:.8,life:3.2,spread:1,alpha:.32,grow:2.6})
+ if(height>6&&(first||e.blows%4===0)){puff({x:camera.position.x*.8,y:topY+2.5,z:camera.position.z*.8},26,dust,{speed:.5,up:-.4,size:.09,fall:3.4,life:1.3,spread:1.7,alpha:.7,grow:1});if(!calm())flame*=.35}
 }
 function nightStep(dt){
  const rate=data.fast?5:1,t=(duration().night-data.left)*rate,schedule=plan()
@@ -415,6 +422,7 @@ function nightStep(dt){
  for(const e of events){
    if(e.done){leave(e,dt);continue}
    const {kind,spec,model}=e
+   if(huntable(e)&&!e.hunt)spy(e,dt)
    // The light holds creatures back, and stakes slow whatever crawls ashore.
    if(kind&&e.covered)e.slow+=dt*rate*.55
    if(kind&&kind!==4&&kind!==9&&has('stakes')){
@@ -424,13 +432,13 @@ function nightStep(dt){
    if(kind&&has('nets')&&![4,6,9].includes(kind)&&e.r<58&&e.r>49){e.slow+=dt*rate*.6;if(!e.netted){e.netted=true;splash(model.position,.6)}}
    if(kind&&has('fires')&&e.r<36&&kind!==6){e.seen=Math.max(e.seen,1);e.wound=(e.wound||0)+dt*rate*.09;e.lit=Math.max(e.lit,e.wound)}
    // While it fights a wall it gets no nearer.
-   if(e.siege)e.slow=t-e.at-e.siege.age
-   const age=t-e.at-e.slow,f=clamp(age/spec.window,0,1),r=mix(spec.r0,spec.r1,f)
-   e.bearing=e.az+(kind===0?.145*Math.sin(age*.0475):(.11*Math.sin(age*.21+e.at)+.04*Math.sin(age*.55))*(1-f*.6))
-   if(kind&&kind!==4&&kind!==6)e.bearing+=wrap(nearSpot(e.az)+.12*Math.sin(e.at*7)-e.bearing)*ease(.62,1,f)
+   if(e.siege||e.hunt)e.slow=t-e.at-(e.siege?e.siege.age:spec.window)
+   const age=t-e.at-e.slow,f=clamp(age/spec.window,0,1),r=e.hunt?e.r:mix(spec.r0,spec.r1,f)
+   if(!e.hunt)e.bearing=e.az+(kind===0?.145*Math.sin(age*.0475):(.11*Math.sin(age*.21+e.at)+.04*Math.sin(age*.55))*(1-f*.6))
+   if(kind&&kind!==4&&kind!==6&&!e.hunt)e.bearing+=wrap(nearSpot(e.az)+.12*Math.sin(e.at*7)-e.bearing)*ease(.62,1,f)
    const walled=kind&&kind!==4&&kind!==6&&kind!==9&&rampart.length,stop=walled?wallR+(has('ram')?1.3:.65)+reach[kind-1]*beastScale[kind-1]:0
-   if(walled&&r<stop+8)e.lane??=sectionAt(e.bearing)
-   if(e.lane>=0)e.bearing+=wrap(wallFrom+e.lane*wallStep-e.bearing)*(1-ease(stop,stop+8,r))*ease(13,21,r)
+   if(walled&&r<stop+8&&!e.hunt)e.lane??=sectionAt(e.bearing)
+   if(e.lane>=0&&!e.hunt)e.bearing+=wrap(wallFrom+e.lane*wallStep-e.bearing)*(1-ease(stop,stop+8,r))*ease(13,21,r)
    const landed=e.siege?batter(e,dt*rate):false,back=(e.pull||0)*1.15*(beastScale[kind-1]||1)
    const px=-Math.sin(e.bearing)*(r+back),pz=-Math.cos(e.bearing)*(r+back)
    e.r=r;e.near=f
@@ -438,8 +446,9 @@ function nightStep(dt){
    else if(kind===4){
      model.position.set(px,mix(sea(px,pz,clock)+9.5,topY+1,ease(.55,1,f))+Math.sin(clock*.9+e.at)*.5,pz);model.rotation.set(0,e.bearing+Math.sin(clock*.4)*.3,Math.sin(clock*.7)*.08,'YXZ')
      animateBeast(model,dt,e.covered?5:2.2,Number(!!e.covered),1)
-   }else{
-     const rear=e.pull||0,jar=e.jar||0,big=beastScale[kind-1],shore=tread(e,dt,px,pz,e.covered?1.6:3.4,Number(!!e.covered),kind===6?4.2*(1-ease(.05,.45,f)):0)
+   }else if(e.hunt){huntStep(e,dt);if(caught)return}
+   else{
+     const rear=e.pull||0,jar=e.jar||0,big=beastScale[kind-1];model.userData.u.gape.value=rear;const shore=tread(e,dt,px,pz,e.covered?1.6:3.4,Number(!!e.covered),kind===6?4.2*(1-ease(.05,.45,f)):0)
      model.position.y+=rear*(kind===9?.25:.42)*big;model.rotation.set(model.rotation.x-rear*(kind===9?.12:.38)+jar*(kind===9?.5:.1),e.bearing+Math.sin(clock*1.3+e.at)*.07*(1-shore),Math.sin(clock*2+e.at)*.05*(1-shore)+jar*Math.sin(clock*38)*.05,'YXZ')
      e.wake=(e.wake||0)-dt
      if((shore<.6||kind===9&&r>47)&&e.wake<0){e.wake=.36;ripple(px,pz,kind===6?12:7,2.1);puff({x:px,y:sea(px,pz,clock)+.5,z:pz},kind===6?12:7,foamy,{speed:2.2,up:2.2,size:.6,life:1,fall:6,spread:kind===6?3:1.2,alpha:.75,glow:.12})}
@@ -465,10 +474,11 @@ function nightStep(dt){
      if(kind&&Math.random()<.25)puff({x:model.position.x,y:model.position.y+spec.mid+.6,z:model.position.z},1,foamy,{speed:.8,up:2.4,size:1.4,life:1.5,grow:2.6,fall:-.6,alpha:.25,spread:1})
    }else if(kind)e.lit=Math.max(e.wound||0,e.lit-dt*rate*.22)
    if(e.lit>=spec.hold){
-     e.done=true;e.age=0
+     e.done=true;e.age=0;if(e.hunt)e.turned=wrap(e.hunt.yaw-e.bearing);e.hunt=e.siege=null
      if(kind){data.repelled++;message(spec.name+' driven off')}else{data.saved++;data.today++;message('Ship guided safely · it will send a crate at dawn')}
      sound('safe');pulse=.7;if(kind)sound('hurt');else{sound('toot',.7);puff({x:model.position.x,y:model.position.y+4,z:model.position.z},22,gold,{speed:3.5,up:4.5,size:.45,glow:1,life:1.6,fall:2.2,grow:.4})}
-   }else if(e.siege&&!e.siege.tower){
+   }else if(e.hunt){}
+   else if(e.siege&&!e.siege.tower){
      // At the sea wall, blow by blow, until it (or another beside it) is through.
      const [at,...beside]=holding(e);if(landed&&at>=0&&hitWall(at,blows[kind][1])){for(const i of beside)hitWall(i,99,true);message('The '+spec.name.toLowerCase()+' broke through the sea wall')}
      if(!holding(e).length&&(e.pull||0)<.02){e.siege=null;e.pull=e.jar=0;e.past=true}
@@ -476,9 +486,11 @@ function nightStep(dt){
      if(holding(e).length)e.siege={age,t:0};else e.past=true
    }else if(f>=1&&kind&&kind!==4&&!landed){
      if(!e.siege)e.siege={age,t:0,tower:true}
+   }else if(f>=1&&kind){
+     // It stays and keeps at it. The Drifter has nothing to hit with, so it drinks a little at a time.
+     if(kind!==4||(e.sip=(e.sip||0)-dt*rate)<0){e.sip=4;strike(e);if(!data.hp){ending();return}}
    }else if(f>=1){
-     e.done=true;e.age=0
-     if(kind){strike(e);if(!data.hp){ending(false);return}}else message('The ship passed without your light')
+     e.done=true;e.age=0;message('The ship passed without your light')
    }
  }
  if(has('gun'))gunStep(dt*rate)
@@ -514,7 +526,9 @@ function leave(e,dt){
    model.scale.setScalar(shipScale*(1-ease(9,10,e.age)));if(e.age>10){model.visible=false;model.scale.setScalar(shipScale);e.gone=true}
    return
  }
- const u=model.userData.u;u.burn.value*=Math.exp(-1.6*dt)
+ const u=model.userData.u;u.burn.value*=Math.exp(-1.6*dt);u.gape.value*=Math.exp(-4*dt)
+ // One that had left its way in runs for the gap it made.
+ if(e.gate>=0&&kind!==9)e.bearing+=wrap(wallFrom+e.gate*wallStep-e.bearing)*(1-Math.exp(-2.6*dt))
  if(kind===4){
    p.y+=dt*(2+e.age*5);p.x-=Math.sin(e.bearing)*dt*7;p.z-=Math.cos(e.bearing)*dt*7;animateBeast(model,dt,8,1,1)
    model.scale.setScalar(beastScale[3]*(1-ease(1.4,2.6,e.age)));if(e.age>2.6){model.visible=false;e.gone=true}
@@ -525,7 +539,7 @@ function leave(e,dt){
  if((shore<.05||kind===9&&e.r>52)&&e.age>.9&&!e.dive){e.dive=e.age;splash({x:px,y:sea(px,pz,clock),z:pz},kind===6?2.6:1.25);sound('splash')}
  const sink=e.dive?e.age-e.dive:0
  p.y+=(sink?1.8*Math.sin(Math.min(1,sink*2)*Math.PI)-sink*sink*(kind===6?7:5):0)
- model.rotation.set(sink?-.5+sink*1.9*(kind===6?.4:1):e.tip*Math.cos(Math.PI*turn),e.bearing+Math.PI*turn*(kind===6?.3:1),0,'YXZ')
+ model.rotation.set(sink?-.5+sink*1.9*(kind===6?.4:1):e.tip*Math.cos(Math.PI*turn),e.bearing+Math.PI*turn*(kind===6?.3:1)+(e.turned||0)*(1-turn),0,'YXZ')
  if(sink>1.7||e.age>9){model.visible=false;e.gone=true}
 }
 // Built things block the way in, never the way out: one can be finished while the keeper stands in it.
@@ -555,7 +569,7 @@ function surface(nx,nz,far=1){
 }
 let sx=0,sy=0,fastWalk=false,rush=0,stride=0,hop=0,hopSpeed=0,rustleAt=0
 function jump(){
- if(screen!=='play'||aim||job||craft||sleepy>0||hop>0)return
+ if(screen!=='play'||caught||aim||job||craft||sleepy>0||hop>0)return
  hop=.001;hopSpeed=(height>6?3:carry?3.9:4.6)*(data.fed>0?1:.85);sound('lift',0,.7);sound('step')
 }
 // How deep in a bush the keeper stands, 0 to 1.
@@ -608,7 +622,7 @@ function jobStep(dt){
  if(was<.7&&job.t>=.7)puff({x:at.x*1.35,y:.1,z:at.z*1.35},8,dust,{speed:.9,up:.4,size:.12})
  for(const k of [.95,1.2,1.45,5,5.25])if(was<k&&job.t>=k)sound('wood')
  for(const k of hitAt)if(was<k&&job.t>=k){
-   job.hits++;sound('build1');const a=mendSpots[job.hole.spot],y=at.y+.42-Math.min(2,Math.floor((job.hits-1)/2))*.36
+   job.hits++;sound('build1');const a=mendSpots[job.hole.spot],y=at.y+nailY(Math.min(2,Math.floor((job.hits-1)/2)))
    puff({x:-Math.sin(a)*3.72,y,z:-Math.cos(a)*3.72},7,gold,{speed:1.6,up:1.2,size:.035,glow:1,life:.35,fall:5,grow:.5,spread:.03});puff({x:-Math.sin(a)*3.72,y,z:-Math.cos(a)*3.72},4,dust,{speed:.7,up:.4,size:.09})
  }
  if(job.t>=jobTime){
@@ -669,8 +683,11 @@ function aimPoint(){
  let t=95;if(dy<-.004)for(let i=0,floor=seaLevel;i<4;i++){t=Math.min(95,(oy-floor)/-dy);const px=ox+dx*t,pz=oz+dz*t;floor=Math.hypot(px,pz*.87)<38*cove(Math.atan2(pz,px))?ground(px,pz):seaLevel}
  return [ox+dx*t,oy+dy*t,oz+dz*t]
 }
+let fear=0,beatAt=0
 function update(dt){
  if(screen!=='play')return
+ if(caught){caughtStep(dt);return}
+ dread=0
  lookout=clamp(lookout+(aim?dt:-dt)/(calm()?.25:1.05),0,1);spin=calm()?0:spin*Math.exp(-3.4*dt);if(spin<.004)spin=0
  clock+=dt;flash=Math.max(0,flash-dt);opened=Math.max(0,opened-dt);damageTilt=Math.max(0,damageTilt-dt);quake*=Math.exp(-2.9*dt);settle=Math.max(0,settle-dt);pulse=Math.max(0,pulse-dt*.8)
  // Nightfall kindles the wick slowly with a stutter.
@@ -704,7 +721,8 @@ function update(dt){
      beamYaw=yaw;beamTip=Math.atan2(dy,Math.hypot(dx,dz))
    }
    beam.rotation.set(beamTip,beamYaw+spin,0);lampRay.set(0,0,-1).applyEuler(beam.rotation)
-   nightStep(dt)
+   nightStep(dt);fear=mix(fear,dread,1-Math.exp(-3*dt))
+   if(fear>.2&&(beatAt-=dt)<0){beatAt=1.15-.6*fear;sound('heart',0,.5+fear)}
    if(state==='night'&&!data.left)dawn()
  }
  night=mix(night,state==='night'?1:state==='day'?clamp(1-data.left/(data.fast?8:32),0,.76):0,1-Math.exp(-.41*dt))
@@ -774,6 +792,8 @@ function hudUpdate(){
    :job||craft?'':data.plan&&!carry&&!data.hands.length?(tool?'Build the '+upgrades[data.plan].name.toLowerCase()+' '+buildAt[data.plan][3]+'. Follow the hammer sign.':'Take the toolbox in the cottage to build your plan.')
    :broken?(tool?'Find the broken wall on the outside of the tower.':'The tower is damaged. Get the toolbox in the cottage.')
    :data.day>1?'':carry?'Follow the stone path to the workbench.':data.bench?'Open the crate on the workbench.':data.loose.length||data.hands.length?'Match the colours: put each thing on its own shelf.':data.crates===2?'Pick up a crate at the dock.':nothing&&data.fed<80?'Eat before dark, so you last the night.':'Build upgrades at the workbench, search the beach, or sleep until night. Hold Shift to sprint.')
+  :events.some(e=>e.hunt&&!e.hunt.goal)?'It is after you. Get up the lighthouse stairs.'
+  :!aim&&events.some(e=>e.siege?.tower&&!e.done)?'Something is tearing at the tower. Get up there and burn it off with the light.'
   :!aim&&height<6?'Get back up to the light.':data.day===1&&!data.saved?(aim?(events.some(e=>!e.done&&e.seen)?'Hold to condense the light on it until the ring fills.':'Sweep the wide light where you heard the horn.'):'Take the light.'):''
 }
 let frameTime=0,ambienceAt=0
@@ -781,8 +801,8 @@ const handLightAt=new T.Vector3()
 function render(){
  if(!graphics)return
  const out=ease(0,1,lookout),dt=frameTime
- dim.style.opacity=sleepy>0?ease(0,1,Math.min(1,sleepy/1.1,(3.2-sleepy)/1.1)):0
- document.querySelector('#hurt').style.opacity=damageTilt/.65;weak.style.opacity=screen==='play'?clamp(1-data.fed/20,0,1)*(.75+.2*Math.sin(clock*2.2)):0
+ dim.style.opacity=caught?caughtDark():sleepy>0?ease(0,1,Math.min(1,sleepy/1.1,(3.2-sleepy)/1.1)):0
+ document.querySelector('#hurt').style.opacity=Math.max(damageTilt/.65,state==='night'?fear*(.38+.22*Math.sin(clock*(5+5*fear))):0);weak.style.opacity=screen==='play'?clamp(1-data.fed/20,0,1)*(.75+.2*Math.sin(clock*2.2)):0
  if(screen==='title'||state==='title'){
    const sway=calm()?0:Math.sin(clock*.11)
    camera.position.set(15+sway*1.6,3.4+sway*.35,24-sway*1.2);camera.lookAt(-13,6,0)
@@ -795,13 +815,14 @@ function render(){
    camera.position.y+=(Math.sin(clock*47)+.6*Math.sin(clock*83+1))*jolt*.085;camera.position.x+=Math.sin(clock*61)*jolt*.05;camera.position.z+=Math.sin(clock*55+2)*jolt*.05
    camera.rotation.set(pitch-nod+(Math.sin(clock*39)+.5*Math.sin(clock*71))*jolt*.017,heading+Math.sin(clock*43+1)*jolt*.011,Math.sin(clock*28)*jolt*.032,'YXZ')
    if(job)jobView(job,camera)
+   if(caught)caughtView(camera)
  }
  showPan();showSite(dt);showCraft();ladder.visible=!!job;if(job)jobLadder(job)
  const fov=69-(calm()?0:out*(5+9*tight)-6*rush*(1-out));if(Math.abs(camera.fov-fov)>.01){camera.fov=fov;camera.updateProjectionMatrix()}
  const playing=screen==='play'||screen==='pause'
  held.visible=carry&&playing&&!flights.has(courier)
  const gait=Math.min(1.5,Math.hypot(vx,vz)/3.3)*(calm()?.25:1);held.position.set(Math.sin(stride)*.012*gait,-.78-Math.abs(Math.sin(stride))*.022*gait,-.86);held.rotation.set(.1,0,Math.sin(stride)*.014*gait)
- handView(dt,playing&&out<.5)
+ handView(dt,playing&&out<.5&&!caught)
  const arriving=flights.has(courier)&&!carry,toBench=arriving&&data.bench
  stack.forEach((o,i)=>{o.visible=i<Math.min(data.crates-Number(arriving&&!toBench),18);o.position.copy(stackSpot(i))})
  const at=opened?openTime-opened:0,squash=calm()?0:Math.sin(settle*40)*settle*.35
@@ -812,7 +833,7 @@ function render(){
  slots.forEach((row,k)=>row.forEach((o,i)=>showItem(o,data.stock[k][i],dt)))
  looseSlots.forEach((o,i)=>showItem(o,data.loose[i],dt))
  washSlots.forEach((o,i)=>{const w=data.wash[i];if(w){o.position.copy(washSpot(w[0]));o.quaternion.setFromAxisAngle(o.up,i*2.1).premultiply(slopeTurn(o.position.x,o.position.z))}showItem(o,w?.[1],dt)});showTags()
- toolModel.visible=!tool;breaches.forEach((o,i)=>{const h=data.holes.find(h=>h.spot===i);o.visible=!!h;if(h)o.userData.boards.forEach((b,n)=>b.visible=!h.harm||job?.hole===h&&job.hits>n*2)})
+ toolModel.visible=!tool;breaches.forEach((o,i)=>{const h=data.holes.find(h=>h.spot===i);o.visible=!!h;torn.value.setComponent(i,h?(i%2?-1:1):0);if(h)o.userData.boards.forEach((b,n)=>b.visible=!h.harm||job?.hole===h&&job.hits>n*2)})
  fittings.forEach(([id,list])=>{if(works?.id!==id)for(const o of list)o.visible=has(id)})
  lens.rotation.y=beamYaw+spin;beam.rotation.set(beamTip,beamYaw+spin,0)
  lever.rotation.x=.55-1.1*ease(0,.35,lookout)+.5*tight
@@ -821,6 +842,7 @@ function render(){
  // The keeper's own lantern, for everywhere the great lamp does not reach.
  handLight.intensity=screen==='play'&&!aim?Math.max(0,night-.35)*(height>6?1.6:4.2)*(1+.05*Math.sin(clock*13)):0
  handLight.position.copy(camera.position).add(handLightAt.set(-.25,.55,.1).applyQuaternion(camera.quaternion))
+ if(caught){handLight.intensity=caught.t<bites[0]?5:.35+gapeAt(caught.t);handLight.position.copy(camera.position).add(handLightAt.set(0,caught.t<bites[0]?.35:.02,caught.t<bites[0]?.2:-.25).applyQuaternion(camera.quaternion))}
  air.mist.value=mix(.32,sky()[0],night)
  chimneySmoke(clock,settings.graphics)
  drawWorld(clock,night,settings.graphics)
@@ -845,9 +867,9 @@ function resize(){
  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
 }
 function look(dx,dy){
- if(craft)return
+ if(craft||caught)return
  const k=aim?.8-.25*tight:1
- wantHeading-=dx*k;wantPitch=clamp(wantPitch-dy*k*(settings.invert?-1:1),aim?-1.05:-1.43,aim?.35:1.43)
+ wantHeading-=dx*k;wantPitch=clamp(wantPitch-dy*k*(settings.invert?-1:1),aim?-1.41:-1.43,aim?.35:1.43)
  if(!aim){heading=wrap(wantHeading);wantHeading=heading;pitch=wantPitch}
 }
 if(graphics){

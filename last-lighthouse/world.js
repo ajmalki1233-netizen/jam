@@ -233,7 +233,7 @@ land()
 const coat=(o,extra)=>finish(Object.assign(new T.MeshStandardMaterial({vertexColors:true,...extra}),{}),o)
 const skins={
  wood:coat({tile:1,size:1.5,bump:.002},{roughness:.88}),paint:coat({tile:0,size:1.3,mono:.8,bump:.0012},{roughness:.72}),metal:coat({tile:0,size:.8,mono:.6,bump:.0008},{roughness:.42}),
- cloth:coat({tile:7,size:.13,mono:.9,bump:.0012},{roughness:1,side:T.DoubleSide}),stone:coat({tile:2,size:1.4,bump:.0024},{roughness:.95}),bark:coat({tile:8,size:.8,mono:.5,bump:.005},{roughness:1,color:new T.Color(1.45,1.38,1.3)}),
+ cloth:coat({tile:7,size:.13,mono:.9,bump:.0012},{roughness:1,side:T.DoubleSide}),stone:coat({tile:2,size:1.4,bump:.0024},{roughness:.95}),flesh:coat({tile:4,size:.42,mono:1,bump:.0016},{roughness:.26,side:T.DoubleSide}),ashlar:coat({tile:2,size:1.1,mono:1,bump:.0026},{roughness:.95}),bark:coat({tile:8,size:.8,mono:.5,bump:.005},{roughness:1,color:new T.Color(1.45,1.38,1.3)}),
  leaf:new T.MeshStandardMaterial({vertexColors:true,roughness:.95,side:T.DoubleSide}),glow:new T.MeshBasicMaterial({vertexColors:true}),glass:new T.MeshStandardMaterial({vertexColors:true,emissive:0xdfa049,emissiveIntensity:.18,roughness:.12,transparent:true,opacity:.72})
 }
 const unpack=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0)),propGeo={}
@@ -380,7 +380,30 @@ const posts=[];for(let z=25.6;z<34;z+=2.7)for(const x of [-2,2]){
 props('post',posts);prop('staging',0,0,32.2);prop('davit',1.72,0,33.7,2.62);for(const x of [-1.1,1.1])rod([x,1.1,33.05],[x,4.02,33.05],.045,dark);prop('barrel',1.62,0,30.9);prop('coil',1.5,0,27.1,1);prop('pot',-1.5,0,27.6,.5);prop('pot',-1.48,.42,27.62,.9)
 prop('barrel',2.35,0,13.35);prop('barrel',2.95,0,13.1,2);prop('coil',2.36,.86,13.35)
 sign('SUPPLY LANDING',0,3.72,33,2.55,Math.PI)
-cylinder(0,4.86,0,3.57,9.68,cream,scene,64,3.02)
+// The tower's plaster. Where something broke in, it is torn away along the edge breach.py was cut to, and cracks run out from there.
+const holeSpots=[-82,-54,2,30].map(d=>d*rad),torn={value:new T.Vector4()},plaster=surface3(0xffffff,{tile:0,size:2.6,bump:.0016}),paintTower=plaster.onBeforeCompile
+plaster.onBeforeCompile=o=>{
+ paintTower(o);o.uniforms.torn=torn
+ o.fragmentShader=o.fragmentShader.replace('#include <common>',`#include <common>
+  uniform vec4 torn;float tri(float x){return abs(fract(x)-.5)*4.-1.;}`).replace('#include <color_fragment>',`#include <color_fragment>
+  if(dot(torn,torn)>0.&&vP.y<1.6){
+   float round_=atan(-vP.x,-vP.z);
+   for(int i=0;i<4;i++){
+    if(torn[i]==0.)continue;
+    float at=i==0?${(-82*rad).toFixed(5)}:i==1?${(-54*rad).toFixed(5)}:i==2?${(2*rad).toFixed(5)}:${(30*rad).toFixed(5)},u=round_-at;u=(u-6.283185*floor(u/6.283185+.5))*3.395*torn[i];
+    vec2 h=vec2(u,(vP.y+1.76)*.78);float p=length(h);if(p>2.)continue;
+    float a=atan(h.y,h.x),t=a/6.283185,rim=.7+.06*sin(2.*a+2.2)+.09*tri(t*3.+.1)+.05*tri(t*8.+.2*sin(a*2.)+.6)+.032*tri(t*17.+.5*sin(a*3.+1.)+.1);
+    if(p<rim)discard;
+    // Cracks: nine crooked rays that thin out, each with a branch.
+    float n=floor(t*9.),far=p-rim,k=fract(sin(n*91.7+float(i)*7.)*437.5),mid=(n+.3+.4*k)/9.,bend=.035*tri(far*3.1+k)+.018*tri(far*8.3+k*5.),reach=.35+.95*k;
+    float off=abs(t-mid-bend*far)*6.283*p,fork=abs(t-mid-bend*far-(k-.5)*.16*max(0.,far-reach*.35))*6.283*p,wide=.013*(1.-far/reach);
+    float crack=far<reach?1.-smoothstep(wide*.5,wide+fwidth(p)*.7,min(off,far>reach*.35?fork+.003:9.)):0.;
+    // Bruised, dusty plaster close by, a pale chipped line on the very edge.
+    diffuseColor.rgb*=mix(1.,.72+.22*relief,exp(-far*5.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.045,.04,.035),crack*.9);
+   }
+  }`)
+}
+cylinder(0,4.86,0,3.57,9.68,plaster,scene,64,3.02)
 // The door stands at doorAt; everything that runs round the foot of the tower stops at its frame.
 const doorAt=1.15,doorHalf=.215
 const footBand=(y,r,h,m)=>mesh(new T.CylinderGeometry(r,r,h,60,1,true,doorAt+doorHalf,tau-2*doorHalf),m,0,y,0)
@@ -551,7 +574,7 @@ function beast(type){
    g.setAttribute('paint',new T.BufferAttribute(col,4));g.setAttribute('limb',new T.BufferAttribute(bytes(part.limbs),2));g.setIndex(new T.BufferAttribute(new Uint16Array(bytes(part.index).buffer),1));return g
  })()
  const hide=finish(new T.MeshStandardMaterial({color:0xffffff,side:T.DoubleSide}),{tile:4,size:1.7,mono:.35,bump:.011}),coat=hide.onBeforeCompile;hide.roughness=.38;hide.defines={LIMBS:n};hide.customProgramCacheKey=()=>'beast'+n
- const u=p.userData.u={gait:{value:0},shore:{value:0},walk:{value:new T.Vector4(...gaits[type].slice(1,5))},leap:{value:gaits[type][5]},flinch:{value:0},swim:{value:part.swim},pivot:{value:Array.from({length:n},(_,i)=>new T.Vector4(...(part.rig[i-1]||[0,0,0,0]).slice(0,4)))},phase:{value:Array.from({length:n},(_,i)=>part.rig[i-1]?.[4]||0)},glow:{value:0},burn:{value:0},hurt:{value:0},crust:{value:part.crust},shell:{value:tiles[5]},lure:{value:type===3?.6:.1},pupil:{value:eyeKinds[type][0]},iris:{value:eyeKinds[type].slice(1).map(c=>new T.Color(c))},gaze:{value:new T.Vector3()}}
+ const u=p.userData.u={gait:{value:0},shore:{value:0},walk:{value:new T.Vector4(...gaits[type].slice(1,5))},leap:{value:gaits[type][5]},flinch:{value:0},gape:{value:0},swim:{value:part.swim},pivot:{value:Array.from({length:n},(_,i)=>new T.Vector4(...(part.rig[i-1]||[0,0,0,0]).slice(0,4)))},phase:{value:Array.from({length:n},(_,i)=>part.rig[i-1]?.[4]||0)},glow:{value:0},burn:{value:0},hurt:{value:0},crust:{value:part.crust},shell:{value:tiles[5]},lure:{value:type===3?.6:.1},pupil:{value:eyeKinds[type][0]},iris:{value:eyeKinds[type].slice(1).map(c=>new T.Color(c))},gaze:{value:new T.Vector3()}}
  p.userData.part=part;p.userData.type=type
  hide.onBeforeCompile=o=>{coat(o);Object.assign(o.uniforms,u)
   // Wide light picks out the outline and wakes the light spots; the condensed light sets the edges burning and spreads embers with the harm done.
@@ -589,7 +612,7 @@ function beast(type){
      totalEmissiveRadiance+=eyeShine*(.16+glow*.95+burn*.7)+mirror*(glow*glow*1.5+burn*.6)+(glow+.22)*vec3(.95,1.,.96)*(hot(normal,v,normalize(vec3(-.35,.8,.45)),420.)*1.6+hot(normal,v,normalize(vec3(.5,-.25,.7)),160.)*.16);}
     else totalEmissiveRadiance+=vPaint.rgb*vPaint.a*(lure+glow*2.2)+glow*vec3(.20,.50,.46)*rim*.8+burn*vec3(1.,.42,.10)*(rim*1.7+.04)+(.35+burn)*hurt*vec3(1.,.26,.04)*1.3*smoothstep(.62-hurt*.75,.9-hurt*.6,cell+.35*relief);}`)
   o.vertexShader=o.vertexShader.replace('#include <common>',`#include <common>
-   attribute vec2 limb;attribute vec4 paint;attribute vec4 own;varying vec4 vOwn;varying vec4 vPaint;uniform float gait,flinch,swim,shore,leap;uniform vec4 walk;uniform vec4 pivot[LIMBS];uniform float phase[LIMBS];
+   attribute vec2 limb;attribute vec4 paint;attribute vec4 own;varying vec4 vOwn;varying vec4 vPaint;uniform float gait,flinch,swim,shore,leap,gape;uniform vec4 walk;uniform vec4 pivot[LIMBS];uniform float phase[LIMBS];
    mat2 turn(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
    // One step: for the first 62% the foot stands still on the ground while the body passes over it, then it lifts and swings forward. x is where the foot is, y how high.
    vec2 tread(float ph){float s=fract(ph/6.28318);return s<.62?vec2(1.-2.*s/.62,0.):vec2(-1.+2.*smoothstep(.62,1.,s),sin(3.14159*(s-.62)/.38));}`)
@@ -602,7 +625,7 @@ function beast(type){
    else if(pv.w>5.5){float b=sin(gait*1.5);q.xz*=1.+.16*b*smoothstep(1.2,-.6,q.y);q.y*=1.-.10*b;}
    else if(pv.w>4.5){float b=sin(gait*1.5);q.x+=(sin(gait*.9-k*4.+phase[id])*.55+flinch*sin(gait*4.+k*7.)*.3)*k;q.z+=(cos(gait*.75-k*3.5+phase[id]*1.7)*.55)*k;q.y+=.35*b*k;}
    else if(pv.w>3.5){q.x+=sin(gait*.8+k*2.)*.4*k*k;q.z+=(cos(gait*.6)*.25-flinch*.9)*k*k;}
-   else if(pv.w>2.5){float a=(.10+.12*sin(gait*.7)+flinch*.6)*smoothstep(0.,.35,k);q.yz=turn(-a)*q.yz;}
+   else if(pv.w>2.5){float a=(.10+.12*sin(gait*.7)*(1.-gape)+flinch*.6+gape*.75)*smoothstep(0.,.35,k);q.yz=turn(-a)*q.yz;}
    else if(pv.w>1.5){q.xy=turn(side*(sin(gait*1.3-k*1.5)*.5*(1.-shore)+flinch*.5)*smoothstep(0.,.25,k))*q.xy;q.z+=shore*st.x*walk.x*k;q.y+=shore*st.y*.4*k;body=1.-k*shore;}
    else if(pv.w>.5){
     // Legs trail and paddle at sea and take planted steps ashore; the knee lifts first.

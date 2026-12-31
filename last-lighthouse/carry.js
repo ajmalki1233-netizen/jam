@@ -1,6 +1,6 @@
 'use strict'
 // Everything the keeper can hold, take, put down, build or mend: shelves, hands, beach finds, ladder, breaches, defences.
-const mendSpots=[-82,-54,2,30].map(d=>d*rad) // where the tower can be reached with a ladder, clear of windows, door and cottage
+const mendSpots=holeSpots,nailY=n=>.56-n*.56 // where the tower can be reached with a ladder, clear of windows, door and cottage
 const mendAt=a=>({x:-Math.sin(a)*3.45,y:3.1,z:-Math.cos(a)*3.45})
 const slotSpot=(k,i)=>new V3(2.55,i<5?1.146:.616,4.92+k*1.98+i%5*.26),slotTurn=(k,i)=>k===2?i*1.3:-Math.PI/2+(i%3-1)*.25
 const looseSpot=i=>new V3(-2.36+(i%2)*.32,1.176,8.62+(i>>1)*.42+(i%2)*.08)
@@ -65,9 +65,9 @@ function jobView(j,cam){
  const yaw=j.from.heading+wrap(a+Math.PI-j.from.heading)*go*(1-back),near=hitAt.reduce((n,k)=>n+Math.exp(-(((j.t-k)*14)**2)),0)
  cam.rotation.set(mix(j.from.pitch,mix(.12,-.03,climb),go*(1-back))+(calm()?0:near*.012),yaw,0,'YXZ')
 }
-const breaches=mendSpots.map(a=>{
- const at=mendAt(a),o=prop('breach',at.x,at.y,at.z,a+Math.PI);o.visible=false
- o.userData.boards=[0,1,2].map(n=>{const b=prop('board',0,.42-n*.36,.1,0,o);b.rotation.z=[.07,-.09,.05][n];return b});return o
+const breaches=mendSpots.map((a,i)=>{
+ const at=mendAt(a),o=prop('breach',at.x,at.y,at.z,a+Math.PI);o.visible=false;o.scale.x=i%2?-1:1
+ o.userData.boards=[0,1,2].map(n=>{const b=prop('board',0,nailY(n),.05,0,o);b.rotation.z=[.07,-.09,.05][n];b.scale.set(1.36,1.5,1.2);return b});return o
 })
 // Upgrades you can see from outside.
 const shoreAt=(d,r)=>[-Math.sin(d*rad)*r,-Math.cos(d*rad)*r]
