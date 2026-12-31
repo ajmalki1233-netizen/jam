@@ -6,3 +6,7 @@ const handWear=i=>wearing.set(...[[0,0,0,0],[.36,.56,.60,1],[.93,.86,.68,1],[.50
 function shape(name){if(shapes[name])return shapes[name];const [v,n,c,i]=modelData[name].map(bytes),g=new THREE.BufferGeometry,p=new Int16Array(v);g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(new Int8Array(n),3,true));g.setAttribute('tint',new THREE.BufferAttribute(new Uint8Array(c),4,true));g.setIndex(new THREE.BufferAttribute(new Uint16Array(i),1))
  let r=0;for(let k=0;k<p.length;k+=3)r=Math.max(r,Math.hypot(p[k],p[k+1],p[k+2]));g.boundingSphere=new THREE.Sphere(new THREE.Vector3,r/4000);modelData[name]=null;return shapes[name]=g}
 const thing=(name,mat=roughMat)=>new THREE.Mesh(shape(name),mat)
+
+// a trader: body, a head that turns, eyes that look, lids that blink
+const NECK={splinter:[0,.53,.045],son:[0,1.53,.02]}
+function person(name){const g=new THREE.Group,head=new THREE.Group,eyes=[],lids=[],open=name==='son'?-.62:-.3,body=thing(name);g.add(body,head);head.position.set(...NECK[name]);head.add(thing(name+'_head'));for(const s of [-1,1])for(const [k,l] of [['eye',eyes],['lid',lids]]){const m=thing(k);m.scale.setScalar(2.3);m.position.set(s*.034,.084,.08);if(k==='lid')m.rotation.x=open;head.add(m);l.push(m)}return{g,body,head,eyes,lids,open,nod:0,blink:2,yaw:0,pitch:0,at:head.position.y}}
