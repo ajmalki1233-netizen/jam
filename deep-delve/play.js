@@ -131,7 +131,7 @@ document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockEleme
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();save()}});addEventListener('pagehide',()=>save())
 // kept apart from the other settings: it belongs to this computer
 function showLook(){$('#sharp').value=pretty;fill($('#sharp'))}
-$('#sharp').oninput=e=>{pretty=+e.target.value;fill(e.target);stash('deepDelveLook',{v:pretty});resize()}
+$('#sharp').oninput=e=>{pretty=chosen=+e.target.value;fill(e.target);stash('deepDelveLook',{v:pretty});resize()}
 const fill=e=>e.style.setProperty('--v',(e.value-e.min)/(e.max-e.min));for(const e of document.querySelectorAll('#set input'))e.addEventListener('input',()=>fill(e))
 for(const [id,k] of [['vol','sound'],['tune','music'],['aim','mouse'],['jolt','shake']]){$('#'+id).value=settings[k];$('#'+id).oninput=e=>{settings[k]=+e.target.value;stash('deepDelveSettings',settings);if(k==='sound'){unlock();sound('pickup')}}}
 showLook();document.querySelectorAll('#set input').forEach(fill)
@@ -144,6 +144,9 @@ function mend(o){const f=FRESH(),num=a=>Array.isArray(a)&&a.length>2&&a.every(Nu
  const step=(v,n)=>clamp(Math.floor(v),0,n-1);f.tool=step(f.tool,TOOLS.length);for(const k in GEAR)f[k]=step(f[k],GEAR[k].value.length);f.suits=SUITS.map((s,i)=>!i||!!f.suits[i]);f.suit=f.suits[f.suit]?f.suit:0;f.stock=Object.fromEntries(Object.keys(STOCK).map(k=>[k,Math.max(0,Math.floor(+f.stock[k]||0))]))
  f.load=f.load.filter(l=>l&&ORE[l.k]&&Number.isFinite(l.w));f.found=[...new Set(f.found)].filter(i=>SITES[i]);f.done=[...new Set(f.done)].filter(i=>JOBS[i]);if(!Array.isArray(f.sites)||f.sites.length!==SITES.length||!f.sites.every(num))f.sites=null;if(!Array.isArray(f.caves)||!f.caves.every(q=>num(q)&&(q.length===5||q.length===7)))f.caves=null;if(!f.order||!ORE[f.order.k]||![f.order.n,f.order.from,f.order.pay].every(Number.isFinite))f.order=null
  if(o.count)f.count=Object.fromEntries(Object.entries(f.count).filter(([,v])=>Number.isFinite(v)));else{f.count={ore:f.tool*20,sold:TOOLS.slice(0,f.tool+1).reduce((s,t)=>s+t.cost,0),pipe:f.pipe.length};for(const q of f.placed)if(q?.t)f.count[q.t]=(f.count[q.t]||0)+1}
+ f.part=Object.fromEntries(Object.entries(f.part).filter(([,v])=>v>0&&v<5&&Number.isInteger(v)))
+ // a save from before blocks gave several pieces: ore jobs now ask twice as many, so what was counted counts double
+ if(!o.part){for(const k in ORE)if(f.count[k])f.count[k]*=2;if(f.order)f.order={...f.order,n:f.order.n*2,from:f.order.from*2}}
  f.placed=f.placed.filter(q=>q&&STOCK[q.t]&&q.t!=='pipe'&&num([q.x,q.y,q.z]));for(const q of f.placed)if(q.path&&!(Array.isArray(q.path)&&q.path.length>4&&q.path.length<22&&q.path.every(v=>Number.isFinite(v)&&Math.abs(v)<7)))delete q.path;f.pipe=f.pipe.filter(num);f.stations=f.stations.filter(num);if(!num(f.at)||f.at.length<4)f.at=null;return f}
 let sure=0
 function world(ground){endSale();gone=new Set(G.gone);for(const o of props)toss(o.g,o.path);props.length=0;for(const o of loose)scene.remove(o.m);loose.length=0;dirty.clear();for(const b of bombs)scene.remove(b.m);bombs.length=cards.length=0;flash=null;me.fuel=null;me.climb=over=null;rise=0;rigSum=0;G.sites??=planSites(G.seed,ground);G.caves??=planCaves(G.seed,ground,G.sites);startGround(G.seed,ground,G.sites,G.caves);startWild();buildSites();chute.n=0;buildCamp();buildFar();for(const s of G.placed)build({...s}).src=s;drawPipe();wield();handWear(G.suit);me.harm=0;me.yaw=.0;me.pitch=-.12;goTo(0,null,1);touch=null;jobs()}

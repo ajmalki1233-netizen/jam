@@ -7,12 +7,12 @@ const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-pe
 renderer.outputColorSpace=THREE.LinearSRGBColorSpace;renderer.autoClear=false
 const scene=new THREE.Scene,camera=new THREE.PerspectiveCamera(75,1,.05,900),ink=makeInk();scene.add(ground,camera);ink.mat.uniforms.far.value=900
 // the graphics slider, 0 to 1: .5 is one drawn pixel for each on the screen, 1 is half as many again each way
-let sheet,pretty=clamp(+(recall('deepDelveLook')?.v??.5),0,1)
+let sheet,chosen=recall('deepDelveLook')?.v,pretty=Number.isFinite(chosen)?clamp(chosen,0,1):.5
 function resize(){const w=innerWidth,h=innerHeight,r=Math.min(devicePixelRatio,1.5)*(.5+pretty);U.fine.value=.3+1.4*pretty;renderer.setPixelRatio(r);renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();sheet?.dispose();sheet?.depthTexture.dispose();const W=Math.round(w*r),H=Math.round(h*r);sheet=new THREE.WebGLRenderTarget(W,H,{depthTexture:new THREE.DepthTexture(W,H,THREE.UnsignedIntType)});ink.mat.uniforms.pic.value=sheet.texture;ink.mat.uniforms.deep.value=sheet.depthTexture;ink.mat.uniforms.px.value.set(1/W,1/H)}
 addEventListener('resize',resize);resize()
 
 // ---------------------------------------------------------------- what is saved
-const FRESH=()=>({seed:Math.random()*1e9|0,money:0,tool:0,tank:0,sack:0,lamp:0,boots:0,suits:[true,false,false,false],suit:0,load:[],stock:{ladder:3,lantern:1,sign:1,pipe:0,station:0,dynamite:0,rig:0},placed:[],pipe:[],stations:[],gone:[],air:80,best:0,at:null,told:{},won:0,jet:0,seek:0,sites:null,caves:null,found:[],count:{},done:[],order:null,time:0})
+const FRESH=()=>({seed:Math.random()*1e9|0,money:0,tool:0,tank:0,sack:0,lamp:0,boots:0,suits:[true,false,false,false],suit:0,load:[],stock:{ladder:3,lantern:1,sign:1,pipe:0,station:0,dynamite:0,rig:0},placed:[],pipe:[],stations:[],gone:[],part:{},air:80,best:0,at:null,told:{},won:0,jet:0,seek:0,sites:null,caves:null,found:[],count:{},done:[],order:null,time:0})
 const stash=(k,v)=>{try{localStorage[k]=JSON.stringify(v);return true}catch{return false}}
 let G=FRESH(),gone=new Set,mode='title',settings={sound:.8,music:.7,mouse:1,shake:1,...recall('deepDelveSettings')}
 const store=new Promise(ok=>{const q=indexedDB.open('deepDelve',1);q.onupgradeneeded=()=>q.result.createObjectStore('ground');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}).catch(()=>null)
@@ -123,15 +123,16 @@ onChunk=c=>checkThings(c,true);onDrop=c=>{for(const o of c.things||[])hideThing(
 // loose ore: flies to you if there is room, otherwise it lies where it fell
 const loose=[]
 // a block holds 1 to 4 pieces: ten equal draws, so four is one in ten
+// G.part remembers what is left of a broken block, so a reload never gives picked pieces back
 const HAUL=[1,1,1,1,2,2,2,3,3,4]
-function dropOre(o){if(o.dead)return;o.dead=true;hideThing(o);const count=HAUL[Math.random()*HAUL.length|0],haul={got:0,el:null}
- for(let i=0;i<count;i++){const m=thing(o.kind,oreMat);m.scale.setScalar(.55);m.position.set(o.x+o.n[0]*.15,o.y+o.n[1]*.15,o.z+o.n[2]*.15);scene.add(m);loose.push({id:o.chunk.k+o.id,kind:o.kind,worth:worthOf(o.kind,o.y),haul,m,v:new V3(o.n[0]*1.6+rnd(.9,-.9),2.2+rnd(.8,0),o.n[2]*1.6+rnd(.9,-.9)),age:-i*.09})} // they arrive one after another
+function dropOre(o){if(o.dead)return;o.dead=true;hideThing(o);const id=o.chunk.k+o.id,count=G.part[id]??=HAUL[Math.random()*HAUL.length|0],haul={got:0,el:null}
+ for(let i=0;i<count;i++){const m=thing(o.kind,oreMat);m.scale.setScalar(.55);m.position.set(o.x+o.n[0]*.15,o.y+o.n[1]*.15,o.z+o.n[2]*.15);scene.add(m);loose.push({id,kind:o.kind,worth:worthOf(o.kind,o.y),haul,m,v:new V3(o.n[0]*1.6+rnd(.9,-.9),2.2+rnd(.8,0),o.n[2]*1.6+rnd(.9,-.9)),age:-i*.09})} // they arrive one after another
  if(count===4){sparks(new V3(o.x+o.n[0]*.2,o.y+o.n[1]*.2,o.z+o.n[2]*.2),22,Y,[1,.82,.35]);sound('discover',.35,1.6)}}
 // one popup a block that counts up as its pieces land
 function picked(o){const h=o.haul;h.el?.remove();h.el=float('+ '+ ++h.got+' '+ORE[o.kind].name);sound('pickup',.8,.95+h.got*.12);if(h.got===4){h.el.className='four';sound('sell',.3,1.5);bump('sack')}}
 const room=()=>GEAR.sack.value[G.sack]-G.load.length
 function moveLoose(dt){for(let i=loose.length-1;i>=0;i--){const o=loose[i];o.age+=dt;const p=o.m.position,d=tmp.set(me.p.x,me.p.y+1,me.p.z).sub(p),l=d.length()
-  if(o.age>.4&&l<(has(5)?7:3.4)&&room()>0){o.v.lerp(d.multiplyScalar(1/l*11),1-Math.exp(-dt*9));if(l<.6){scene.remove(o.m);loose.splice(i,1);if(!loose.some(l=>l.id===o.id))gone.add(o.id);G.load.push({k:o.kind,w:o.worth});tally('ore');tally(o.kind);picked(o);bump('sack');if(!room()){sound('full',.7);say('The sack is full. Take it up to the chute and sell it.')}continue}}
+  if(o.age>.4&&l<(has(5)?7:3.4)&&room()>0){o.v.lerp(d.multiplyScalar(1/l*11),1-Math.exp(-dt*9));if(l<.6){scene.remove(o.m);loose.splice(i,1);if(!--G.part[o.id]){delete G.part[o.id];gone.add(o.id)}G.load.push({k:o.kind,w:o.worth});tally('ore');tally(o.kind);picked(o);bump('sack');if(!room()){sound('full',.7);say('The sack is full. Take it up to the chute and sell it.')}continue}}
   else{o.v.y-=11*dt;if(solid(p.x,p.y-.08,p.z)>0){slope(p.x,p.y,p.z,n);if(o.v.dot(n)<0){o.v.reflect(n).multiplyScalar(.32);if(solid(p.x,p.y,p.z)>0)p.addScaledVector(n,.05)}}}
   p.addScaledVector(o.v,dt);o.m.rotation.x+=o.v.length()*dt*1.2;o.m.rotation.y+=dt;if(l>45){scene.remove(o.m);loose.splice(i,1)}}}
 function aimOre(reach){let best=null,bt=reach;for(const o of oreList){tmp.set(o.x+o.n[0]*.1,o.y+o.n[1]*.1,o.z+o.n[2]*.1).sub(camera.position);const t=tmp.dot(dir);if(t<0||t>bt)continue;const off=tmp.addScaledVector(dir,-t).length();if(off<.36){best=o;bt=t}}return best&&[best,bt]}
@@ -310,4 +311,4 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||.016);last=now;if(mod
  const deep=camera.position.y<-14;sky.visible=!deep;if(farMesh)farMesh.visible=!deep;for(const m of camp)m.visible=!deep;bitMat.uniforms.tall.value=sheet.height/(2*Math.tan(camera.fov*Math.PI/360))
  renderer.setClearColor(0x07050a);renderer.setRenderTarget(sheet);renderer.clear();renderer.render(scene,camera);renderer.setRenderTarget(null);ink.mat.uniforms.tick.value=ticks++>>2&63;renderer.render(ink.scene,ink.cam)
  // a weak laptop gets a lower slider by itself, until the player sets it
- if(document.hasFocus()&&dt>.024)slow++;else slow=Math.max(0,slow-.5);if(slow>90&&pretty>.1&&mode==='play'&&!recall('deepDelveLook')){pretty=Math.max(.1,pretty-.12);slow=0;resize();showLook()}}
+ if(document.hasFocus()&&dt>.024)slow++;else slow=Math.max(0,slow-.5);if(slow>90&&pretty>.1&&mode==='play'&&!Number.isFinite(chosen)){pretty=Math.max(.1,pretty-.12);slow=0;resize();showLook()}}
