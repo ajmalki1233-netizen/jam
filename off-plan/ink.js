@@ -13,23 +13,25 @@ const KIND=Object.fromEntries(Object.keys(INKS).map((k,i)=>[k,i])),tones=()=>Obj
 const LAMPS=4,TILE=1024,FIX=64,FT=512,FW=8,FH=12,PEOPLE=8,atlas=(w,h)=>{const d=new THREE.DepthTexture(w,h,THREE.UnsignedShortType);d.compareFunction=THREE.LessEqualCompare;d.minFilter=d.magFilter=THREE.LinearFilter;return new THREE.WebGLRenderTarget(w,h,{depthTexture:d,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter})}
 const shade=atlas(TILE*2,TILE*2),still3=atlas(FT*FW,FT*FH),folk=atlas(TILE*4,TILE*2)
 const fixData=new Float32Array(FIX*8*4),fixTex=new THREE.DataTexture(fixData,8,FIX,THREE.RGBAFormat,THREE.FloatType),cellTex=new THREE.DataTexture(new Uint8Array(4),1,1)
-const U={ink:{value:tones()},lamp:{value:[...Array(LAMPS)].map(()=>new THREE.Vector4(0,-99,0,0))},aim:{value:[...Array(LAMPS)].map(()=>new THREE.Vector4(0,-1,0,.5))},lampMat:{value:[...Array(LAMPS)].map(()=>new THREE.Matrix4)},shade:{value:shade.depthTexture},still3:{value:still3.depthTexture},folk:{value:folk.depthTexture},fixTex:{value:fixTex},cells:{value:cellTex},cellAt:{value:new THREE.Vector4(0,0,0,0)},time:{value:0},fill:{value:new THREE.Vector3(.35,.8,.45).normalize()},rim:{value:new THREE.Vector3(-.5,.45,-.7).normalize()},cell:{value:3.2}}
+const inks=`const vec3 ink[${tones().length}]=vec3[${tones().length}](${tones().map(c=>`vec3(${c.toArray().map(v=>v.toFixed(9))})`)});` // part of the shader: as a uniform it was sent again for every drawing
+const U={lamp:{value:[...Array(LAMPS)].map(()=>new THREE.Vector4(0,-99,0,0))},aim:{value:[...Array(LAMPS)].map(()=>new THREE.Vector4(0,-1,0,.5))},lampMat:{value:[...Array(LAMPS)].map(()=>new THREE.Matrix4)},shade:{value:shade.depthTexture},still3:{value:still3.depthTexture},folk:{value:folk.depthTexture},fixTex:{value:fixTex},cells:{value:cellTex},cellAt:{value:new THREE.Vector4(0,0,0,0)},time:{value:0},fill:{value:new THREE.Vector3(.35,.8,.45).normalize()},rim:{value:new THREE.Vector3(-.5,.45,-.7).normalize()},cell:{value:3.2}}
 const glsl=`precision highp float;precision highp int;
-uniform vec3 ink[${Object.keys(INKS).length*3}];uniform vec4 lamp[${LAMPS}],aim[${LAMPS}];uniform mat4 lampMat[${LAMPS}];uniform highp sampler2DShadow shade,still3,folk;uniform sampler2D fixTex,cells;uniform vec4 cellAt;uniform float time,cell;uniform vec3 fill,rim;
+${inks}uniform vec4 lamp[${LAMPS}],aim[${LAMPS}];uniform mat4 lampMat[${LAMPS}];uniform highp sampler2DShadow shade,still3,folk;uniform sampler2D fixTex,cells;uniform vec4 cellAt;uniform float time,cell;uniform vec3 fill,rim;
 float h1(float n){n=fract(n*.1031);n*=n+33.33;n*=n+n;return fract(n);}float h2(vec2 p){return fract(sin(dot2(p))*43758.547);}
 float vnoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float n=i.x+i.y*57.+i.z*113.;return mix(mix(mix(h1(n),h1(n+1.),f.x),mix(h1(n+57.),h1(n+58.),f.x),f.y),mix(mix(h1(n+113.),h1(n+114.),f.x),mix(h1(n+170.),h1(n+171.),f.x),f.y),f.z);}
 // irregular printed dots: one per cell, pushed about, as large as the ink wants
-float dots(vec2 px,float amount){vec2 g=px/cell,c=floor(g);float best=9.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 q=c+vec2(x,y);vec2 o=vec2(h2(q),h2(q+37.))*.36+.32;float r=.9+.3*h2(q+11.);best=min(best,length(g-q-o)/r);}return step(best,amount*.95);}
+// a cell whose dot cannot reach this far, wherever it was pushed, is not worked out
+float dots(vec2 px,float amount){vec2 g=px/cell,c=floor(g);amount*=.95;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 q=c+vec2(x,y),m=max(abs(g-q-.5)-.181,0.);if(dot(m,m)>amount*amount*1.45)continue;vec2 o=vec2(h2(q),h2(q+37.))*.36+.32;float r=.9+.3*h2(q+11.);if(length(g-q-o)/r<=amount)return 1.;}return 0.;}
 const vec2 tap[4]=vec2[4](vec2(-.75,-.35),vec2(.35,-.75),vec2(.75,.35),vec2(-.35,.75));
-float lit(vec3 p,vec3 n,out float raw){float best=0.;raw=0.;for(int i=0;i<${LAMPS};i++){if(lamp[i].w<=0.)continue;vec3 l=lamp[i].xyz-p;float d=length(l);l/=d;float c=dot(-l,aim[i].xyz),edge=aim[i].w;if(c<edge-.03||d>lamp[i].w)continue;
-  float f=clamp((c-edge)*24.+.5,0.,1.)*clamp((lamp[i].w-d)*1.2,0.,1.),k=clamp(dot(n,l)*1.6+.04,0.,1.);
-  vec4 q=lampMat[i]*vec4(p+n*(.012+.004*d),1.);vec3 s=q.xyz/q.w*.5+.5;s.z-=.0004;float sum=0.;vec2 tile=vec2(mod(float(i),2.),floor(float(i)/2.));for(int j=0;j<4;j++){vec2 u=clamp(s.xy+tap[j]/${TILE}.,.002,.998);sum+=texture(shade,vec3((u+tile)*.5,s.z));}
+float lit(vec3 p,vec3 n,bool tiles,out float raw){float best=0.;raw=0.;for(int i=0;i<${LAMPS};i++){if(lamp[i].w<=0.)continue;vec3 l=lamp[i].xyz-p;float d=length(l);l/=d;float c=dot(-l,aim[i].xyz),edge=aim[i].w;if(c<edge-.03||d>lamp[i].w)continue;
+  float f=clamp((c-edge)*24.+.5,0.,1.)*clamp((lamp[i].w-d)*1.2,0.,1.),k=clamp(dot(n,l)*1.6+.04,0.,1.);if(f*k<=best&&(!tiles||raw>=f))continue;
+  vec4 q=lampMat[i]*vec4(p+n*(.012+.004*d),1.);vec3 s=q.xyz/q.w*.5+.5;s.z-=.0004;float sum=0.;vec2 tile=vec2(mod(float(i),2.),floor(float(i)/2.));for(int j=0;j<4;j++){vec2 u=clamp(s.xy+tap[j]/${TILE}.,.002,.998);sum+=textureLod(shade,vec3((u+tile)*.5,s.z),0.);}
   best=max(best,f*k*smoothstep(.15,.85,sum*.25));raw=max(raw,f*sum*.25);}
  if(cellAt.z>0.){vec2 c=(p.xz+n.xz*.12-cellAt.xy)*2.;if(c.x>=0.&&c.y>=0.&&c.x<cellAt.z&&c.y<cellAt.w){ivec4 who=ivec4(texelFetch(cells,ivec2(c),0)*255.+.5);for(int j=0;j<4;j++){int i=who[j]-1;if(i<0)break;vec4 A=texelFetch(fixTex,ivec2(0,i),0);if(A.w<=0.)continue;vec4 B=texelFetch(fixTex,ivec2(1,i),0);vec3 l=A.xyz-p;float d=length(l);l/=d;float c2=dot(-l,B.xyz);if(c2<B.w-.03||d>A.w)continue;
-  float f=clamp((c2-B.w)*(B.w>.9?300.:24.)+.5,0.,1.)*clamp((A.w-d)*1.2,0.,1.),k=clamp(dot(n,l)*1.6+.04,0.,1.);if(f*max(k,.01)<=best&&raw>=f)continue;
+  float f=clamp((c2-B.w)*(B.w>.9?300.:24.)+.5,0.,1.)*clamp((A.w-d)*1.2,0.,1.),k=clamp(dot(n,l)*1.6+.04,0.,1.);if(f*k<=best&&(!tiles||raw>=f))continue;
   mat4 M=mat4(texelFetch(fixTex,ivec2(2,i),0),texelFetch(fixTex,ivec2(3,i),0),texelFetch(fixTex,ivec2(4,i),0),texelFetch(fixTex,ivec2(5,i),0));vec4 T=texelFetch(fixTex,ivec2(6,i),0),q=M*vec4(p+n*(B.w>.9?.05:.014+.008*d),1.);vec3 s=q.xyz/q.w*.5+.5;s.z-=.0003;float sum=0.;vec2 px=1./vec2(${FT*FW}.,${FT*FH}.);
-  for(int e=0;e<4;e++){vec2 u=(clamp(s.xy,.003,.997)*T.z+T.xy)*vec2(${FT}.)*px+tap[e]*px;sum+=texture(still3,vec3(u,s.z));}sum*=.25;
-  if(T.w>=0.){float g=0.;vec2 tile=vec2(mod(T.w,4.),floor(T.w/4.));for(int e=0;e<4;e++)g+=texture(folk,vec3((clamp(s.xy+tap[e]*1.2/${TILE}.,.002,.998)+tile)/vec2(4.,2.),s.z));sum=min(sum,g*.25);}
+  for(int e=0;e<4;e++){vec2 u=(clamp(s.xy,.003,.997)*T.z+T.xy)*vec2(${FT}.)*px+tap[e]*px;sum+=textureLod(still3,vec3(u,s.z),0.);}sum*=.25;
+  if(T.w>=0.&&sum>0.){float g=0.;vec2 tile=vec2(mod(T.w,4.),floor(T.w/4.));for(int e=0;e<4;e++)g+=textureLod(folk,vec3((clamp(s.xy+tap[e]*1.2/${TILE}.,.002,.998)+tile)/vec2(4.,2.),s.z),0.);sum=min(sum,g*.25);}
   best=max(best,f*k*smoothstep(.15,.85,sum));raw=max(raw,f*sum);}}}return best;}
 int toneOf(float light,float dark,vec2 px){float a=light;if(a>.5)return 0;if(a>.14&&dots(px,(a-.14)*1.45)>.5)return 0;return dark>.5?1:dark>.34&&dots(px,(dark-.34)*3.2)>.5?1:2;}
 `.replace('sin(dot2(p))','sin(p.x*127.1+p.y*311.7)')
@@ -60,7 +62,8 @@ void main(){
 #ifdef PERSON
  if(fade>0.&&dots(gl_FragCoord.xy,fade)>.5)discard; // only people fade: a shader that can throw dots away hides nothing early
 #endif
- vec3 n=normalize(vn),eye=normalize(cameraPosition-vp);if(!gl_FrontFacing)n=-n;int k=vk;float raw,light=lit(vp,n,raw)*smoothstep(.22,.50,ao),dark=clamp(dot(n,fill)*.5+.5,0.,1.)*(.45+.55*ao);
+ vec3 n=normalize(vn),eye=normalize(cameraPosition-vp);if(!gl_FrontFacing)n=-n;int k=vk;float raw=0.,light=0.,dark=clamp(dot(n,fill)*.5+.5,0.,1.)*(.45+.55*ao);
+ if(k==${KIND.floor}||ao>.22&&!(own==2&&k==${KIND.city}))light=lit(vp,n,k==${KIND.floor},raw)*smoothstep(.22,.50,ao); // deep corners are dark anyway, and houses by day bring their own light
 #ifdef PERSON
  dark=clamp(dot(n,fill)*.62+.5,0.,1.)*(.35+.65*ao);
 #endif
@@ -111,24 +114,24 @@ uniform float size;void main(){vec3 p=position*size;
 #ifdef USE_INSTANCING
  m=m*instanceMatrix;
 #endif
- gl_Position=projectionMatrix*viewMatrix*m*vec4(p,1.);}`,uniforms:{size:{value:1}},fragmentShader:'void main(){gl_FragColor=vec4(1.);}',side:THREE.DoubleSide});depthMat.onBeforeRender=(r,s,c,g)=>{depthMat.uniforms.size.value=g.attributes.position.array instanceof Int16Array?1/4000:1;depthMat.uniformsNeedUpdate=true}
+ gl_Position=projectionMatrix*viewMatrix*m*vec4(p,1.);}`,uniforms:{size:{value:1}},fragmentShader:'void main(){gl_FragColor=vec4(1.);}',side:THREE.DoubleSide,colorWrite:false});depthMat.onBeforeRender=(r,s,c,g)=>{depthMat.uniforms.size.value=g.attributes.position.array instanceof Int16Array?1/4000:1;depthMat.uniformsNeedUpdate=true}
 
-const canvas=document.querySelector('#view'),renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});renderer.outputColorSpace=THREE.LinearSRGBColorSpace;renderer.autoClear=false
+const canvas=document.querySelector('#view'),renderer=new THREE.WebGLRenderer({canvas,antialias:false,depth:false,stencil:false,powerPreference:'high-performance'});renderer.outputColorSpace=THREE.LinearSRGBColorSpace;renderer.autoClear=false
 for(const t of [shade,still3,folk]){renderer.setRenderTarget(t);renderer.clear()}renderer.setRenderTarget(null) // a shadow picture must exist before the first drawing reads it
 const scene=new THREE.Scene,camera=new THREE.PerspectiveCamera(50,1,.05,120)
 let sheet,lined
 const full=new THREE.Mesh(new THREE.PlaneGeometry(2,2)),flat=new THREE.Scene,flatCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);full.frustumCulled=false;flat.add(full)
 const passV='out vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}'
-const lineMat=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,depthTest:false,depthWrite:false,uniforms:{pic:{value:null},nor:{value:null},deep:{value:null},px:{value:new THREE.Vector2},near:{value:.05},far:{value:120},fat:{value:1},ink:U.ink},vertexShader:passV,fragmentShader:`precision highp float;in vec2 u;out vec4 o;uniform sampler2D pic,nor,deep;uniform vec2 px;uniform float near,far,fat;uniform vec3 ink[${Object.keys(INKS).length*3}];
+const lineMat=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,depthTest:false,depthWrite:false,uniforms:{pic:{value:null},nor:{value:null},deep:{value:null},px:{value:new THREE.Vector2},near:{value:.05},far:{value:120},fat:{value:1}},vertexShader:passV,fragmentShader:`precision highp float;in vec2 u;out vec4 o;uniform sampler2D pic,nor,deep;uniform vec2 px;uniform float near,far,fat;${inks}
 float z(vec2 p){float d=texture(deep,p).r;if(d<.1)d*=10.;return near*far/(far-d*(far-near));}
 float h2(vec2 p){return fract(sin(p.x*127.1+p.y*311.7)*43758.547);}float soft(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+1.),f.x),f.y);}
 void main(){vec2 g=u/px;vec2 q=u+(vec2(soft(g*.11),soft(g*.11+91.))-.5)*px*1.05*fat; // the knife is never quite steady
- vec4 c=texture(pic,q);vec2 e=px*fat*.9;float d=z(q),i=1./d;vec3 n=texture(nor,q).xyz;vec4 A=texture(pic,q+vec2(e.x,0.)),B=texture(pic,q-vec2(e.x,0.)),C=texture(pic,q+vec2(0.,e.y)),D=texture(pic,q-vec2(0.,e.y));
+ vec4 c=texture(pic,q);vec2 e=px*fat*.9;float d=z(q),i=1./d;o=vec4(c.rgb,1.);if(d>=50.||abs(c.a*64.-${KIND.beam+1}.)<.5)return;
  float step_=max(abs(1./z(q+vec2(e.x,0.))+1./z(q-vec2(e.x,0.))-2.*i),abs(1./z(q+vec2(0.,e.y))+1./z(q-vec2(0.,e.y))-2.*i))*d;
  float turn=max(length(texture(nor,q+vec2(e.x,0.)).xyz-texture(nor,q-vec2(e.x,0.)).xyz),length(texture(nor,q+vec2(0.,e.y)).xyz-texture(nor,q-vec2(0.,e.y)).xyz));
- float same=1.-smoothstep(.10,.22,max(max(length(A.rgb-c.rgb),length(B.rgb-c.rgb)),max(length(C.rgb-c.rgb),length(D.rgb-c.rgb))));
- float line=max(smoothstep(.02,.05,step_),smoothstep(.42,.7,turn)*(1.-smoothstep(9.,16.,d)))*same*(1.-smoothstep(24.,50.,d));
- if(abs(c.a*64.-${KIND.beam+1}.)<.5)line=0.;
+ float line=max(smoothstep(.02,.05,step_),smoothstep(.42,.7,turn)*(1.-smoothstep(9.,16.,d)));if(line<=0.)return;
+ vec4 A=texture(pic,q+vec2(e.x,0.)),B=texture(pic,q-vec2(e.x,0.)),C=texture(pic,q+vec2(0.,e.y)),D=texture(pic,q-vec2(0.,e.y));float same=1.-smoothstep(.10,.22,max(max(length(A.rgb-c.rgb),length(B.rgb-c.rgb)),max(length(C.rgb-c.rgb),length(D.rgb-c.rgb))));
+ line*=same*(1.-smoothstep(24.,50.,d));
  float lum=dot(c.rgb,vec3(.3,.6,.1));vec3 pen=lum>.42?ink[1*3]:lum>.17?ink[0*3+1]:lum>.10?ink[2*3]:ink[1*3+0];
  o=vec4(mix(c.rgb,pen,line*.92),1.);}`})
 const printMat=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,depthTest:false,depthWrite:false,uniforms:{pic:{value:null},px:{value:new THREE.Vector2},tick:{value:0},fat:{value:1},wash:{value:new THREE.Vector4(0,0,0,0)},iris:{value:0},pain:{value:0},centre:{value:new THREE.Vector2(.5,.5)}},vertexShader:passV,fragmentShader:`precision highp float;in vec2 u;out vec4 o;uniform sampler2D pic;uniform vec2 px,centre;uniform float tick,fat,iris,pain;uniform vec4 wash;
@@ -156,7 +159,7 @@ const lamps=[],fixed=[],lampCam=new THREE.PerspectiveCamera(60,1,.12,30);camera.
 const layer=(o,n)=>{o.traverse(m=>m.layers.set(n));return o}
 function aimLamp(l,d){lampCam.fov=Math.min(170,l.angle*2*57.3+4);lampCam.far=l.reach+1;lampCam.near=l.near||.12;lampCam.up.set(Math.abs(d.y)>.95?1:0,Math.abs(d.y)>.95?0:1,0);lampCam.position.copy(l.pos);lampCam.lookAt(l.pos.clone().add(d));lampCam.updateProjectionMatrix();lampCam.updateMatrixWorld()}
 const wayOf=l=>l.dir||(l.dir=l.to.clone().sub(l.pos).normalize())
-function tileOf(target,x,y,s){target.scissorTest=true;target.viewport.set(x,y,s,s);target.scissor.set(x,y,s,s);renderer.setRenderTarget(target);renderer.clear();renderer.render(scene,lampCam)}
+function tileOf(target,x,y,s){target.scissorTest=true;target.viewport.set(x,y,s,s);target.scissor.set(x,y,s,s);renderer.setRenderTarget(target);renderer.clear(false,true,false);renderer.render(scene,lampCam)}
 let around=null // set by the building: shows only the rooms a lamp can reach
 // still lamps are redrawn one per picture, the nearest and the longest waiting first; all at once only when a job starts
 let stillAll=true,stillNo=0;const nextStill=()=>{const l=fixed.filter(l=>l.on!==false&&!l.fresh);if(stillAll||l.length<2){stillAll=false;return null}stillNo++;const c=camera.position,key=l=>Math.hypot(l.pos.x-c.x,l.pos.z-c.z)+(typeof visible==='undefined'||[...l.rooms||[]].some(r=>visible.has(r))?0:25)-Math.min(40,stillNo-(l.drawn||0))*1.2;return l.reduce((a,b)=>key(b)<key(a)?b:a)}
@@ -169,7 +172,7 @@ function drawShadows(people){scene.overrideMaterial=depthMat
   list.forEach((l,k)=>{aimLamp(l,wayOf(l));lampCam.layers.set(1);lampCam.layers.enable(3);tileOf(folk,k%4*TILE,(k>>2)*TILE,TILE)});if(dirty)fixTex.needsUpdate=true}
  scene.overrideMaterial=null}
 let folkLamps=null;const sky=new THREE.Color(INK.coal).setHex(INK.coal,THREE.LinearSRGBColorSpace)
-function draw(){drawShadows(folkLamps);lod();renderer.setRenderTarget(sheet);renderer.setClearColor(sky,1);renderer.clear();renderer.render(scene,camera);full.material=lineMat;lineMat.uniforms.near.value=camera.near;lineMat.uniforms.far.value=camera.far;renderer.setRenderTarget(lined);renderer.render(flat,flatCam);full.material=printMat;renderer.setRenderTarget(null);renderer.render(flat,flatCam)}
+function draw(){scene.updateMatrixWorld();scene.matrixWorldAutoUpdate=false;drawShadows(folkLamps);lod();renderer.setRenderTarget(sheet);renderer.setClearColor(sky,1);renderer.clear();renderer.render(scene,camera);scene.matrixWorldAutoUpdate=true;full.material=lineMat;lineMat.uniforms.near.value=camera.near;lineMat.uniforms.far.value=camera.far;renderer.setRenderTarget(lined);renderer.render(flat,flatCam);full.material=printMat;renderer.setRenderTarget(null);renderer.render(flat,flatCam)}
 
 // ---- sculpted models
 const shapes={},bytes=s=>s instanceof ArrayBuffer?s:Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer
@@ -178,4 +181,4 @@ function shape(name){if(shapes[name])return shapes[name];const src=(typeof peopl
  g.computeBoundingBox();g.size=g.boundingBox.getSize(new THREE.Vector3).divideScalar(4000);const m=g.boundingBox.getCenter(new THREE.Vector3).divideScalar(4000);g.boundingSphere=new THREE.Sphere(m,g.size.length()/2);return shapes[name]=g}
 // plain shapes made here in metres: one kind for the whole shape
 const made=(g,kind)=>{const n=g.attributes.position.count,t=new Uint8Array(n*2);for(let i=0;i<n;i++){t[i*2]=KIND[kind];t[i*2+1]=255}g.setAttribute('tint',new THREE.BufferAttribute(t,2));return g},plain=inkMaterial({plain:true}),flatThing=(g,kind,mat=plain)=>new THREE.Mesh(made(g,kind),mat)
-const stuff=inkMaterial(),thing=(name,mat=stuff)=>new THREE.Mesh(shape(name),mat)
+const stuff=inkMaterial(),many=inkMaterial(),thing=(name,mat=stuff)=>new THREE.Mesh(shape(name),mat)

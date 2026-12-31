@@ -10,7 +10,7 @@ const placed=(M,h)=>({at:V(...h.at).applyMatrix4(M),way:V(...h.way).transformDir
 const gunAt=(pos,dir,up)=>new THREE.Matrix4().compose(pos,basis(dir,up),ONE)
 function giveGun(b,kind){const G=GRIPS[kind],g=new THREE.Group;g.matrixAutoUpdate=false;g.matrix.copy(gripPistol);for(const n of G.parts)g.add(g[n]=thing(n));layer(g,1);g.kind=kind;g.G=G;g.hold=new THREE.Matrix4;b.give(-1,g);b.gun=g;return g}
 const muzzle=b=>{b.g.updateMatrixWorld(true);return V(...b.gun.G.muzzle).applyMatrix4(b.gun.matrixWorld)}
-const mixPose=(A,B,k)=>{const p=V(),q=new THREE.Quaternion,s=V(),p2=V(),q2=new THREE.Quaternion;A.decompose(p,q,s);B.decompose(p2,q2,s);return new THREE.Matrix4().compose(p.lerp(p2,k),q.slerp(q2,k),ONE)}
+const mixP=V(),mixP2=V(),mixS=V(),mixQ=new THREE.Quaternion,mixQ2=new THREE.Quaternion,mixPose=(A,B,k)=>{const p=mixP,q=mixQ,s=mixS,p2=mixP2,q2=mixQ2;A.decompose(p,q,s);B.decompose(p2,q2,s);return new THREE.Matrix4().compose(p.lerp(p2,k),q.slerp(q2,k),ONE)}
 // called at the end of move(). A calm or running thief carries a small gun in the hand that swings; the other hand joins for the low ready and to aim. m.ready 0: calm.
 // Where the gun is comes first, then the hands. m.aim 0..1, m.pitch down is positive, m.one = the left hand has something else to do
 function holdGun(b,dt,step,go,run,low){const m=b.m,p=b.p,g=b.gun,G=g.G,a=ease(m.aim),kick=m.kick,up=m.pitch,H=p.hip.y,Z=p.hip.z+low*.13,fwd=V(0,-Math.sin(up),Math.cos(up)),rise=V(0,Math.cos(up),Math.sin(up)),shake=m.sore>0?m.sore*.03*Math.sin(m.t*31):0
@@ -18,7 +18,7 @@ function holdGun(b,dt,step,go,run,low){const m=b.m,p=b.p,g=b.gun,G=g.G,a=ease(m.
  if(G.long){aimed=gunAt(V(-.125,H+.500-low*.03,Z+.05).addScaledVector(fwd,.365-kick*.05),tip,tipUp);ready=gunAt(V(-.10,H+.17+low*.10+step*.006*go,Z+.20),V(.66,-.42+low*.2,.62),V(.1,1,.2));p.twist-=.42*a;p.lookYaw+=.06*a;p.tilt=-.14*a}
  else{aimed=gunAt(V(-.025+shake,H+.565-low*.03+kick*.028,Z+.05).addScaledVector(fwd,.605-kick*.05),tip,tipUp);ready=gunAt(V(-.035,H+.265-low*.03+step*.006*go,Z+.285+low*.12),V(.10,-.62+low*.20,.78),V(0,.78,.62));p.tilt=.05*a}
  let M=mixPose(ready,aimed,a);const fast=run>.35&&!G.long,busy=m.reload||m.aim>.02,want=busy||m.ready!==0&&!fast?1:0;m.put=near(m.put||0,want,busy?16:9,dt);m.two=near(m.two||0,want&&!m.one?1:0,busy?14:8,dt);if(m.reload)M=mixPose(M,m.reload.gun(H,Z),m.reload.k)
- const R=placed(M,{at:[0,0,0],way:[0,0,1],back:[0,1,0]});{const W=M.clone().multiply(RIGHT);R.at.setFromMatrixPosition(W);R.way.set(0,0,1).transformDirection(W);R.back.set(0,1,0).transformDirection(W)}
+ const R={at:V(),way:V(),back:V()};{const W=M.clone().multiply(RIGHT);R.at.setFromMatrixPosition(W);R.way.set(0,0,1).transformDirection(W);R.back.set(0,1,0).transformDirection(W)}
  const arm=p.hand[-1];if(run<.6){arm.swing*=lerp(.55,1,run);arm.elbow+=.10*(1-run)}
  p.hand[-1]={...arm,mix:m.put>.995?1:m.put,at:R.at,way:R.way,back:R.back,pole:V(-.34,-1,-.28),reach:G.long?.10*a:.30*a+.12};p.curl[-1]=G.long?[1.15,1.2,.55]:[1.25,1.35,.55];p.trigger[-1]=m.aim>.5?[.55,.75]:[.12,.10]
  g.hold.copy(M);if(g.slide)g.slide.position.z=-.036*Math.max(kick>.35?(kick-.35)*1.5:0,m.empty?1:0);if(g.pump)g.pump.position.z=-.075*Math.max(0,Math.sin(clamp((m.pumpT||0)/.42)*Math.PI))

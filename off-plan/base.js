@@ -88,7 +88,7 @@ function dressSheet(){const c=sheetTex.image,g=c.getContext('2d'),k=SHEET.per,co
  if(save.intel.keys){word('steel key: Otis, Hank',46,18.2,1.35);word('box keys',47.6,22.6,1.35);word('phones',29.3,14.2,1.35);word('screens',16.7,14.2,1.35)}
  for(const [x,z] of plan.hack){const [a,b]=P(x,z);g.strokeStyle=col('red');g.lineWidth=.24*k;for(const r of [.7,1.25]){g.beginPath();g.arc(a,b,r*k,0,7);g.stroke()}}
  sheetTex.needsUpdate=true}
-function hackMark(){if(!save.crew||plan.line.length<2)return false;const q=fromPaper(plan.pen);let b=null,d=9;for(const p of plan.line){const e=Math.hypot(p[0]-q[0],p[1]-q[1]);if(e<d){d=e;b=p}}if(d>4)return false;const i=plan.hack.findIndex(h=>Math.hypot(h[0]-b[0],h[1]-b[1])<2);if(i>=0)plan.hack.splice(i,1);else{if(plan.hack.length>1)plan.hack.shift();plan.hack.push(b.slice())}dressSheet();return true}
+function hackMark(){if(!save.crew||plan.line.length<2)return false;const q=fromPaper(plan.pen);let b=null,d=9;for(const p of plan.line){const e=Math.hypot(p[0]-q[0],p[1]-q[1]);if(e<d){d=e;b=p}}if(d>4)return false;const i=plan.hack.findIndex(h=>Math.hypot(h[0]-b[0],h[1]-b[1])<2);if(i>=0)plan.hack.splice(i,1);else{if(plan.hack.length>1)plan.hack.shift();plan.hack.push(b.slice())}plan.changed=true;dressSheet();return true}
 // ---- what the line is worth: doors on it, seconds, eyes that cross it
 function doorsOn(line){const l=[];for(const p of line)for(const d of DOORS){if(d.k==='vault'||d.k==='flap')continue;const a=d.flat?Math.abs(p[0]-d.x)<d.w/2+.1&&Math.abs(p[1]-d.z)<.5:Math.abs(p[1]-d.z)<d.w/2+.1&&Math.abs(p[0]-d.x)<.5;if(a&&!l.includes(d))l.push(d)}return l}
 const freeWay=d=>!d.lock||plan.entry==='back'&&d.k==='roller'||plan.entry==='side'&&(d.k==='gate'||d.k==='steel'&&d.lock==='staff')

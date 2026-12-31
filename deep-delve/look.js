@@ -23,7 +23,7 @@ vec3 lightAt(vec3 p,vec3 n,float open,float sky){
 // pen strokes that thicken as it gets darker; world space, so they stay put
 #ifndef CORNERS
 float strokes(vec3 p,vec3 n,float tone,float dist){vec3 a=abs(n);vec2 q=a.y>a.x&&a.y>a.z?p.xz:a.x>a.z?p.zy:p.xy;float wob=vnoise(p*.9)*1.6;
- float s=dot(q,vec2(.8,.6))*9.+wob,w=fwidth(s),line=abs(fract(s)-.5)*2.;float breaks=vnoise(vec3(q*3.2,floor(s)*7.));
+ float s=dot(q,vec2(.8,.6))*9.+wob,w=fwidth(s),line=abs(fract(s)-.5)*2.;if(tone>=.36||dist>=16.)return 0.;float breaks=vnoise(vec3(q*3.2,floor(s)*7.));
  float thick=clamp((.36-tone)*1.5,0.,.42)*smoothstep(.42,.62,breaks);return fade(thick+w*1.5,thick-w*.5,line)*step(.001,thick)*fade(1.,.35,w)*fade(16.,7.,dist);}
 #endif
 vec3 stepped(vec3 c){float l=max(c.r,max(c.g,c.b));if(l<.0001)return c;float k=l*5.,f=floor(k)+smoothstep(.25,.75,fract(k));c*=mix(1.,f/5./l,.55*smoothstep(.06,.3,l));return c/max(1.,l/(.95+.25*(1.-exp(-max(0.,l-.95)*1.2))));}
@@ -53,7 +53,7 @@ void main(){vec3 n=normalize(vn),b=pow(abs(n),vec3(8.));b/=b.x+b.y+b.z;float big
  float hot=0.;for(int i=0;i<${ZONES};i++){float r=zone[i].w;if(r<=0.)continue;float q=length((vp-zone[i].xyz)*vec3(.8,1.3,.8))+(big-.5)*5.+(mid-.5)*2.;if(q<r*1.35+1.5){id=zoneKind[i]<3.5?5.+zoneKind[i]:14.+zoneKind[i];hot=fade(r*1.35+1.5,r*.9,q);}}
  float heart=step(21.5,id);id=min(id,21.);
  vec3 c=tri(id,vp*.42,b,vnoise(vp*.55+9.)+(mid-.5)*.12);
- vec3 g=vec3(vnoise(vp*3.1+vec3(.3,0.,0.)),vnoise(vp*3.1+vec3(0.,.3,0.)),vnoise(vp*3.1+vec3(0.,0.,.3)))-vnoise(vp*3.1);n=normalize(n-g*1.1*fade(14.,4.,far));
+ if(far<14.){vec3 g=vec3(vnoise(vp*3.1+vec3(.3,0.,0.)),vnoise(vp*3.1+vec3(0.,.3,0.)),vnoise(vp*3.1+vec3(0.,0.,.3)))-vnoise(vp*3.1);n=normalize(n-g*1.1*fade(14.,4.,far));}
  // the paint has thickness: light and dark strokes catch the lamp
  if(far<11.){float H=dot(c,vec3(.35,.5,.15));vec3 sx=dFdx(vp),sy=dFdy(vp),r1=cross(sy,n),r2=cross(n,sx);float det=dot(sx,r1);n=normalize(abs(det)*n-sign(det)*(clamp(dFdx(H),-.2,.2)*r1+clamp(dFdy(H),-.2,.2)*r2)*.055*fade(11.,3.,far));}
  c*=.86+.3*vnoise(vp*.13+5.);if(id==1.)c=mix(vec3(dot(c,vec3(.4,.45,.15))),c,.62)*vec3(.86,.82,.84);
@@ -66,7 +66,9 @@ void main(){vec3 n=normalize(vn),b=pow(abs(n),vec3(8.));b/=b.x+b.y+b.z;float big
  float top=vx.y*smoothstep(.45,.8,normalize(vn).y+(mid-.5)*.5)*smoothstep(-2.2,-.5,vp.y);if(top>0.)c=mix(c,vec3(1.05,.80,.52)*(.42+.95*dot(c,vec3(.5,.4,.1))),top*.8*smoothstep(.3,.42,vnoise(vp*.5+3.)+top*.25));
  // fresh wounds: the rock breaks into flat, tilted faces, and a few sharp cracks run out from the blow
 #ifdef CRACKED
- {vec3 mid,id=face(vp*3.1,mid),at=vp+mid/3.1;float hurt=0.,cut=0.,lip=0.,chalk=0.;vec3 lean=vec3(0.);
+ // only near a fresh one: finding the broken face is the dearest thing in this shader
+ bool fresh=false;for(int i=0;i<${SCARS};i++)if(time-scar[i].w<=14.&&length(vp-scar[i].xyz)<=scarSize*2.6)fresh=true;
+ if(fresh){vec3 mid,id=face(vp*3.1,mid),at=vp+mid/3.1;float hurt=0.,cut=0.,lip=0.,chalk=0.;vec3 lean=vec3(0.);
   for(int i=0;i<${SCARS};i++){float age=time-scar[i].w;if(age>14.)continue;vec3 e=vp-scar[i].xyz;float d=length(e),R=scarSize;if(d>R*2.6)continue;
    hurt=max(hurt,step(length(at-scar[i].xyz),R*(1.02+.3*id.x))*fade(14.,10.,age));chalk=max(chalk,fade(R*.5,0.,d+(vnoise(vp*5.)-.5)*.25)*fade(5.,1.,age));
    float show=scarN[i].w>=0.?fade(6.,4.,age):0.;if(show<=0.)continue;vec3 N=scarN[i].xyz,X=normalize(cross(N,abs(N.y)<.8?vec3(0.,1.,0.):vec3(1.,0.,0.))),Y=cross(N,X);vec2 q=vec2(dot(e,X),dot(e,Y));if(abs(dot(e,N))>R*1.3)continue;float s0=scarN[i].w,grow=smoothstep(0.,.11,age);
@@ -111,7 +113,7 @@ void main(){vec4 g=texture(noiseTex,u/px/256.*.045);vec2 q=u+(g.rg-.5)*px*2.4; /
  col=mix(col,vec3(.05,.032,.04),line*.88);
  float grain=texture(noiseTex,u/px/256.+vec2(tick*.37,tick*.61)).r-.5,paper=texture(noiseTex,u/px/256.*.33).g-.5;col*=1.+grain*.07+paper*.05;
  vec2 v=u-.5;col*=1.-dot(v,v)*.75;
- float rim=length(v*vec2(1.,1.12))*1.42+(texture(noiseTex,u*vec2(.09,.05)+.3).r-.5)*.28+(texture(noiseTex,u*.6).g-.5)*.07,edge=1.12-feel.a*.72;if(feel.a>.01&&rim>edge)col=rim<edge+.012?mix(col,vec3(.08,.05,.06),.7):mix(col,feel.rgb*(.75+.25*step(.5,texture(noiseTex,u*1.7).b)),.3+.5*feel.a);o=vec4(col,1.);}`})
+ if(feel.a>.01){float rim=length(v*vec2(1.,1.12))*1.42+(texture(noiseTex,u*vec2(.09,.05)+.3).r-.5)*.28+(texture(noiseTex,u*.6).g-.5)*.07,edge=1.12-feel.a*.72;if(rim>edge)col=rim<edge+.012?mix(col,vec3(.08,.05,.06),.7):mix(col,feel.rgb*(.75+.25*step(.5,texture(noiseTex,u*1.7).b)),.3+.5*feel.a);}o=vec4(col,1.);}`})
  const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),mat);quad.frustumCulled=false;const scene=new THREE.Scene;scene.add(quad);return{cam,mat,scene}}
 // square paintings from the three sheets (paint.cjs already made them repeat)
 async function loadPaint(...srcs){const T=512,c=document.createElement('canvas');c.width=c.height=T;const g=c.getContext('2d',{willReadFrequently:true}),sizes=[3,3,2],data=new Uint8Array(T*T*4*22)

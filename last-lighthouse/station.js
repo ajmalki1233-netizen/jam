@@ -203,8 +203,8 @@ const stepKinds={
    if(this.line)this.line.visible=false;if(this.wound>=1)return (this.tail=(this.tail||0)+dt)>.35
    const p=handOn(cy),far=Math.hypot(p.x-cx,p.z-cz);if(cur.hit&&far<r*2.2){this.going=true;this.was=null;sound('lift',0,.6)}if(!cur.down)this.going=false;craft.hot=this.going||far<r*2.2
    if(this.going&&far>.008){const a=Math.atan2(p.x-cx,p.z-cz),turn=this.was===null?0:wrap(a-this.was);this.was=a;this.sum+=turn;const k=Math.min(1,Math.max(this.wound,Math.abs(this.sum)/(tau*turns)));this.click=(this.click||0)+Math.abs(turn);if(this.click>1.1){this.click=0;sound(noise,0,.9);nudge(.1)}this.wound=k;show(k,this.sum);if(k===1){sound('metal',0,.7);nudge(.6)}}
-   hint(0,placeP.set(cx,cy,cz),r);if(!this.going){const a=clock*3;hint(1,placeP.set(cx+Math.sin(a)*r,cy,cz-Math.cos(a)*r),.011)}
    if(this.line&&this.going){const e=new V3(p.x,p.y,p.z),f=new V3(cx,cy,cz);this.line.visible=true;this.line.position.copy(e).lerp(f,.5);this.line.scale.set(2.2,2.2,e.distanceTo(f));this.line.lookAt(e)}
+   hint(0,placeP.set(cx,cy,cz),r);if(!this.going){const a=clock*3;hint(1,placeP.set(cx+Math.sin(a)*r,cy,cz-Math.cos(a)*r),.011)}
   },
   done(){this.wound=1;if(this.line)this.line.visible=false;show(1,this.sum)}})
 }

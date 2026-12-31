@@ -51,12 +51,12 @@ function puff(p,n,color,{speed=1,up=.6,size=.12,life=.7,glow=0,fall=1.5,grow=1.6
  }
 }
 function stepDots(dt){
- dots.forEach((d,i)=>{
-   if(d.life<=0){dotCol[i*4+3]=0;return}
+ for(let i=0;i<dots.length;i++){const d=dots[i]
+   if(d.life<=0){dotCol[i*4+3]=0;continue}
    d.life-=dt;d.v.y-=d.fall*dt;d.p.addScaledVector(d.v,dt)
    const k=Math.max(0,d.life/d.span)
    d.p.toArray(dotPos,i*3);dotCol.set(d.color,i*4);dotCol[i*4+3]=d.alpha*Math.min(1,k*1.7);dotSize[i*2]=d.size*(1+(d.grow-1)*(1-k));dotSize[i*2+1]=d.glow
- })
+ }
  for(const n of ['position','tint','look'])dotGeo.attributes[n].needsUpdate=true
 }
 // Spreading rings on the water.

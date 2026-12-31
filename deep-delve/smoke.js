@@ -20,5 +20,5 @@ function moveSmoke(dt){const T=U.time.value
   v.x+=(Math.sin(p.y*1.9+T*.8+s)*.2+Math.sin(p.z*2.7-T*.5)*.12+out-v.x)*f;v.y+=(b.rise+Math.sin(p.x*2.3+T*.7+s)*.08-v.y)*f;v.z+=(Math.cos(p.y*1.7-T*.6+s)*.2+Math.sin(p.x*2.5+T*.4)*.12+out*.35-v.z)*f
   p.addScaledVector(v,dt);b.r=b.size*(.5+.75*(1-Math.exp(-b.t*4))+b.grow*.42*b.t/b.life);const into=solid(p.x,p.y,p.z)+Math.min(b.r*.45,.3);if(into>0){slope(p.x,p.y,p.z,n);p.addScaledVector(n,Math.min(into,dt*2.5));const q=v.dot(n);if(q<0)v.addScaledVector(n,-q)}
   b.rot+=b.spin*dt*(1-b.t/b.life*.6);b.d=p.distanceToSquared(camera.position)}
- puffs.sort((a,b)=>b.d-a.d);let i=0;for(const b of puffs){const t=b.t/b.life;puffAt.set([b.p.x,b.p.y,b.p.z,b.r],i*4);puffTone.set([...b.c,b.seed],i*4);puffState.set([t,b.rot,Math.min(1,b.t*14)*.9*(1-t*t*.55)],i*3);i++}
+ puffs.sort((a,b)=>b.d-a.d);let i=0;for(const b of puffs){const t=b.t/b.life;const a=i*4,s=i*3;puffAt[a]=b.p.x;puffAt[a+1]=b.p.y;puffAt[a+2]=b.p.z;puffAt[a+3]=b.r;puffTone[a]=b.c[0];puffTone[a+1]=b.c[1];puffTone[a+2]=b.c[2];puffTone[a+3]=b.seed;puffState[s]=t;puffState[s+1]=b.rot;puffState[s+2]=Math.min(1,b.t*14)*.9*(1-t*t*.55);i++}
  puffGeo.instanceCount=i;if(i)for(const k of ['at','tone','state'])puffGeo.attributes[k].needsUpdate=true}

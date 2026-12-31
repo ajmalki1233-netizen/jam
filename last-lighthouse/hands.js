@@ -154,7 +154,7 @@ function handView(dt,playing){
      if(h.id==='handlamp')h.item.rotation.set(Math.sin(f*2)*pace*.09+Math.sin(clock*2.3)*.03,0,Math.sin(f)*pace*.14-lag.x*2)
    }
    p.x+=lag.x*(h.mirrored?-1:1);p.y-=lag.y+clamp(hopSpeed*.008,-.05,.03);p.y-=.42*h.low*h.low
-   moveHand(h,dt,p,q.clone(),bends,speed,grip)
+   moveHand(h,dt,p,q,bends,speed,grip)
  }
  if(meal)dressMeal(meal)
 }
@@ -187,7 +187,7 @@ const biteable={
 Object.assign(biteable,{loafhot:{...biteable.loaf,color:0xffe2a0},fishhot:{...biteable.fish,color:0xf6d3b0},cheesehot:{...biteable.cheese,color:0xffb83e}})
 const biteU={bites:{value:[new T.Vector4(),new T.Vector4(),new T.Vector4()]}}
 // Teeth leave scallops, not a clean ball.
-const biteCode='uniform vec4 bites[3];bool gone(vec3 p,float k){for(int i=0;i<3;i++){vec3 d=p-bites[i].xyz;float a=atan(d.z,d.y),r=bites[i].w*(1.+.055*abs(sin(a*4.5))+.03*sin(d.x*190.+d.y*130.));if(dot(d,d)<r*r*k)return true;}return false;}\n'
+const biteCode='uniform vec4 bites[3];bool gone(vec3 p,float k){for(int i=0;i<3;i++){if(bites[i].w==0.)continue;vec3 d=p-bites[i].xyz;float a=atan(d.z,d.y),r=bites[i].w*(1.+.055*abs(sin(a*4.5))+.03*sin(d.x*190.+d.y*130.));if(dot(d,d)<r*r*k)return true;}return false;}\n'
 const bitten=Object.fromEntries(['paint','metal','cloth'].map(kind=>{
  const from=skins[kind],m=from.clone();m.side=T.DoubleSide;m.customProgramCacheKey=()=>'bitten'
  m.onBeforeCompile=o=>{from.onBeforeCompile(o);Object.assign(o.uniforms,biteU);o.vertexShader=o.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vItem;').replace('#include <begin_vertex>','#include <begin_vertex>\nvItem=position;')

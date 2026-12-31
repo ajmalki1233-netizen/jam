@@ -24,6 +24,7 @@ function clearLine(ax,az,bx,bz,bad){
 }
 const sees=(ax,az,bx,bz)=>clearLine(ax,az,bx,bz,tall),freeWay=(ax,az,bx,bz)=>clearLine(ax,az,bx,bz,isShut)
 // Counts outward from every open square near the prey that has it in view.
+const beside=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]
 function flood(tx,tz){
  steps_.fill(-1);let head=0,tail=0
  for(let wide=1.5;wide<14&&!tail;wide+=2)for(let j=cellOf(tz-wide);j<=cellOf(tz+wide);j++)for(let i=cellOf(tx-wide);i<=cellOf(tx+wide);i++){
@@ -31,7 +32,7 @@ function flood(tx,tz){
  }
  while(head<tail){
    const k=queue_[head++],i=k%gridN,j=(k-i)/gridN
-   for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
+   for(const [a,b] of beside){
      const u=i+a,v=j+b,q=v*gridN+u;if(u<0||v<0||u>=gridN||v>=gridN||closed[q]||steps_[q]>=0||a&&b&&(closed[j*gridN+u]||closed[v*gridN+i]))continue
      steps_[q]=steps_[k]+1;queue_[tail++]=q
    }
@@ -69,7 +70,7 @@ function huntStep(e,dt){
  }else if(h.goal&&!away&&Math.hypot(h.x-x,h.z-z)<20&&sees(h.x,h.z,x,z)){h.goal=null;h.lost=0;cry('roar',p,.8,voice[k])}
  if((h.think=(h.think||0)-dt)<=0){
    h.think=.3;if(clock-surveyed>.25||clock<surveyed){surveyed=clock;survey()}
-   const [tx,tz]=h.goal||[x,z];flood(tx,tz);h.way=nextPoint(h.x,h.z,tx,tz)
+   const [tx,tz]=h.goal||[x,z];if(freeWay(h.x,h.z,tx,tz))h.way=[tx,tz];else{flood(tx,tz);h.way=nextPoint(h.x,h.z,tx,tz)}
  }
  let [wx,wz]=h.way;if(!h.goal&&freeWay(h.x,h.z,x,z))[wx,wz]=[x,z]
  const dx=wx-h.x,dz=wz-h.z,far=Math.hypot(dx,dz),near=Math.hypot(x-h.x,z-h.z),stop=h.goal?.25:away?nose(e)+1.4:nose(e)*.6

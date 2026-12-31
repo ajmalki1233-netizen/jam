@@ -2,6 +2,7 @@
 // A body that has let go: sixteen points joined by sticks, dropped from the exact pose and speed of the moment, against the floor, walls and furniture
 const P_={hL:0,hR:1,sL:2,sR:3,neck:4,head:5,eL:6,eR:7,wL:8,wR:9,kL:10,kR:11,aL:12,aR:13,tL:14,tR:15},FAT=[.115,.115,.085,.085,.07,.10,.05,.05,.04,.04,.062,.062,.05,.05,.03,.03],HEAVY=[4,4,3,3,2,2,1,1,.7,.7,1.6,1.6,1,1,.7,.7]
 const TOE=[.115,.02,.135],JOINT=s=>[[LEGS[s],HIP],[ARMS[s]+1,SHO],[ARMS[s]+2,ELB],[ARMS[s]+3,WRI],[LEGS[s]+1,KNEE],[LEGS[s]+2,ANK],[LEGS[s]+2,TOE]]
+const HINGE_L=V(),HINGE_F=V()
 class Limp{
  // push: {at, dir, power} in the world; v: how fast the body was going
  constructor(b,v,push){this.b=b;this.t=0;this.still=0;b.g.updateMatrixWorld(true);const W=b.g.matrixWorld,X=[];const get=(i,q,s)=>at(q,s).applyMatrix4(b.bones[i].matrixWorld).applyMatrix4(W)
@@ -20,7 +21,7 @@ class Limp{
    for(let i=0;i<16;i++)this.wall(i,n===8)}
   this.rub(lerp(.055,.022,free));for(let i=0;i<16;i++)moved=Math.max(moved,X[i].distanceTo(O[i]));return moved}
  // the middle joint may not pass the line between its ends by more than `slack` towards -way. Pushes are shared, so a body never moves itself along
- hinge(a,m,b,F,way,slack,k){const X=this.X,L=V().subVectors(X[b],X[a]),f=F.clone().addScaledVector(L,-F.dot(L)/Math.max(1e-6,L.lengthSq())),e=((X[a].x+X[b].x)/2-X[m].x)*f.x+((X[a].y+X[b].y)/2-X[m].y)*f.y+((X[a].z+X[b].z)/2-X[m].z)*f.z,q=f.lengthSq(),over=m<2?-(e*way)-slack:e*way-slack*q;if(over<=0)return;const c=over*k*way*(m<2?-1:1),M=HEAVY[m],E=HEAVY[a]+HEAVY[b],w=E/(M+E);X[m].addScaledVector(f,c*w);X[a].addScaledVector(f,-c*(1-w));X[b].addScaledVector(f,-c*(1-w))}
+ hinge(a,m,b,F,way,slack,k){const X=this.X,L=HINGE_L.subVectors(X[b],X[a]),f=HINGE_F.copy(F).addScaledVector(L,-F.dot(L)/Math.max(1e-6,L.lengthSq())),e=((X[a].x+X[b].x)/2-X[m].x)*f.x+((X[a].y+X[b].y)/2-X[m].y)*f.y+((X[a].z+X[b].z)/2-X[m].z)*f.z,q=f.lengthSq(),over=m<2?-(e*way)-slack:e*way-slack*q;if(over<=0)return;const c=over*k*way*(m<2?-1:1),M=HEAVY[m],E=HEAVY[a]+HEAVY[b],w=E/(M+E);X[m].addScaledVector(f,c*w);X[a].addScaledVector(f,-c*(1-w));X[b].addScaledVector(f,-c*(1-w))}
  facing(){const X=this.X,x=V().subVectors(X[0],X[1]).add(V().subVectors(X[2],X[3])),y=V().addVectors(X[2],X[3]).sub(X[0]).sub(X[1]);const f=x.cross(y).normalize();if(f.lengthSq()>.5)this.front=f;return this.front}
  wall(i,last){const x=this.X[i],o=this.O[i],r=FAT[i];if(x.y<r){x.y=r;if(last){o.x+=(x.x-o.x)*.16;o.z+=(x.z-o.z)*.16;o.y=x.y+(o.y-x.y)*.1}}
   const l=HASH.get(Math.floor(x.x/2)*4096+Math.floor(x.z/2));if(l)for(const s of l){if(s.off||x.x<s.x0-r||x.x>s.x1+r||x.z<s.z0-r||x.z>s.z1+r||x.y<s.y0-r||x.y>s.y1+r)continue;const a=[x.x-s.x0+r,s.x1-x.x+r,x.z-s.z0+r,s.z1-x.z+r,s.wall?9:(s.y1-x.y+r)*.8],m=a.indexOf(Math.min(...a));const e=Math.min(.02,m===4?s.y1+r-x.y:a[m]),c=m<2?'x':m<4?'z':'y',w=m===0||m===2?-e:e;x[c]+=w;o[c]+=w;if(last){o.lerp(x,.12);if((x[c]-o[c])*w<0)o[c]=x[c]}}}

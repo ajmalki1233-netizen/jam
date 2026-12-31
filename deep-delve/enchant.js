@@ -28,7 +28,7 @@ function auraMat(base,low){const m=base.clone();m.uniforms={...base.uniforms,...
   if(charm<.5){float e=abs(vnoise(vl*34.+vec3(0.,-t*.35,0.))-.5);f=fade(.11,.02,e)*(.65+.35*sin(t*4.+vl.y*40.));col*=1.-.35*up;}
   else if(charm<1.5){float s=fract(vl.y*9.-t*.5+atan(vl.x,vl.z)*.32+vnoise(vl*20.)*.4);f=smoothstep(.55,.62,s)*fade(1.,.9,s)*.8;}
   else if(charm<2.5){float k=floor(t*13.),e=abs(vnoise(vl*vec3(38.,16.,38.)+k*7.3)-.5);f=fade(.05,.012,e)*step(.3,fract(sin(k*91.7)*437.5));}
-  else if(charm<3.5){float s=smoothstep(.62,.5,1.-(vnoise(vl*46.)*.75+vnoise(vl*17.)*.35));col=mix(col,vec3(.62,.84,.98)*(.5+lit*.8),s*.9*up);f=step(.93,vnoise(floor(vl*90.)*1.37))*(.5+.5*sin(t*3.+vl.y*70.));}
+  else if(charm<3.5){float s=fade(.62,.5,1.-(vnoise(vl*46.)*.75+vnoise(vl*17.)*.35));col=mix(col,vec3(.62,.84,.98)*(.5+lit*.8),s*.9*up);f=step(.93,vnoise(floor(vl*90.)*1.37))*(.5+.5*sin(t*3.+vl.y*70.));}
   else if(charm<4.5)f=fade(.2,.06,abs(fract(vl.y*5.+vnoise(vl*13.+t*.2)*1.3-t*.8)-.5))*.75;
   else if(charm<5.5)f=fade(.12,.05,abs(fract(vl.y*6.-t*.9)-.5));
   else if(charm<6.5){vec3 g=mix(vec3(.48,.24,.04),vec3(1.,.82,.3),smoothstep(.05,.75,lit));col=mix(col,g*(.55+lit*.9),up*.95);f=smoothstep(.93,1.,sin(vl.y*16.+vl.z*9.-t*1.8))*.9;}

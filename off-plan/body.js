@@ -26,7 +26,7 @@ class Body{
  seenFrom(p){const d=Math.hypot(this.g.position.x-p.x,this.g.position.z-p.z),far=d>(this.far?8:9);if(far===this.far)return;this.far=far;this.mesh.visible=this.head.visible=!far;for(const m of [this.low,...this.lowHead.children])far?m.layers.enable(4):m.layers.disable(4)}
  give(s,mesh){this.hold[s].add(mesh);return mesh}
  // rotate about a point that itself has moved: the bone matrix takes bind-space points to posed ones
- set(i,q,from,to){this.bones[i].matrixWorld.compose(to.clone().sub(from.clone().applyQuaternion(q)),q,ONE)}
+ set(i,q,from,to){SET.copy(from).applyQuaternion(q);this.bones[i].matrixWorld.compose(SET.subVectors(to,SET),q,ONE)}
  solve(){const p=this.p,E=(x,y,z)=>new THREE.Quaternion().setFromEuler(new THREE.Euler(x,y,z,'YXZ')),Q=[],hq=E(p.hipPitch,p.hipYaw,p.hipRoll),sq=hq.clone().multiply(E(p.bend*.45,p.twist*.35,p.side*.45-p.hipRoll*.6)),cq=hq.clone().multiply(E(p.bend,p.twist,p.side-p.hipRoll)),go=(from,to,q,c)=>c.clone().sub(from).applyQuaternion(q).add(to)
   const spine=go(HIPS,p.hip,hq,SPINE),chest=go(SPINE,spine,sq,CHEST),neck=go(CHEST,chest,cq,NECK),lq=E(p.lookPitch,p.lookYaw,p.tilt||0),nq=cq.clone().slerp(lq,.45),head=go(NECK,neck,nq,HEAD);this.set(0,hq,HIPS,p.hip);this.set(1,sq,SPINE,spine);this.set(2,cq,CHEST,chest);this.set(3,nq,NECK,neck);this.set(4,lq,HEAD,head);this.head.matrix.compose(head.clone().add(V(0,-.012,.004).applyQuaternion(lq)),lq,ONE);this.lowHead.matrix.copy(this.head.matrix);this.lowHead.matrixWorldNeedsUpdate=true;this.eye=head.clone().add(V(0,.11,.06).applyQuaternion(lq));this.chest={q:cq,at:chest}
   for(const s of [1,-1]){const B=BIND[s],b_=ARMS[s],l=LEGS[s]
@@ -53,4 +53,4 @@ class Body{
   for(const m of this.head.children){const B=m.geometry.attributes.position.array,P=new Float32Array(B.length),v=V();for(let i=0;i<B.length;i+=3){v.set(B[i],B[i+1],B[i+2]).divideScalar(4000).applyMatrix4(this.head.matrix).toArray(P,i)}test(m.geometry,P,'head')}return best}
  mark(h){const H=this.mat.uniforms.hits.value,o=h.part==='head'?4:0;let i=o;while(i<o+3&&H[i].w>0)i++;H[i].set(h.on.x,h.on.y,h.on.z,.012);(this.wet||(this.wet=[])).push([i,.034+Math.random()*.02+(h.part==='head'?0:.022)])}
  bleed(dt){if(this.wet)for(const [i,to] of this.wet){const q=this.mat.uniforms.hits.value[i];q.w=near(q.w,to,1.1,dt)}}}
-const ONE=V(1,1,1)
+const ONE=V(1,1,1),SET=V()

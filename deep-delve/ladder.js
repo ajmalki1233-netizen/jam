@@ -35,7 +35,7 @@ function mendLadders(){for(const o of ladders())if(!o.path&&Math.hypot(o.x-me.p.
 
 // ---- climbing: you slide along the ladder's own line, so bumps in the wall cannot shake you
 let letGo=0,rise=0,over=null
-const BODY=.47,bodyOut=(o,y)=>{let m=-9;for(let h=.1;h<=1.6;h+=.3){const q=y+h>ladderTop(o)?aboveOf(o)||o:o;m=Math.max(m,outAt(q,y+h))}return m+BODY}
+const BODY=.47,bodyOut=(o,y)=>{let m=-9,up;const top=ladderTop(o);for(let h=.1;h<=1.6;h+=.3){const q=y+h>top?up||(up=aboveOf(o)||o):o;m=Math.max(m,outAt(q,y+h))}return m+BODY}
 const fits=(x,y,z)=>BALLS.every(([h,r])=>solid(x,y+h,z)+r*.8<.02)
 function ladderHere(){let best=null,bd=.62;for(const o of props)if(o.t==='ladder'&&me.p.y>o.y-.7&&me.p.y<ladderTop(o)+.1){const c=bodyOut(o,me.p.y),d=Math.hypot(o.x+o.nx*c-me.p.x,o.z+o.nz*c-me.p.z);if(d<bd){bd=d;best=o}}return best}
 // a ledge to stand on next to the ladder: straight over the top first, then the sides, then behind you

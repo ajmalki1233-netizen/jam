@@ -3,7 +3,7 @@ const $=s=>document.querySelector(s),V3=THREE.Vector3,clamp=(v,a,b)=>Math.max(a,
 THREE.ColorManagement.enabled=false
 // a browser may refuse storage, and a save may be damaged: then the game simply starts fresh
 const recall=k=>{try{const v=JSON.parse(localStorage[k]||'null');return v&&typeof v==='object'?v:null}catch{return null}}
-const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});document.body.prepend(renderer.domElement)
+const renderer=new THREE.WebGLRenderer({antialias:false,depth:false,stencil:false,powerPreference:'high-performance'});document.body.prepend(renderer.domElement)
 renderer.outputColorSpace=THREE.LinearSRGBColorSpace;renderer.autoClear=false
 const scene=new THREE.Scene,camera=new THREE.PerspectiveCamera(75,1,.05,900),ink=makeInk();scene.add(ground,camera);ink.mat.uniforms.far.value=900
 // the graphics slider, 0 to 1: .5 is one drawn pixel for each on the screen, 1 is half as many again each way
@@ -107,7 +107,7 @@ function scar(p,r,out){scarT=0;const now=U.time.value,i=nextScar%SCARS,fresh=now
 function chips(p,count,out,c,fast=1){for(let i=0;i<count;i++){tmp2.set(rnd(1,-1),rnd(1.2,-.1),rnd(1,-1)).addScaledVector(out,1.4).multiplyScalar(rnd(2.6,.9)*fast);const k=rnd(1.15,.75);bit(0,p,tmp2,rnd(.085,.03),rnd(1.1,.5),c.map(v=>v*k),9)}}
 function sparks(p,count,out,c=[1,.86,.5]){for(let i=0;i<count;i++){tmp2.set(rnd(1,-1),rnd(1,-1),rnd(1,-1)).addScaledVector(out,1).multiplyScalar(rnd(3.4,1));bit(2,p,tmp2,rnd(.16,.05),rnd(.34,.14),c,3)}}
 function moveBits(dt){for(let i=0;i<BITS;i++){const b=bits[i];if(b.on<=0){bk[i*3+1]=0;continue}b.on-=dt;const t=1-b.on/b.life;b.v.y-=b.drop*dt;if(b.kind===1)b.v.multiplyScalar(Math.exp(-dt*2.6));b.p.addScaledVector(b.v,dt);if(b.kind===0&&solid(b.p.x,b.p.y,b.p.z)>0){b.p.addScaledVector(b.v,-dt);b.v.multiplyScalar(-.3);b.v.y=Math.abs(b.v.y)}if(b.kind===4&&solid(b.p.x,b.p.y,b.p.z)>0){b.on=0;sound('drip',.16*Math.max(0,1-b.p.distanceTo(me.p)/12))}
-  bp.set([b.p.x,b.p.y,b.p.z],i*3);bc.set(b.c,i*3);bk.set([b.kind,b.size*(b.grow?1+t*b.grow:b.kind>1&&b.kind<4?Math.min(1,b.on/b.life*3):1),b.kind===1?t:(b.spin+(b.kind===0?t*2:0))%1],i*3)}
+  const j=i*3;bp[j]=b.p.x;bp[j+1]=b.p.y;bp[j+2]=b.p.z;bc.set(b.c,j);bk[j]=b.kind;bk[j+1]=b.size*(b.grow?1+t*b.grow:b.kind>1&&b.kind<4?Math.min(1,b.on/b.life*3):1);bk[j+2]=b.kind===1?t:(b.spin+(b.kind===0?t*2:0))%1}
  for(const k of ['position','color','kind'])bg.attributes[k].needsUpdate=true}
 
 // ---------------------------------------------------------------- ore and growths, shown only where the rock is open
@@ -254,9 +254,9 @@ function buildFar(){if(farMesh){scene.remove(farMesh);farMesh.geometry.dispose()
 const sky=new THREE.Mesh(new THREE.SphereGeometry(800,32,20),new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,side:THREE.BackSide,depthWrite:false,uniforms:U,vertexShader:'out vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);}',fragmentShader:glslShared+buried+`in vec3 d;out vec4 o;uniform float dusk;
 void main(){vec3 v=normalize(d);if(buried(v)){o=vec4(mood*.35,1.);return;}float h=v.y+(vnoise(v*vec3(9.,30.,9.))-.5)*.05;vec3 c=h<.06?vec3(.93,.66,.40):h<.16?vec3(.90,.58,.40):h<.30?vec3(.80,.50,.42):h<.5?vec3(.62,.44,.45):vec3(.44,.38,.46);c*=.96+.08*step(.5,vnoise(v*vec3(20.,90.,20.)));
  float s=distance(v,normalize(vec3(sun.x,.17,sun.z)));if(s<.095)c=s>.088?vec3(.35,.16,.12):vec3(.99,.88,.60);
- vec2 w=normalize(v.xz);float cl=vnoise(vec3(w.x*2.4+9.,v.y*16.,w.y*2.4+9.))*.7+vnoise(vec3(w.x*7.+20.,v.y*34.,w.y*7.+20.))*.3;float cc=cl-.18*abs(v.y-.24)*8.;if(v.y>.09&&cc>.56)c=cc<.575?vec3(.30,.18,.18):mix(vec3(.97,.84,.66),vec3(.86,.62,.52),step(vnoise(vec3(w.x*7.+20.,v.y*34.+1.2,w.y*7.+20.)),.45));
+ vec2 w=normalize(v.xz);if(v.y>.09){float cl=vnoise(vec3(w.x*2.4+9.,v.y*16.,w.y*2.4+9.))*.7+vnoise(vec3(w.x*7.+20.,v.y*34.,w.y*7.+20.))*.3;float cc=cl-.18*abs(v.y-.24)*8.;if(cc>.56)c=cc<.575?vec3(.30,.18,.18):mix(vec3(.97,.84,.66),vec3(.86,.62,.52),step(vnoise(vec3(w.x*7.+20.,v.y*34.+1.2,w.y*7.+20.)),.45));}
  for(int i=0;i<2;i++){float k=float(i),m=vnoise(vec3(w.x*(3.+k*2.)+k*20.+9.,3.,w.y*(3.+k*2.)+9.)),e=.012+(1.-k)*.03+smoothstep(.5,.56,m)*(.075-k*.03)+vnoise(vec3(w.x*30.+40.,7.,w.y*30.+40.))*.008;if(v.y<e)c=v.y>e-.0022?vec3(.16,.09,.10):(k<.5?vec3(.60,.38,.36):vec3(.50,.28,.24))*(.9+.2*step(.5,vnoise(vec3(w.x*60.+70.,v.y*40.,w.y*60.+70.))));}
- o=vec4(c*mix(vec3(.30,.24,.52),vec3(1.),dusk)*mix(.35,1.,dusk),1.);}`}));sky.renderOrder=-1;sky.frustumCulled=false;scene.add(sky)
+ o=vec4(c*mix(vec3(.30,.24,.52),vec3(1.),dusk)*mix(.35,1.,dusk),1.);}`}));sky.renderOrder=1; /* last of the solid things, so it is painted only where it shows */sky.frustumCulled=false;scene.add(sky)
 const campLights=[{x:1.2,y:.5,z:3.6,r:8,c:0xff9040,fire:1},{x:4.6,y:1.8,z:-2.6,r:6,c:0xffc880}]
 // the colour of the dark in every layer, then in every kind of cave
 const MOOD=[[.045,.038,.055],[.06,.04,.035],[.025,.05,.07],[.06,.052,.045],[.062,.04,.05],[.04,.03,.06],[.07,.05,.032],[.085,.04,.05],[.038,.03,.09],[.085,.022,.04],0,[.05,.085,.12],[.12,.04,.015],[.05,.075,.02],[.025,.085,.08],[.09,.05,.12]]

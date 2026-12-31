@@ -237,8 +237,9 @@ function mend(hole){
 const inRoom=()=>z>4.1&&z<11.78&&Math.abs(x)<3&&height<1
 const plain=(name,text)=>({name,text})
 // Everything in view that has something to say. act is what E does.
-function around(){
+function around(far=false){ // far: only what the lamp can pick out
  const list=[],add=(o,at,r,more)=>list.push({x:at.x,y:at.y,z:at.z,r,...o,...more}),inside=inRoom(),top=height>6
+ if(!far){
  if(top){
    add(state==='day'?{name:'Lens control',text:'Turns the great lens. There is nothing to light yet.',verb:'End day early',act:useLamp}:{name:'Lens control',text:'Take the light and search the sea.',verb:'Take the light',act:useLamp},{x:.75,y:topY+.95,z:-2.45},.6)
  }else if(inside){
@@ -260,6 +261,7 @@ function around(){
  if(!top&&!inside)for(const h of data.holes){const s=mendSpots[h.spot],at=mendAt(s);add(h.harm?{name:'Broken wall',text:'Something hit the tower here. Mending it gives back '+h.harm+' integrity.',verb:tool?'Mend it · 1 scrap':'Needs the toolbox',act:()=>mend(h)}:{name:'Mended wall',text:'Your work. It will hold.'},at,1.5,{reach:3.6,see:9})}
  if(state==='day'&&!carry)for(const id in data.sites){const [bx,by,bz]=buildAt[id],u=upgrades[id],n=data.sites[id];add({name:'Building site: '+u.name,text:u.text+' '+n+' of '+stepsOf(id)+' parts done.',verb:tool?(n?'Keep building':'Build it'):'Needs the toolbox',act:()=>build(id)},{x:bx,y:by,z:bz},.9,{reach:3.4,see:12})}
  for(const [name,text,sx,sy,sz,r,where] of sights)if(name!=='Iron stove'&&(where==='i')===inside&&(where==='t')===top)add({name,text},{x:sx,y:sy,z:sz},r,{see:where?3.4:6})
+ }
  for(const e of events)if(!e.done&&e.seen>0)add({name:e.kind===3&&e.lit<.6?'Ship?':e.spec.name,text:e.spec.text},{x:e.model.position.x,y:e.model.position.y+e.spec.mid,z:e.model.position.z},4,{see:130})
  return list
 }
@@ -268,7 +270,7 @@ function focus(){
  let best=null,score=1
  const ex=aim?camera.position.x:x,ey=aim?camera.position.y:visualHeight+hop+1.67,ez=aim?camera.position.z:z
  const c=Math.cos(pitch),dx=-Math.sin(heading)*c,dy=Math.sin(pitch),dz=-Math.cos(heading)*c
- for(const o of around()){
+ for(const o of around(aim)){
    if(aim&&!(o.see>99))continue
    const ox=o.x-ex,oy=o.y+(o.lift||0)-ey,oz=o.z-ez,d=Math.hypot(ox,oy,oz),along=ox*dx+oy*dy+oz*dz
    if(d>(o.see||4)||along<=0)continue
@@ -521,7 +523,7 @@ function tell(id,text){if(!told.has(id)){told.add(id);message(text)}}
 // The harpoon gun picks the nearest creature it can reach and fires by itself.
 let reload=0,harpoonLine=null
 function gunStep(dt){
- reload-=dt;const e=events.filter(e=>e.kind&&!e.done&&e.r<60).sort((a,b)=>a.r-b.r)[0];if(!e)return
+ reload-=dt;let e;for(const o of events)if(o.kind&&!o.done&&o.r<60&&(!e||o.r<e.r))e=o;if(!e)return
  const p=e.model.position,yaw=Math.atan2(gun.position.x-p.x,gun.position.z-p.z);gun.rotation.y+=wrap(yaw-gun.rotation.y)*Math.min(1,dt*3)
  if(reload>0||Math.abs(wrap(yaw-gun.rotation.y))>.2)return
  // Its flash and the line behind the bolt can be seen from the lamp. The hit counts when the bolt lands.
@@ -616,7 +618,8 @@ function movement(dt){
  const dx=(Math.cos(heading)*sx-Math.sin(heading)*sy)*pace/len,dz=(-Math.sin(heading)*sx-Math.cos(heading)*sy)*pace/len
  const ease=1-Math.exp(-22*dt)
  vx=mix(vx,still?0:dx,ease);vz=mix(vz,still?0:dz,ease)
- for(const [nx,nz] of [[x+vx*dt,z],[null,z+vz*dt]]){
+ for(let i=0;i<2;i++){
+   const nx=i?null:x+vx*dt,nz=i?z+vz*dt:z
    const ux=nx??x,far=Math.abs(nx===null?nz-z:ux-x),h=surface(ux,nz,far)
    if(h===null)continue
    const up=h-height;x=ux;z=nz;height=h
@@ -744,18 +747,18 @@ function compass(){
  ink.globalAlpha=1
 }
 const mark=document.querySelector('#mark'),dim=document.querySelector('#dim'),weak=document.querySelector('#weak')
-const carrying=document.querySelector('#carry');let shownNotice='',shownPrompt='',shownLoad=''
+const carrying=document.querySelector('#carry');let shownNotice='',shownPrompt='',shownLoad='',shownScope,shownMark
 function hudUpdate(){
  const s=seconds(),time=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
  const gauge=(name,v,max,low)=>'<div><span>'+name+'</span><meter min="0" max="'+max+'" low="'+low+'" optimum="'+max+'" value="'+v+'"></meter><span>'+Math.ceil(v)+'</span></div>'
  strip.innerHTML='<header><span>'+(state==='night'?'Night ':'Day ')+data.day+'</span><span>'+time+'</span></header>'+gauge('Integrity',data.hp,hull(),35)+gauge('Lamp oil',data.tank,tankSize(),12)+gauge('Hunger',data.fed,100,20)
   +'<footer><span>Fuel '+total(0)+'</span><span>Food '+data.stock[1].length+'</span><span>Scrap '+total(2)+'</span></footer>'
  const live=events.filter(e=>!e.done)
- scope.innerHTML=state==='night'?(data.today?'<div class="far">'+data.today+(data.today>1?' ships':' ship')+' guided · '+crateCount(pay())+' at dawn</div>':'')+live.map(e=>{
+ const scoped=state==='night'?(data.today?'<div class="far">'+data.today+(data.today>1?' ships':' ship')+' guided · '+crateCount(pay())+' at dawn</div>':'')+live.map(e=>{
    const d=wrap(e.bearing-heading),where=Math.abs(d)<.14?'•':d>0?'←':'→',ship=e.kind===0||e.kind===3&&e.lit<.6
    if(!e.seen&&!has('bells'))return e.kind===0||e.kind===3?'<div class="far">A horn to the '+quarter(e.az)+'</div>':''
    return '<div>'+where+' '+(ship?'Ship':e.spec.name)+' '+bearing(e.bearing)+'<meter min="0" max="1" value="'+Math.min(1,e.lit/e.spec.hold)+'"></meter>'+(e.covered?(e.kind?'Burning':'Guiding'):'')+'</div>'
- }).join(''):''
+ }).join(''):'';if(scoped!==shownScope)scope.innerHTML=shownScope=scoped
  target=focus()
  touch.hidden=device!=='touch'
  lookHint.hidden=device!=='mouse'||locked()||!!craft
@@ -771,7 +774,7 @@ function hudUpdate(){
  }
  const load=aim?'':(tool&&!craft?'<div><span>Toolbox</span><i class="tag" style="--c:#e9c385">by the cottage door</i></div>':'')+data.hands.map(id=>'<div><span>'+goods[id].name+'</span>'+shelfTag(goods[id].kind)+'</div>').join('');if(load!==shownLoad)carrying.innerHTML=shownLoad=load
  if(line!==shownPrompt)prompt.innerHTML=shownPrompt=line
- mark.innerHTML=aim&&target?'<strong>'+target.name+'</strong>'+(tight<.5?'<br>'+(target.name.startsWith('Ship')||target.name==='Cargo ship'?'Condense the light to guide it':'Condense the light to burn it'):''):''
+ const marked=aim&&target?'<strong>'+target.name+'</strong>'+(tight<.5?'<br>'+(target.name.startsWith('Ship')||target.name==='Cargo ship'?'Condense the light to guide it':'Condense the light to burn it'):''):'';if(marked!==shownMark)mark.innerHTML=shownMark=marked
  const words=flash?noticeText:'';if(words!==shownNotice){notice.textContent=shownNotice=words;notice.style.animation='none';notice.offsetWidth;notice.style.animation=''}
  hud.classList.toggle('aim',aim);const lit=events.find(e=>e.covered&&!e.done)||events.find(e=>!e.done&&e.lit>0&&e.glow>.5)
  document.querySelector('#ring').style.setProperty('--p',lit?Math.min(1,lit.lit/lit.spec.hold):0)
@@ -850,7 +853,7 @@ function resize(){
  if(!graphics)return
  const sharp=fit*(.5+settings.graphics/200)
  renderer.setPixelRatio(Math.min(devicePixelRatio,1.55)*1.19*sharp)
- tuft.count=Math.round(bladeCount*sharp*sharp)
+ const blades=Math.round(bladeCount*sharp*sharp);for(const o of tufts){const n=o.list.findIndex(i=>i>=blades);o.count=n<0?o.list.length:n}
  renderer.setSize(innerWidth,innerHeight,false);sizeAir(renderer.domElement.width,renderer.domElement.height)
  sun.shadow.needsUpdate=true
  renderer.toneMappingExposure=.65+settings.brightness*.009

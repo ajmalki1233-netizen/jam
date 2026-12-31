@@ -104,7 +104,7 @@ function frame(now) {
   }
   $('#floor').style.transform = `translate3d(0,${floor.x}px,0)`
   for (const l of letters) { const q = clamp(l.q.x, -.6, .6); l.el.style.transform = `scale(${1 + q * .75},${1 - q})`; busy ||= !still(l.q) }
-  drops = drops.filter(d => { d.t += t; d.vy += 1500 * t; d.x += d.vx * t; d.y += d.vy * t; const z = Math.min(1.6, 1 + Math.abs(d.vy) / 1400); d.el.style.transform = `translate(${d.x}px,${d.y}px) rotate(${Math.atan2(d.vx, -d.vy)}rad) scale(${1 / z},${z})`; d.el.style.opacity = clamp(3 - d.t * 3, 0, 1); if (d.t < 1) return true; d.el.remove() })
+  if (drops.length) drops = drops.filter(d => { d.t += t; d.vy += 1500 * t; d.x += d.vx * t; d.y += d.vy * t; const z = Math.min(1.6, 1 + Math.abs(d.vy) / 1400); d.el.style.transform = `translate(${d.x}px,${d.y}px) rotate(${Math.atan2(d.vx, -d.vy)}rad) scale(${1 / z},${z})`; d.el.style.opacity = clamp(3 - d.t * 3, 0, 1); if (d.t < 1) return true; d.el.remove() })
   if (busy || drops.length || !still(floor) || !eye.every(still)) requestAnimationFrame(frame); else live = false
 }
 
@@ -159,7 +159,8 @@ async function show() {
 function leave() {
   body.className = ''; inGame = false; const s = $('#stage'), z = $('#zoom'); s.classList.remove('on'); s.hidden = true
   // leave like a normal page would, so the game still gets its chance to save
-  const f = frameNow; frameNow = null; if (f) { try { f.contentWindow.location.replace('about:blank') } catch {} setTimeout(() => f.remove(), 800); cloud.after() }
+  const f = frameNow; frameNow = null; if (f) { try { f.contentWindow.location.replace('about:blank') } catch {} setTimeout(() => f.remove(), 800) }
+  cloud.after() // also when the game was still loading
   z.classList.remove('wait')
   z.getAnimations().forEach(a => a.cancel()); z.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500 }); z.style.opacity = 0
   for (const j of jars) { Object.assign(j.x, { k: 95, d: 15 }); Object.assign(j.y, { k: 150, d: 17 }); Object.assign(j.s, { k: 110, d: 17 }); j.l.k = 210 }

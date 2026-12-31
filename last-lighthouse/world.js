@@ -3,7 +3,7 @@ const T=THREE,rad=Math.PI/180,tau=Math.PI*2
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(69,innerWidth/innerHeight,.065,490)
 camera.rotation.order='YXZ'
 let renderer
-try{renderer=new T.WebGLRenderer({antialias:true})}catch{}
+try{renderer=new T.WebGLRenderer({antialias:false,depth:false,stencil:false})}catch{}
 const graphics=!!renderer
 if(graphics){
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping
@@ -153,7 +153,12 @@ const water=new T.ShaderMaterial({
  fragmentShader:`varying vec3 p;uniform float time;uniform float night;uniform vec3 ray;uniform float sweep;uniform float tight;uniform vec2 cone;
  ${noise}
  float wave(vec2 v){return fbm(v*.17+vec2(time*.07,-time*.05))*2.2+fbm(v*.62+vec2(-time*.16,time*.11))*.62;}
- void main(){float d=distance(p.xz,cameraPosition.xz),e=.12+d*.012;vec2 v=p.xz;
+ void main(){float d=distance(p.xz,cameraPosition.xz);
+ if(d>=330.){gl_FragColor=vec4(mix(${horizonDay},${horizonNight},night),1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+ return;} // out there it is all haze
+ float e=.12+d*.012;vec2 v=p.xz;
  float roll=0.;vec2 g=vec2(0.);{float h=0.;${swellCode}roll=h;}
  float h=wave(v)+roll*.55,fade=1./(1.+d*.012);
  float w=h-roll*.55;
@@ -166,9 +171,9 @@ const water=new T.ShaderMaterial({
  vec3 key=normalize(mix(vec3(-.58,.6,.55),vec3(-.58,.23,-.65),night));
  c+=pow(max(dot(r,key),0.),mix(90.,50.,night))*mix(vec3(1.,.87,.62)*.8,vec3(.35,.45,.55)*.075,night);
  float cap=smoothstep(1.72,2.05,h)*smoothstep(.42,.72,vn(v*2.7+time*.3));
- float shore=length(v*vec2(1.,.86))/(1.-.53*exp(-pow((atan(v.y,v.x)-1.5708)/.38,2.))),lace=smoothstep(.36,.62,fbm(v*.85-vec2(time*.13)));
+ float shore=length(v*vec2(1.,.86))/(1.-.53*exp(-pow((atan(v.y,v.x)-1.5708)/.38,2.))),surf=0.;
  // Breakers: bands that roll in toward the island and fade up the shore.
- float set=fract(shore*.095+time*.085+vn(v*.06)*.9),surf=(1.-smoothstep(44.,50.,shore))*lace*.7+(1.-smoothstep(52.,68.,shore))*smoothstep(.78,.97,set)*smoothstep(1.,.97,set)*(.35+.65*lace);
+ if(shore<68.){float lace=smoothstep(.36,.62,fbm(v*.85-vec2(time*.13))),set=fract(shore*.095+time*.085+vn(v*.06)*.9);surf=(1.-smoothstep(44.,50.,shore))*lace*.7+(1.-smoothstep(52.,68.,shore))*smoothstep(.78,.97,set)*smoothstep(1.,.97,set)*(.35+.65*lace);}
  c+=(cap*.55*fade+surf*.75)*mix(vec3(.68,.76,.74),vec3(.030,.046,.056),night);
  // The lamp on the water: lit body colour, bright foam and a glitter path back toward the lens.
  vec3 ld=p-vec3(0.,11.51,0.);float ll=length(ld);ld/=ll;
@@ -180,7 +185,8 @@ const water=new T.ShaderMaterial({
  }`
 })
 const seaGrid=new T.PlaneGeometry(2,2,150,150);{const a=seaGrid.attributes.position.array;for(let i=0;i<a.length;i++)if(i%3<2)a[i]=Math.sign(a[i])*Math.abs(a[i])**1.7*425}
-const ocean=mesh(seaGrid,water,0,seaLevel,0);ocean.frustumCulled=false;ocean.rotation.x=-Math.PI/2
+const ocean=mesh(seaGrid,water,0,seaLevel,0);ocean.frustumCulled=false;ocean.renderOrder=1; // sea, then sky, after everything solid: painted only where they show
+ocean.rotation.x=-Math.PI/2
 const skyU={night:oceanUniform.night,time:oceanUniform.time}
 mesh(new T.SphereGeometry(415,36,20),new T.ShaderMaterial({
  side:T.BackSide,depthWrite:false,uniforms:skyU,
@@ -202,7 +208,7 @@ mesh(new T.SphereGeometry(415,36,20),new T.ShaderMaterial({
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`
-}))
+})).renderOrder=2
 const ease=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)}
 // A deep bay on the south shore brings the dock close to the cottage.
 const cove=a=>1-.53*Math.exp(-(((a-Math.PI/2)/.38)**2))
@@ -283,6 +289,17 @@ function prop(name,x=0,y=0,z=0,turn=0,p=scene){
  return o
 }
 // Many copies in one draw: spots are [x,y,z,turn,sx,sy,sz].
+// The same copies, shared out over squares of land, so those behind you or outside the beam are not drawn.
+function squares(o){
+ const lists=new Map(),m=new T.Matrix4(),c=new T.Color()
+ for(let i=0;i<o.count;i++){o.getMatrixAt(i,m);const k=Math.floor(m.elements[12]/20)+':'+Math.floor(m.elements[14]/20);if(!lists.has(k))lists.set(k,[]);lists.get(k).push(i)}
+ scene.remove(o)
+ return [...lists.values()].map(list=>{
+   const p=new T.InstancedMesh(o.geometry,o.material,list.length);p.castShadow=o.castShadow;p.receiveShadow=o.receiveShadow;p.list=list
+   list.forEach((i,k)=>{o.getMatrixAt(i,m);p.setMatrixAt(k,m);if(o.instanceColor){o.getColorAt(i,c);p.setColorAt(k,c)}})
+   p.computeBoundingSphere();p.boundingSphere.radius+=.6;scene.add(p);return p // room to sway
+ })
+}
 function props(name,spots){
  return geometry(name).map(([kind,g])=>{
    const o=new T.InstancedMesh(g,skins[kind],spots.length);o.castShadow=o.receiveShadow=true
@@ -368,6 +385,7 @@ const tuft=new T.InstancedMesh(blade,tuftMat,bladeCount);tuft.receiveShadow=true
   dummy.position.set(x,ground(x,z)-.05,z);dummy.rotation.set(0,rand()*tau,0);dummy.scale.setScalar(.2+rand()*.24+patch*.2);dummy.scale.x=dummy.scale.z=dummy.scale.y*.9
   dummy.updateMatrix();tuft.setMatrixAt(i,dummy.matrix);tuft.setColorAt(i,c.copy(green).lerp(dry,patch*.8+rand()*.2).multiplyScalar(.85+rand()*.35))
  }}
+const tufts=squares(tuft)
 for(let i=0;i<22;i++){
  const o=mesh(rockGeo,slate,.83*Math.sin(i*.19)+(rand()-.5)*.45,.009,12.6+i*.555)
  o.scale.set(1.27+rand()*.5,.052+rand()*.033,.61+rand()*.27)
@@ -606,12 +624,13 @@ function beast(type){
     diffuseColor.rgb=mix(diffuseColor.rgb*1.55,s*.8,on)*vPaint.rgb;relief=mix(relief,dot(s,vec3(1.3)),on);}}`)
   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nif(vOwn.w>.25)roughnessFactor=.12;')
   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-   {float rim=pow(1.-saturate(abs(dot(normal,normalize(vViewPosition)))),2.2),cell=sin(vP.x*5.1+sin(vP.y*3.7))*sin(vP.y*4.3+sin(vP.z*4.1))*sin(vP.z*3.3+vP.x);
+   {
     if(vOwn.w>.8){ // the lure: a skin of light with veins wandering through it
      vec3 l=normalize(vOwn.xyz);float web_=abs(sin(l.x*5.+3.*sin(l.y*4.+gaze.x*2.))*sin(l.y*6.+2.*sin(l.z*5.)));totalEmissiveRadiance+=iris[3]*(.35+1.5*smoothstep(.05,.5,web_))*mix(.7,1.25,dot(normalize(vNormal),normalize(vViewPosition)));}
     else if(vOwn.w>.25){normal=normalize(vNormal)*faceDirection;vec3 v=normalize(vViewPosition);
      totalEmissiveRadiance+=eyeShine*(.16+glow*.95+burn*.7)+mirror*(glow*glow*1.5+burn*.6)+(glow+.22)*vec3(.95,1.,.96)*(hot(normal,v,normalize(vec3(-.35,.8,.45)),420.)*1.6+hot(normal,v,normalize(vec3(.5,-.25,.7)),160.)*.16);}
-    else totalEmissiveRadiance+=vPaint.rgb*vPaint.a*(lure+glow*2.2)+glow*vec3(.20,.50,.46)*rim*.8+burn*vec3(1.,.42,.10)*(rim*1.7+.04)+(.35+burn)*hurt*vec3(1.,.26,.04)*1.3*smoothstep(.62-hurt*.75,.9-hurt*.6,cell+.35*relief);}`)
+    else{float rim=pow(1.-saturate(abs(dot(normal,normalize(vViewPosition)))),2.2),cell=sin(vP.x*5.1+sin(vP.y*3.7))*sin(vP.y*4.3+sin(vP.z*4.1))*sin(vP.z*3.3+vP.x);
+     totalEmissiveRadiance+=vPaint.rgb*vPaint.a*(lure+glow*2.2)+glow*vec3(.20,.50,.46)*rim*.8+burn*vec3(1.,.42,.10)*(rim*1.7+.04)+(.35+burn)*hurt*vec3(1.,.26,.04)*1.3*smoothstep(.62-hurt*.75,.9-hurt*.6,cell+.35*relief);}}`)
   o.vertexShader=o.vertexShader.replace('#include <common>',`#include <common>
    attribute vec2 limb;attribute vec4 paint;attribute vec4 own;varying vec4 vOwn;varying vec4 vPaint;uniform float gait,flinch,swim,shore,leap,gape;uniform vec4 walk;uniform vec4 pivot[LIMBS];uniform float phase[LIMBS];
    mat2 turn(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
@@ -844,8 +863,8 @@ function addCrag(geo,matrix){
 const floorAt=(x,z)=>{const f=footing(x,z);return f>ground(x,z)+.02?f:bed(x,z)}
 function footing(x,z){
  const g=ground(x,z),u=x/cragCell+cragW/2,w=z/cragCell+cragD/2,i=Math.floor(u),j=Math.floor(w);if(i<0||j<0||i>cragW-2||j>cragD-2)return g
- const at=(a,b)=>Math.max(g,crag[(j+b)*cragW+i+a]),s=u-i,t=w-j
- return (at(0,0)*(1-s)+at(1,0)*s)*(1-t)+(at(0,1)*(1-s)+at(1,1)*s)*t
+ const s=u-i,t=w-j,k=j*cragW+i
+ return (Math.max(g,crag[k])*(1-s)+Math.max(g,crag[k+1])*s)*(1-t)+(Math.max(g,crag[k+cragW])*(1-s)+Math.max(g,crag[k+cragW+1])*s)*t
 }
 // Ground kept clear for what the keeper may build: [x, z, room]
 const plots=[[5.4,14.6,1.5],[3.6,-8.4,1.1],[12.4,32.4,2.6]]
@@ -857,19 +876,19 @@ const bushes=[],trunks=[]
  {const o=spot('rowboat',5.6,22.4,-.7);o.rotation.z=.12;o.quaternion.premultiply(slopeTurn(5.6,22.4))}climb(spot('wreck',25,-12,.7,1.15,.35));spot('woodpile',4.35,7.2,Math.PI/2);spot('garden',9.4,9.6,.12);spot('garden',9.4,12.2,.12,.94);spot('anchor',-3.1,21.6,.5)
  for(const [name,x,z,t,s] of trees){spot(name,x,z,t,s,.12);trunks.push([x,z,(name==='oak'?.36:name==='rowan'?.24:.29)*s])}
  for(const [x,z,t,s] of drift){const o=spot('driftwood',x,z,t,s,.05);o.quaternion.premultiply(slopeTurn(x,z));climb(o)}
- stones.forEach(o=>{for(let i=0;i<o.count;i++){o.getMatrixAt(i,dummy.matrix);addCrag(o.geometry,dummy.matrix)}})
+ stones.forEach(o=>{for(let i=0;i<o.count;i++){o.getMatrixAt(i,dummy.matrix);addCrag(o.geometry,dummy.matrix)}squares(o)})
  // Keep the eyes out of the stone: widen everything by one cell.
- {const c=crag.slice();for(let j=1;j<cragD-1;j++)for(let i=1;i<cragW-1;i++){const k=j*cragW+i;crag[k]=Math.max(...[-cragW-1,-cragW,1-cragW,-1,0,1,cragW-1,cragW,cragW+1].map(d=>c[k+d]))}}
+ {const c=crag.slice();for(let j=1;j<cragD-1;j++)for(let i=1;i<cragW-1;i++){const k=j*cragW+i;crag[k]=Math.max(c[k-cragW-1],c[k-cragW],c[k-cragW+1],c[k-1],c[k],c[k+1],c[k+cragW-1],c[k+cragW],c[k+cragW+1])}}
  // Room for a plant: bare, walkable earth with no stone, trunk, path, find or other bush inside its reach.
  const roomFor=(x,z,r)=>plots.every(p=>Math.hypot(p[0]-x,p[1]-z)>p[2]+r)&&!(Math.abs(x)<2+r&&z>2||Math.abs(x+5.5)<1.7+r&&z>-3&&z<18.5||Math.hypot(x,z)<5.4+r||Math.abs(x)<3.9+r&&z>2&&z<13.4)&&Math.hypot(x,z*.86)<34*cove(Math.atan2(z,x))
   &&[0,1,2,3,4,5,6].every(k=>{const a=k*tau/6,q=k<6?r:0,u=x+q*Math.cos(a),w=z+q*Math.sin(a);return footing(u,w)-ground(u,w)<.03})&&trunks.every(t=>Math.hypot(t[0]-x,t[1]-z)>t[2]+r+.25)&&finds.every(f=>Math.hypot(f[0]-x,f[1]-z)>r+.45)&&!(Math.abs(x-9.4)<1.6+r&&Math.abs(z-10.9)<2.2+r)&&Math.hypot(x-4.35,z-7.2)>1.3+r&&Math.hypot(x-5.6,z-22.4)>2+r&&Math.hypot(x+3.1,z-21.6)>1+r
  // Gorse grows in drifts: the big ones in the lee of an outcrop, smaller ones trailing away downwind.
  const gorse=[];for(const [cx,cz,n] of [[12.6,-6,6],[-18.6,-9.2,6],[1.8,-18.4,5],[19.4,4.4,5],[-7.6,-10.2,4],[16.6,-14.2,5],[-20.4,12.8,5],[14,7.6,4],[-11,12,5],[7.5,17,4],[-14,-1,4]])
   for(let i=0,tries=0;i<n&&tries<90;tries++){const a=.4+rand()*2.2+(rand()<.2?3:0),r=1+i*.55+tries*.04+rand()*.8,s=Math.max(.7,1.7-i*.2+rand()*.25),x=cx+r*Math.cos(a),z=cz+r*Math.sin(a);if(!roomFor(x,z,.42*s)||gorse.some(g=>Math.hypot(g[0]-x,g[2]-z)<.4*(g[4]+s)))continue;gorse.push([x,ground(x,z)-.05*s,z,rand()*tau,s,s,s,1]);bushes.push([x,z,.55*s,1]);i++}
- props('gorse',gorse)
+ props('gorse',gorse).forEach(squares)
  // Ferns in the shade of the trees, sea thrift in clumps toward the shore.
- {const list=[];for(let i=0;i<260&&list.length<72;i++){const [px,pz]=trunks[i%6],a=rand()*tau,r=.8+rand()*2.6,x=px+r*Math.cos(a),z=pz+r*Math.sin(a),s=1.1+rand()*1.1;if(!roomFor(x,z,.2)||bushes.some(b=>Math.hypot(b[0]-x,b[1]-z)<(b[3]<1?.5:.8)*b[2]+.2*s))continue;bushes.push([x,z,.42*s,.4]);list.push([x,ground(x,z)-.03,z,rand()*tau,s,s,s,1])}props('fern',list)}
- {const list=[];for(let k=0;k<26;k++){const a=rand()*tau,r=22+rand()*13,cx=r*Math.cos(a)*cove(a),cz=r*1.1*Math.sin(a)*cove(a);for(let i=0;i<7;i++){const x=cx+(rand()-.5)*2.4,z=cz+(rand()-.5)*2.4;{const s=.8+rand()*.9;if(roomFor(x,z,.16)&&bushes.every(b=>Math.hypot(b[0]-x,b[1]-z)>b[2]*.8))list.push([x,ground(x,z)-.012,z,rand()*tau,s,s,s,1])}}};props('thrift',list)}
+ {const list=[];for(let i=0;i<260&&list.length<72;i++){const [px,pz]=trunks[i%6],a=rand()*tau,r=.8+rand()*2.6,x=px+r*Math.cos(a),z=pz+r*Math.sin(a),s=1.1+rand()*1.1;if(!roomFor(x,z,.2)||bushes.some(b=>Math.hypot(b[0]-x,b[1]-z)<(b[3]<1?.5:.8)*b[2]+.2*s))continue;bushes.push([x,z,.42*s,.4]);list.push([x,ground(x,z)-.03,z,rand()*tau,s,s,s,1])}props('fern',list).forEach(squares)}
+ {const list=[];for(let k=0;k<26;k++){const a=rand()*tau,r=22+rand()*13,cx=r*Math.cos(a)*cove(a),cz=r*1.1*Math.sin(a)*cove(a);for(let i=0;i<7;i++){const x=cx+(rand()-.5)*2.4,z=cz+(rand()-.5)*2.4;{const s=.8+rand()*.9;if(roomFor(x,z,.16)&&bushes.every(b=>Math.hypot(b[0]-x,b[1]-z)>b[2]*.8))list.push([x,ground(x,z)-.012,z,rand()*tau,s,s,s,1])}}};props('thrift',list).forEach(squares)}
  for(const [x,z,w,d] of [[5.6,22.4,2.6,1.8],[4.35,7.2,.9,2.1],[9.4,9.6,2.6,1.4],[9.4,12.2,2.5,1.3],[-3.1,21.6,.8,1.1]])walls.push({x,z,w,d})}
 // Batch static boards, tiles and blocks by surface material.
 scene.updateMatrixWorld(true)
