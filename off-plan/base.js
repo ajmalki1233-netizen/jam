@@ -5,7 +5,7 @@ const save=blank();try{const s=JSON.parse(localStorage[SAVEKEY]);if(s&&s.v===1){
 // what is known belongs to one place
 save.map=PLACE.id;save.intel=save.known[PLACE.id]||(save.known[PLACE.id]={})
 // a place opens when the one before it has been robbed
-function placeOpen(p){const i=PLACES.indexOf(p);return i===0||!!save.done[p.id]||!!save.done[PLACES[i-1].id]}
+function placeOpen(p){const i=PLACES.indexOf(p);return i<1||PLACES.slice(i-1).some(q=>save.done[q.id])}
 function goTo(p){save.map=p.id;save.crew&&(save.money+=CREW.cost,save.crew=false);persist();try{sessionStorage.offPlanGo='1'}catch{}const u=new URL(location.href);u.searchParams.delete('map');location.replace(u)}
 const persist=()=>{try{localStorage[SAVEKEY]=JSON.stringify(save)}catch{}},cashText=n=>'$'+Math.round(n).toLocaleString('en-US')
 const UPGRADES=[
@@ -30,7 +30,7 @@ const FACTS=[
  {id:'side',name:'The cleaner’s habit',cost:5000,line:'Alley gate and side door unlocked. Start there'},
  {id:'back',name:'The Thursday delivery',cost:15000,line:'Loading door left open, truck in the yard'},
  {id:'roof',name:'A loose hatch on the roof',cost:9000,line:'Start inside, at the top of the ladder'},
- {id:'cellar',name:'The old coal chute',cost:11000,line:'Start inside, down among the boilers'}].filter(f=>!['roof','cellar'].includes(f.id)||MAP.entry[f.id])
+ {id:'cellar',name:'The old coal chute',cost:11000,line:'Start inside, down among the boilers'}].filter(f=>!['side','back','roof','cellar'].includes(f.id)||MAP.entry[f.id]).map(f=>MAP.ways?.[f.id]?{...f,name:MAP.ways[f.id][1],line:MAP.ways[f.id][2]}:f) // ways: how each way in is called here, the tip that sells it, what it gives
 for(const f of FACTS)f.cost=Math.round(f.cost*(MAP.price||1)/50)*50
 const TOOLS=[
  {id:'coins',name:'Five coins',cost:200,line:'T throws one. Guards go and look'},
@@ -50,10 +50,10 @@ for(const k in save.guises)if(!GUISES[k])delete save.guises[k];if(!save.guises[s
 const slots=()=>3+(save.own.slots||0)
 function fitKit(){const o=save.own;Object.assign(kit,{cols:5+(o.bag||0),hands:(o.strong||0)>1?2:1,strong:Math.min(1,o.strong||0),soft:!!o.soft,ear:o.ear?1:0,vest:o.vest?1:0,mags:o.mags?5:3,pick:o.pick?1:0,steady:o.steady?1:0,quick:o.quick?1:0,hard:o.hard?1:0,satchel:o.satchel?1:0})}
 // ---- ways in. The front is always open to everybody
-const ENTRY={front:{name:'Front doors',start:PLAN.start.slice()},side:{name:'Alley',start:MAP.entry.side},back:{name:'Back yard',start:MAP.entry.back}};for(const [k,name] of [['roof','Roof hatch'],['cellar','Coal chute']])if(MAP.entry[k])ENTRY[k]={name,start:MAP.entry[k].slice(0,2),yaw:MAP.entry[k][2]};plan.entry='front';plan.hack=[]
+const ENTRY={front:{name:MAP.ways?.front?.[0]||'Front doors',start:PLAN.start.slice()}};for(const [k,name] of [['side','Alley'],['back','Back yard'],['roof','Roof hatch'],['cellar','Coal chute']])if(MAP.entry[k])ENTRY[k]={name:MAP.ways?.[k]?.[0]||name,start:MAP.entry[k].slice(0,2),yaw:MAP.entry[k][2]};plan.entry='front';plan.hack=[]
 const mayEnter=e=>e==='front'||!!save.intel[e]
-function setEntry(e){if(!mayEnter(e))return false;plan.entry=e;PLAN.start=ENTRY[e].start;parkTruck(e==='back');ringMark.position.copy(paperOf(floorOf(...PLAN.start),...PLAN.start,.002));plan.hack.length=0;startRoute();dressSheet();return true}
-function openWays(){for(const d of DOORS)if(plan.entry==='back'&&d.k==='roller')unlock(d),setDoor(d,d.want=1);else if(plan.entry==='side'&&(d.k==='gate'||d.k==='steel'&&d.lock==='staff'))unlock(d)}
+function setEntry(e){if(!mayEnter(e))return false;plan.entry=e;PLAN.start=ENTRY[e].start;parkTruck(e==='back'&&!MAP.ways);ringMark.position.copy(paperOf(floorOf(...PLAN.start),...PLAN.start,.002));plan.hack.length=0;startRoute();dressSheet();return true}
+function openWays(){for(const d of DOORS)if(d.way===plan.entry){unlock(d);if(d.k==='roller')setDoor(d,d.want=1)}else if(MAP.ways)continue;else if(plan.entry==='back'&&d.k==='roller')unlock(d),setDoor(d,d.want=1);else if(plan.entry==='side'&&(d.k==='gate'||d.k==='steel'&&d.lock==='staff'))unlock(d)}
 // ---- the shop itself
 const BASE={at:[25.7,-16.7]},moneyPile=new THREE.Group;layer(moneyPile,0);ROOM.base.add(moneyPile)
 {const hang=(n,x,y,z,q,s)=>stand(n,x,z,q*Q,s||1,y,ROOM.base);hang('corkboard',25.5,1.72,-23.19,0,1.12);hang('pegboard',20.32,1.72,-19.5,1,1);hang('casing',25.5,0,-14.80,0);const d=hang('door',25.03,.006,-14.83,0);d.scale.x=1;hang('clock',29.4,2.55,-23.19,0);hang('painting',23.0,1.9,-14.81,2);hang('coats',30.4,0,-15.1,0)}
@@ -96,17 +96,17 @@ const purse={v:0};function fillShop(fresh){const id=shop.on,L=$('#list'),rows=ro
 for(const s of sheets){const c=s.bare=document.createElement('canvas');c.width=SHEET.W;c.height=SHEET.H;c.getContext('2d').drawImage(s.tex.image,0,0)}const walks={}
 const crewOf=()=>roster(plan.night!==false),walkOf=o=>{const k=save.jobs+(plan.night===false)+o.name;return walks[k]||(walks[k]=o.path.length<2?[o.path[0]]:o.path.flatMap((p,i)=>neat(wayTo(p,o.path[(i+1)%o.path.length])||[p])))}
 function dressSheet(){sheets.forEach(dressFloor)}
-function dressFloor({tex,bare},f){SHEET.f=f;const c=tex.image,g=c.getContext('2d'),k=SHEET.per,col=n=>'#'+INK[n].toString(16).padStart(6,'0'),P=toSheet;g.drawImage(bare,0,0);const X=tex.more;g.fillStyle=g.strokeStyle=col('teal');X.van(plan.entry==='back');const word=(t,x,z,s=1.6,ink='teal')=>{const [a,b]=P(x,z);g.font=`900 ${s*k}px Cut,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.lineWidth=.42*k;g.lineJoin='round';g.strokeStyle=col('cream');g.strokeText(t,a,b);g.fillStyle=col(ink);g.fillText(t,a,b);g.fillStyle=g.strokeStyle=col('teal')}
+function dressFloor({tex,bare},f){SHEET.f=f;const c=tex.image,g=c.getContext('2d'),k=SHEET.per,col=n=>'#'+INK[n].toString(16).padStart(6,'0'),P=toSheet;g.drawImage(bare,0,0);const X=tex.more;g.fillStyle=g.strokeStyle=col('teal');X.van(plan.entry==='back'&&!MAP.ways);const word=(t,x,z,s=1.6,ink='teal')=>{const [a,b]=P(x,z);g.font=`900 ${s*k}px Cut,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.lineWidth=.42*k;g.lineJoin='round';g.strokeStyle=col('cream');g.strokeText(t,a,b);g.fillStyle=col(ink);g.fillText(t,a,b);g.fillStyle=g.strokeStyle=col('teal')}
  if(save.intel.cams)X.cams();else for(const [x,z] of MAP.marks.ask)onSheet(x,z)&&word('?',x,z,3.4)
  if(save.intel.rounds)for(const [kind,o] of crewOf())if(kind==='guard'){const w=walkOf(o),[a,b]=P(...o.path[0]);g.strokeStyle=col('brick');g.lineWidth=.2*k;g.setLineDash([.5*k,.42*k]);g.beginPath();w.forEach((q,i)=>g[i&&onSheet(...q)&&onSheet(...w[i-1])?'lineTo':'moveTo'](...P(...q)));g.stroke();g.setLineDash([]);if(!onSheet(...o.path[0]))continue;g.fillStyle=col('cream');g.beginPath();g.arc(a,b,.72*k,0,7);g.fill();g.fillStyle=col('brick');g.beginPath();g.arc(a,b,.55*k,0,7);g.fill();word(o.name,o.path[0][0],o.path[0][1]-1.6,1.5,'brick')}
- if(save.intel.keys)for(const [t,x,z] of MAP.marks.keys)onSheet(x,z)&&word(t.startsWith('steel key')?'steel key: '+steelNames().join(', '):t,x,z,1.35)
+ if(save.intel.keys)for(const f of FUSES)onSheet(f.x,f.z)&&word('power',f.x+f.n.x,f.z+f.n.z,1.35);for(const [t,x,z] of MAP.marks.keys)onSheet(x,z)&&word(t.startsWith('steel key')?'steel key: '+steelNames().join(', '):t,x,z,1.35)
  if(WELLS.length){const A=MAP.areas[f];word(A.name,f?(A.x0+A.x1)/2:MAP.w/2,f?A.z0+.8:-3,2.6);for(const l of LINKS)if(l.fa===f)word(l.fb>f?'Up':'Down',...l.a,1.3,'red')}
  for(const [x,z] of plan.hack){if(!onSheet(x,z))continue;const [a,b]=P(x,z);g.strokeStyle=col('red');g.lineWidth=.24*k;for(const r of [.7,1.25]){g.beginPath();g.arc(a,b,r*k,0,7);g.stroke()}}
  tex.needsUpdate=true}
 function hackMark(){if(!save.crew||plan.line.length<2)return false;const q=fromPaper(plan.pen);let b=null,d=9;for(const p of plan.line){const e=floorOf(...p)!==plan.floor?9:Math.hypot(p[0]-q[0],p[1]-q[1]);if(e<d){d=e;b=p}}if(d>4)return false;const i=plan.hack.findIndex(h=>Math.hypot(h[0]-b[0],h[1]-b[1])<2);if(i>=0)plan.hack.splice(i,1);else{if(plan.hack.length>1)plan.hack.shift();plan.hack.push(b.slice())}plan.changed=true;dressSheet();return true}
 // ---- what the line is worth: doors on it, seconds, eyes that cross it
 function doorsOn(line){const l=[];for(const p of line)for(const d of DOORS){if(d.k==='vault'||d.k==='flap')continue;const a=d.flat?Math.abs(p[0]-d.x)<d.w/2+.1&&Math.abs(p[1]-d.z)<.5:Math.abs(p[1]-d.z)<d.w/2+.1&&Math.abs(p[0]-d.x)<.5;if(a&&!l.includes(d))l.push(d)}return l}
-const freeWay=d=>!d.lock||plan.entry==='back'&&d.k==='roller'||plan.entry==='side'&&(d.k==='gate'||d.k==='steel'&&d.lock==='staff')
+const freeWay=d=>!d.lock||d.way===plan.entry||!MAP.ways&&(plan.entry==='back'&&d.k==='roller'||plan.entry==='side'&&(d.k==='gate'||d.k==='steel'&&d.lock==='staff'))
 function judge(){const L=plan.line,dense=[];for(let i=1;i<L.length;i++){const a=L[i-1],b=L[i],n=leap(a,b)?1:Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.3));for(let j=0;j<n;j++)dense.push([lerp(a[0],b[0],j/n),lerp(a[1],b[1],j/n)])}const doors=doorsOn(dense),shut=doors.filter(d=>!freeWay(d)),steel=shut.filter(d=>d.lock==='steel').length,picks=shut.length-steel
  const dark=(x,z)=>plan.hack.some(h=>Math.hypot(h[0]-x,h[1]-z)<14),cams=PLAN.cameras.filter(([x,z,q])=>!dark(x,z)&&dense.some(p=>{const r=Math.hypot(p[0]-x,p[1]-z);if(r>6.4||r<.6||Math.abs(angleTo(Math.atan2(p[1]-z,p[0]-x),q*Q))>.62)return false;for(let s=.5;s<r;s+=.25)if(blocked(x+(p[0]-x)*s/r,z+(p[1]-z)*s/r,0,true))return false;return true})).length
  const guards=crewOf().filter(([k,o])=>k==='guard'&&walkOf(o).some(w=>dense.some(p=>Math.hypot(w[0]-p[0],w[1]-p[1])<2))).length

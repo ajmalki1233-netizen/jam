@@ -66,10 +66,10 @@ function flipFrame(dt){let c=plan.flip;if(!c){if(plan.want===plan.floor)return;c
  const [x,y,z]=carried(HELD[0],.002,HELD[1],k),w=c.up?smooth(clamp((c.t-LAY)/LEAVE)):1-smooth(clamp(c.t/REACH));paperHand.position.set(x-.34*w,y+c.f*PILE+.10*Math.sin(w*Math.PI/2)*(1-w*.4),z+.22*w);paperHand.rotation.set(-.10*w,.12*(1-k),.25*(1-k)+.12*w)
  if(c.t>=(c.up?LAY+LEAVE:REACH+PEEL))endFlip()}
 // the pen on a flight of stairs: the line goes on where they end. Back the way it came, the piece upstairs is rubbed out
-function takeStairs(x,z){const w=wellAt(x,z);if(!w){plan.well=null;return false}if(plan.well)return true;const [u,v]=wellUV(w,x,z);if(v<V0+.2)return false;const l=LINKS.filter(l=>wellAt(...l.a)===w).sort((p,q)=>((q.fb>q.fa)===u<MIDU)-((p.fb>p.fa)===u<MIDU))[0];if(!l)return false
+function takeStairs(x,z){const w=wellAt(x,z);if(!w){plan.well=null;return false}const [u,v]=wellUV(w,x,z);if(plan.well){if(v<V0)plan.well=null;return true}if(v<V0+.2)return false;const l=LINKS.filter(l=>wellAt(...l.a)===w).sort((p,q)=>((q.fb>q.fa)===u<MIDU)-((p.fb>p.fa)===u<MIDU))[0];if(!l)return false
  const raw=plan.raw,n=raw.length;let i=n-1;while(i>0&&!leap(raw[i-1],raw[i]))i--
  if(i>0&&wellAt(...raw[i-1])===wellAt(...l.b)&&lengthOf(raw.slice(i))<22){raw.length=i;while(raw.length>1&&wellAt(...raw[raw.length-1]))raw.pop()}
- else{const last=raw[n-1],p=wayTo(last,l.a);if(plan.done||!p||lengthOf(p)>Math.hypot(l.a[0]-last[0],l.a[1]-last[1])*2.2+6)return true;raw.push(...p.slice(1),spot(openCell(...l.b)))}
+ else{const last=raw[n-1],p=wayTo(last,l.a);if(plan.done||!p||lengthOf(p)>Math.hypot(l.a[0]-last[0],l.a[1]-last[1])*2.2+10)return true;raw.push(...p.slice(1),spot(openCell(...l.b)))}
  plan.well=true;toFloor(l.fb);showRoute();return true}
 function drawTo(x,z){if(takeStairs(x,z))return true;const last=plan.raw[plan.raw.length-1],d=Math.hypot(x-last[0],z-last[1]);if(d<.3)return false
  // going back over the line rubs it out

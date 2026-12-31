@@ -70,8 +70,8 @@ for(const k in BATCH){const [id,n]=k.split('|');batch(id,n,BATCH[k])}
 const HANG=[...MAP.hang||[],...MAP.hangIn?autoHang(MAP.hangIn):[]];const PICTURES=[];for(const [n,x,z,q,y,s] of HANG)if(!blocked(x+Math.sin(q*Q)*.3,z+Math.cos(q*Q)*.3,.05,true)){const m=stand(n,x,z,q*Q,s||1,y);if(n==='painting')PICTURES.push({m,x,z,q})}
 MAP.dress?.()
 // ---- vault
-const VX=MAP.vault.x,VZ=MAP.vault.z,vault={open:0,want:0,x:VX,z:VZ+.35,hinge:new THREE.Group},HOLE=1.205;stand('vaultframe',VX,VZ+.39,0,1,HOLE,FRAME)
-{const h=vault.hinge;h.position.set(VX-1.42,HOLE,VZ+.46);const l=thing('vaultdoor');l.position.x=1.42;h.add(l);vault.leaf=l;FRAME.add(h);vault.block={x0:VX-1.2,x1:VX+1.2,z0:VZ-.1,z1:VZ+.5,y0:0,y1:2.6}}
+const VX=MAP.vault.x,VZ=MAP.vault.z,vault={open:0,want:0,x:VX,z:VZ+.35,hinge:new THREE.Group},HOLE=1.205,VAULT=DOORS.find(d=>d.k==='vault'); // most places have no vault: what they are robbed for is in score.js
+if(!VAULT){vault.leaf=new THREE.Group;vault.block={x0:-900,x1:-899,z0:-900,z1:-899,y0:0,y1:1}}else{stand('vaultframe',VX,VZ+.39,0,1,HOLE,FRAME);const h=vault.hinge;h.position.set(VX-1.42,HOLE,VZ+.46);const l=thing('vaultdoor');l.position.x=1.42;h.add(l);vault.leaf=l;FRAME.add(h);vault.block={x0:VX-1.2,x1:VX+1.2,z0:VZ-.1,z1:VZ+.5,y0:0,y1:2.6}}
 // ---- cameras: the plate stays on the wall, the head turns
 const CAMS=PLAN.cameras.map(([x,z,q,y=2.85],i)=>{const a=[Q,0,-Q,Math.PI][q],n=[Math.sin(a),Math.cos(a)],b=stand('cambracket',x+n[0]*.012,z+n[1]*.012,a,1,y),head=stand('camera',x+n[0]*.352,z+n[1]*.352,a,1,y);head.rotation.order='YXZ';layer(head,1);return{i,x:head.position.x,z:head.position.z,y,face:a,yaw:a,head,b,room:roomAt(x+n[0]*.4,z+n[1]*.4),see:0,on:true}})
 // ---- lamps that hang still
@@ -119,7 +119,7 @@ const inside=(x,y,z)=>{const l=HASH.get(Math.floor(x/2)*4096+Math.floor(z/2));re
 function leafPush(p,r,soft){for(const d of DOORS){if(!(d.open>.04)||Math.abs(d.x-p.x)>2.4||Math.abs(d.z-p.z)>2.4)continue;for(const l of d.leaves){if(l.up)continue;const m=l.m,W=l.wide||(l.wide=m.scale.x*m.geometry.boundingBox.max.x/4000),a=m.rotation.y,ux=Math.cos(a),uz=-Math.sin(a),dx=p.x-m.position.x,dz=p.z-m.position.z,t=clamp(dx*ux+dz*uz,0,W),x=dx-ux*t,z=dz-uz*t,q=Math.hypot(x,z),R=r+.022;if(q>=R)continue;const k=(R-q)*soft;if(q>1e-4){p.x+=x/q*k;p.z+=z/q*k}else{p.x+=uz*k;p.z-=ux*k}}}}
 function push(p,r,slip){if(!slip)leafPush(p,r,p===thief.at?1:.3);for(let k=0;k<2;k++)for(let i=Math.floor((p.x-r)/2);i<=Math.floor((p.x+r)/2);i++)for(let j=Math.floor((p.z-r)/2);j<=Math.floor((p.z+r)/2);j++){const l=HASH.get(i*4096+j);if(l)for(const s of l){if(s.off||s.y0>1.6)continue;const x=clamp(p.x,s.x0,s.x1),z=clamp(p.z,s.z0,s.z1);let dx=p.x-x,dz=p.z-z,d=dx*dx+dz*dz;if(d>=r*r)continue;if(d>1e-8){d=Math.sqrt(d);p.x=x+dx/d*r;p.z=z+dz/d*r}else{const a=[p.x-s.x0+r,s.x1-p.x+r,p.z-s.z0+r,s.z1-p.z+r],m=a.indexOf(Math.min(...a));if(m===0)p.x-=a[0];if(m===1)p.x+=a[1];if(m===2)p.z-=a[2];if(m===3)p.z+=a[3]}}}p.x=clamp(p.x,WORLD.x0+.6,WORLD.x1-.6);p.z=clamp(p.z,WORLD.z0+.6,WORLD.z1-.6);return p}
 const lampOff=inkMaterial({own:1})
-function setTime(night){BANK.night=night;townMat.uniforms.own.value=night?0:2;sky.setHex(night?INK.coal:INK.cream,THREE.LinearSRGBColorSpace);for(const l of fixed){l.on=l.sun?!night:l.only?night:l.killed?false:!night||l.night;if(l.m)l.m.material=l.on?stuff:lampOff}}
+function setTime(night){BANK.night=night;townMat.uniforms.own.value=night?0:2;sky.setHex(night?INK.coal:INK.cream,THREE.LinearSRGBColorSpace);for(const l of fixed){l.on=l.sun?!night:l.only?night:l.killed||l.cut?false:!night||l.night;if(l.m)l.m.material=l.on?stuff:lampOff}}
 setTime(true)
 function bankLamps(){lamps.length=0;for(let i=0;i<LAMPS;i++)lamps.push({pos:V(0,1,0),dir:V(0,0,1),angle:i===3?1.2:.36,reach:i===3?7:11,near:i===3?.1:.2,busy:true,on:false});indoors(true)}
 
