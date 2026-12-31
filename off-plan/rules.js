@@ -10,8 +10,8 @@ function blow(){if(!heist.guise)return;heist.guise=null;heist.blown=true;if(!hei
 // open: anybody may walk here. staff: by day you are asked to leave. guarded: by day they draw at once. shut: the bank at night
 const GUARDED=new Set(MAP.guarded),TRESPASS=.45,zoneOf=r=>BANK.night?isOut(r)&&PUBLIC.has(r)?'open':'shut':PUBLIC.has(r)?'open':GUARDED.has(r)?'guarded':'staff',trespass=()=>!BANK.night&&!heist.guise&&sceneOf()===TRESPASS
 // how much is wrong with what this pair of eyes sees, 0 to 1. who: civ, cam or guard; r: metres away
-const sceneOf=()=>{const t=thief;if(heist.base)return 0;if(t.grab||heist.theft>0)return 1;if(BANK.night)return PUBLIC.has(t.room)&&isOut(t.room)&&!t.bags&&!t.aim&&!heist.busy&&!heist.loud?0:1;if(t.mask||t.aim>.1||t.bags||heist.busy||heist.loud)return 1;return zoneOf(t.room)==='open'?0:zoneOf(t.room)==='staff'?TRESPASS:.85}
-function guilt(who,r=9){const G=guiseOf(),t=thief,s=sceneOf();if(!G||!s||t.grab||heist.theft>0||t.mask||t.aim>.1||heist.loud)return s;if(heist.busy&&who!=='cam')return s;if(t.bags)return who==='guard'?(r<G.near*2?.8:.25):.12;return who==='guard'&&r<G.near?.55:0}
+const sceneOf=()=>{const t=thief;if(heist.base)return 0;if(t.grab||t.drag||heist.theft>0)return 1;if(BANK.night)return PUBLIC.has(t.room)&&isOut(t.room)&&!t.bags&&!t.aim&&!heist.busy&&!(t.mask&&heist.loud)?0:1;if(t.mask||t.aim>.1||t.bags||heist.busy)return 1;return zoneOf(t.room)==='open'?0:zoneOf(t.room)==='staff'?TRESPASS:.85}
+function guilt(who,r=9){const G=guiseOf(),t=thief,s=sceneOf();if(!G||!s||t.grab||t.drag||heist.theft>0||t.mask||t.aim>.1)return s;if(heist.busy&&who!=='cam')return s;if(t.bags)return who==='guard'?(r<G.near*2?.8:.25):.12;return who==='guard'&&r<G.near?.55:0}
 // a grab or a theft in plain sight is noticed at once, not little by little
 const plainly=()=>thief.grab||heist.theft>0?5:1
 // ---- Q: from behind anybody, or anybody who is not on guard yet and does not see it coming
@@ -27,7 +27,7 @@ function leaveCover(){thief.cover=null}
 function coverMove(w,dt){const t=thief,c=t.cover;if(!c)return w;const out=w.x*c.n.x+w.z*c.n.z;if(out>.6){if((c.out+=dt)>.22){leaveCover();return w}}else c.out=0;w.x-=out*c.n.x;w.z-=out*c.n.z;const k=cast(V(t.at.x,t.at.y+(c.tall?1.2:.55),t.at.z),c.n.clone().negate(),.85);if(!k.n){if(t.aim<.2&&Math.hypot(w.x,w.z)>.1&&(c.off=(c.off||0)+dt)>.12)leaveCover()}else{c.off=0;const pull=(k.d-.31)*7;w.x-=c.n.x*pull;w.z-=c.n.z*pull}return w}
 const covered=()=>!!thief.cover&&thief.aim<.25
 // ---- the eye at the top: how close anybody is to knowing
-function noticeFrame(dt){heist.theft=Math.max(0,(heist.theft||0)-dt);let s=0;for(const g of folks)if(awake(g)&&!g.gone&&!['hunt','phone','panic','floor'].includes(g.state))s=Math.max(s,g.see);if(!heist.loud)s=Math.max(s,heist.watched||0);heist.notice=near(heist.notice||0,s,9,dt);if(heist.guise&&(heist.loud||thief.mask))blow()}
+function noticeFrame(dt){heist.theft=Math.max(0,(heist.theft||0)-dt);let s=0;for(const g of folks)if(awake(g)&&!g.gone&&!['hunt','phone','panic','floor'].includes(g.state))s=Math.max(s,g.see);s=Math.max(s,heist.watched||0);heist.notice=near(heist.notice||0,s,9,dt);if(heist.guise&&heist.known.has(heist.wear))blow()}
 // plates take the hit first
 function plate(){const t=thief;if(!(t.plates>0))return false;t.plates--;sfx('chip',t.at);t.shake=1.6;t.sting=.35;t.calm=0;hud();return true}
 // ---- the route: what lies behind you is worn off the floor
@@ -56,12 +56,12 @@ const SMOKE=14,smokeR=s=>2.3*ease(clamp(s.t/1.1))*(1-ease(clamp((s.t-SMOKE+2)/2)
 const smoky=(a,b)=>smokes.some(s=>{const r=smokeR(s)*.85;if(r<.4)return false;const x=b.x-a.x,z=b.z-a.z,l=x*x+z*z||1,k=clamp(((s.p.x-a.x)*x+(s.p.z-a.z)*z)/l);return Math.hypot(a.x+x*k-s.p.x,a.z+z*k-s.p.z)<r})
 // ---- somebody where they should not be, but nothing worse: staff fetch a guard, a guard asks once or twice, then means it
 const PATIENCE=[11,7,4];function shoo(g){if(folks.some(o=>o!==g&&awake(o)&&o.state==='warn')){g.see=.6;return}
- if(!armed(g)){if(g.told>heist.t){g.see=.6;return}g.told=heist.t+14;g.see=.5;const o=folks.filter(o=>o.kind==='guard'&&awake(o)&&!o.desk&&o.state==='walk').sort((a,b)=>a.at.distanceTo(g.at)-b.at.distanceTo(g.at))[0];if((g.tellings=(g.tellings||0)+1)>2){sure(g,'saw');return}sfx('huh',g.at);tell(o?'"Staff only, please." They wave a guard over':'"Staff only, please."',3);if(o){o.last=thief.at.clone();o.state='seek';o.wait=.5;o.route=null;o.seekT=0}return}
- g.state='warn';g.warnT=0;g.okT=0;g.lostT=0;g.route=null;g.patience=PATIENCE[Math.min(2,heist.strikes||0)];const n=heist.strikes=(heist.strikes||0)+1;g.lastWord=false;sfx('huh',g.at);tell(g.name+(n>1?': "I told you. Out, now."':': "Staff only back here. Back to the hall, please."'),4)}
+ if(!armed(g)){if(g.told>heist.t){g.see=.6;return}g.told=heist.t+14;g.see=.5;const o=folks.filter(o=>o.kind==='guard'&&awake(o)&&!o.desk&&o.state==='walk').sort((a,b)=>a.at.distanceTo(g.at)-b.at.distanceTo(g.at))[0];if((g.tellings=(g.tellings||0)+1)>2){sure(g,'saw');return}sfx('huh',g.at);speech(g,'Staff only, please.');if(o){o.last=thief.at.clone();o.state='seek';o.wait=.5;o.route=null;o.seekT=0}return}
+ g.state='warn';g.warnT=0;g.okT=0;g.lostT=0;g.route=null;g.patience=PATIENCE[Math.min(2,heist.strikes||0)];const n=heist.strikes=(heist.strikes||0)+1;g.lastWord=false;sfx('huh',g.at);speech(g,n>1?'I told you. Out, now.':'Staff only back here. Back out, please.',4)}
 function warnFrame(g,s,dt){const d=g.at.distanceTo(thief.at);if(heist.over)return true;if(sceneOf()>TRESPASS&&s>0){g.last=thief.at.clone();sure(g,'saw');return true}
- if(!trespass()){still_(g,dt);if(d>.4&&d<12)face(g,thief.at,4,dt);if((g.okT+=dt)>2.2){g.state='walk';g.route=null;g.see=0;if(d<9)tell(g.name+': "Thank you."',2)}return true}
+ if(!trespass()){still_(g,dt);if(d>.4&&d<12)face(g,thief.at,4,dt);if((g.okT+=dt)>2.2){calm(g);if(d<9)speech(g,'Thank you.',2)}return true}
  g.okT=0;if(s>0||d<2.5&&clearLine(V(g.at.x,g.at.y+1.6,g.at.z),chestOf())){g.lostT=0;g.last=thief.at.clone();g.warnT+=dt*(thief.speed>1?.7:1)}else if((g.lostT+=dt)>5){g.state='seek';g.wait=.4;g.route=null;g.seekT=0;g.see=.6;return true}
- g.see=.35+.64*Math.min(1,g.warnT/g.patience);if(!g.lastWord&&g.warnT>g.patience*.6){g.lastWord=true;sfx('huh',g.at);tell(g.name+': "Last chance. Out."',3)}
+ g.see=.35+.64*Math.min(1,g.warnT/g.patience);if(!g.lastWord&&g.warnT>g.patience*.6){g.lastWord=true;sfx('huh',g.at);speech(g,'Last chance. Out.',3)}
  if(g.warnT>g.patience){sure(g,'saw');return true}
  if(d>2.1)return walkTo(g,[g.last.x,g.last.z],d>5?2:1.4,dt);still_(g,dt);face(g,thief.at,5,dt);return true}
 // ---- which kind of place this is, on a small tag in the corner. It speaks up when that changes, then keeps quiet
