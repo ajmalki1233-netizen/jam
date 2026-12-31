@@ -7,14 +7,17 @@ const renderer=new THREE.WebGLRenderer({antialias:false,depth:false,stencil:fals
 renderer.outputColorSpace=THREE.LinearSRGBColorSpace;renderer.autoClear=false
 const scene=new THREE.Scene,camera=new THREE.PerspectiveCamera(75,1,.05,900),ink=makeInk();scene.add(ground,camera);ink.mat.uniforms.far.value=900
 // the graphics slider, 0 to 1: .5 is one drawn pixel for each on the screen, 1 is half as many again each way
-let sheet,chosen=recall('deepDelveLook')?.v,pretty=Number.isFinite(chosen)?clamp(chosen,0,1):.5
+// what the player picked on the Jam site, or in here before; graphics 1 there is .5 here
+const shared=window.jamSettings?.of('deep-delve')||{}
+let sheet,chosen=shared.graphics/2,pretty=Number.isFinite(chosen)?clamp(chosen,0,1):.5
 function resize(){const w=innerWidth,h=innerHeight,r=Math.min(devicePixelRatio,1.5)*(.5+pretty);U.fine.value=.3+1.4*pretty;renderer.setPixelRatio(r);renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();sheet?.dispose();sheet?.depthTexture.dispose();const W=Math.round(w*r),H=Math.round(h*r);sheet=new THREE.WebGLRenderTarget(W,H,{depthTexture:new THREE.DepthTexture(W,H,THREE.UnsignedIntType)});ink.mat.uniforms.pic.value=sheet.texture;ink.mat.uniforms.deep.value=sheet.depthTexture;ink.mat.uniforms.px.value.set(1/W,1/H)}
 addEventListener('resize',resize);resize()
 
 // ---------------------------------------------------------------- what is saved
 const FRESH=()=>({seed:Math.random()*1e9|0,money:0,tool:0,tank:0,sack:0,lamp:0,boots:0,suits:[true,false,false,false],suit:0,load:[],stock:{ladder:3,lantern:1,sign:1,pipe:0,station:0,dynamite:0,rig:0},placed:[],pipe:[],stations:[],gone:[],part:{},air:80,best:0,at:null,told:{},won:0,jet:0,seek:0,sites:null,caves:null,found:[],count:{},done:[],order:null,time:0,hex:0,stones:0,magic:{have:{},on:null}})
 const stash=(k,v)=>{try{localStorage[k]=JSON.stringify(v);return true}catch{return false}}
-let G=FRESH(),gone=new Set,mode='title',settings={sound:.8,music:.7,mouse:1,shake:1,...recall('deepDelveSettings')}
+let G=FRESH(),gone=new Set,mode='title',settings={sound:.8,music:.7,mouse:1,shake:1}
+for(const [k,s] of [['sound','volume'],['music','music'],['mouse','mouse'],['shake','shake']])if(s in shared)settings[k]=shared[s]
 const store=new Promise(ok=>{const q=indexedDB.open('deepDelve',1);q.onupgradeneeded=()=>q.result.createObjectStore('ground');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}).catch(()=>null)
 const dirty=new Set;let warned=false
 function lost(){if(!warned&&mode==='play'){warned=true;say('This browser will not save your mine.')}}

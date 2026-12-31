@@ -2,6 +2,8 @@
 const menu=document.querySelector('section'),cover=document.querySelector('#cover'),touch=document.querySelector('#touch')
 const prefs={master:45,effects:65,steady:false,dim:false,graphics:100,crt:true,bloom:true}
 try{const old=JSON.parse(localStorage.timeBreaker);Object.assign(prefs,old);if(old.low&&old.graphics===undefined)prefs.graphics=20}catch{}
+// what the player picked on the Jam site, or in here before
+if(window.jamSettings){const s=jamSettings.of('time-breaker');Object.assign(prefs,{graphics:100,master:45,steady:false});if('graphics' in s)prefs.graphics=min(1,s.graphics)*100;if('volume' in s)prefs.master=s.volume*100;if('shake' in s)prefs.steady=!s.shake}
 prefs.low=prefs.graphics<30
 let fallen=0,ctx,back,usingTouch=matchMedia("(pointer:coarse)").matches,mouse,keys={},pointer={},pad=[],old=[],last=0
 const sounds={fan:[340,68,.19],lance:[975,41,.33],fire:[710,145,.09],hit:[180,55,.08],hurt:[160,30,.35],dash:[480,52,.19],warn:[235,485,.26],shot:[370,70,.24],freeze:[170,1250,.55],release:[1400,35,.48],mark:[770,1050,.13],break:[119,24,.42],ui:[510,790,.11],win:[330,990,.85],lose:[285,44,.95]}
@@ -72,6 +74,8 @@ function settings(from){
       fill();if(k==='graphics'){prefs.low=prefs.graphics<30;resize()}
       canvas.parentElement.classList.toggle('crt',prefs.crt)
       try{localStorage.timeBreaker=JSON.stringify(prefs)}catch{}
+      const [name,v]={graphics:['graphics',prefs.graphics/100],master:['volume',prefs.master/100],steady:['shake',prefs.steady?0:1]}[k]||[]
+      if(name)window.jamSettings?.set('time-breaker',name,v)
     }
     el.onchange=()=>sound('ui');menu.append(row)
   }

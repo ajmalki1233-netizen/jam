@@ -65,6 +65,12 @@ try{
    if(data.plan&&data.sites[data.plan]===undefined){const cost=upgrades[data.plan].cost;if(!data.fitted.includes(data.plan)&&data.stock[2].length>=cost){data.stock[2].splice(-cost);data.sites[data.plan]=0}else data.plan=Object.keys(data.sites)[0]||''}
  }
 }catch{}
+// what the player picked on the Jam site, or in here before. Mouse speed 1 there is the .0021 turn per step the other games use
+if(window.jamSettings){const s=jamSettings.of('last-lighthouse');Object.assign(settings,{graphics:100,sens:45,invert:false,master:65,steady:false});if('graphics' in s)settings.graphics=Math.min(1,s.graphics)*100;if('volume' in s)settings.master=s.volume*100;if('mouse' in s)settings.sens=(.0021*s.mouse-.00075)/.000027;if('invert' in s)settings.invert=s.invert;if('shake' in s)settings.steady=!s.shake}
+function share(k){
+ const [name,v]={graphics:['graphics',settings.graphics/100],master:['volume',settings.master/100],sens:['mouse',(.00075+.000027*settings.sens)/.0021],invert:['invert',settings.invert],steady:['shake',settings.steady?0:1]}[k]||[]
+ if(name)window.jamSettings?.set('last-lighthouse',name,v)
+}
 let dusk=null
 // A meal or repair already paid for still counts when a save, dawn or dusk cuts it short.
 function owed(d){
@@ -189,7 +195,7 @@ function options(back){
    const row=document.createElement('label'),input=document.createElement('input')
    input.type=typeof settings[k]==='boolean'?'checkbox':'range';input.checked=!!settings[k];input.value=settings[k]
    row.append(label,input);menu.firstChild.append(row)
-   input.oninput=()=>{settings[k]=input.type==='checkbox'?input.checked:+input.value;if(k==='graphics')fit=1;resize();persistSettings()}
+   input.oninput=()=>{settings[k]=input.type==='checkbox'?input.checked:+input.value;if(k==='graphics')fit=1;resize();persistSettings();share(k)}
  }
  button('Back',back,true)
 }

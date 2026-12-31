@@ -1,10 +1,10 @@
 // Every sound is made on the spot, so there is nothing to download. Browsers stay silent until the first click or key.
 const sound = (() => {
-  let c, out, hiss, off = false
+  let c, out, hiss, off = false, level = jamSettings.read().all.volume ?? .8; const gain = () => off ? 0 : level * 1.125
   try { off = localStorage.jamMute === '1' } catch {}
   const wake = () => {
     if (!c) {
-      c = new AudioContext; out = c.createGain(); out.gain.value = off ? 0 : .9; out.connect(c.destination)
+      c = new AudioContext; out = c.createGain(); out.gain.value = gain(); out.connect(c.destination)
       hiss = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
     }
     if (c.state === 'suspended') c.resume()
@@ -29,6 +29,7 @@ const sound = (() => {
     pop: on(() => { air([1800, 3200, 1500], .16, .1, 3); tone(170, 620, .09, .4, .13); tone(2350, 2340, .35, .03, .15) }),
     whoosh: on(() => air([160, 420, 1900, 500], 1.15, .3, .8)),
     tap: on(() => tone(520, 760, .06, .07)),
-    get off() { return off }, flip() { off = !off; try { localStorage.jamMute = off ? '1' : '0' } catch {} if (out) out.gain.setTargetAtTime(off ? 0 : .9, c.currentTime, .02) }
+    get off() { return off }, flip() { off = !off; try { localStorage.jamMute = off ? '1' : '0' } catch {} if (out) out.gain.setTargetAtTime(gain(), c.currentTime, .02) },
+    set level(v) { level = v; if (out) out.gain.setTargetAtTime(gain(), c.currentTime, .02) }
   }
 })()

@@ -100,6 +100,17 @@ const cloud = (() => {
       await (writing = keep('in/' + g.id, { bytes, old, uid, at: c.at, hash: c.hash }).then(() => finish(g, true))); return true
     })
   }
+  // the player's settings follow them too: the newest ones win, so there is nothing to ask. The server takes one save every 10 seconds.
+  let later; const prefs = (ms = 0) => { clearTimeout(later); if (user) later = setTimeout(() => line = line.then(() => lock('sync', {}, async () => {
+    const uid = user?.uid; if (!uid || localStorage.jamGone === uid) return
+    const snap = await soon(fs.getDoc(spot(uid, 'settings'))); if (user?.uid !== uid) return
+    const c = snap.exists() ? snap.data() : null, mine = jamSettings.read()
+    if (c && (note().set !== uid || c.at > mine.at)) { jamSettings.write(jamSettings.tidy(JSON.parse(new TextDecoder().decode(c.data.toUint8Array())))); settings.refresh() }
+    // someone new on this computer starts with the usual settings, not with the last player's
+    else if (!c && note().set && note().set !== uid) { jamSettings.write(jamSettings.tidy()); settings.refresh() }
+    else if (mine.at > (c?.at || 0)) await soon(fs.runTransaction(db, async t => t.set(spot(uid, 'settings'), { at: mine.at, data: fs.Bytes.fromUint8Array(new TextEncoder().encode(JSON.stringify(mine))), when: fs.serverTimestamp() })))
+    jot({ set: uid })
+  })).catch(e => console.warn('Jam settings:', e)), ms) }
   const queue = (g, go) => line = line.then(() => lock('sync', {}, () => sync(g, go))).catch(e => console.warn('Jam account:', e))
   // true: take the account's save, false: keep this computer's, null: decide later
   const ask = (g, at) => choose(`Two saves for ${g.title}`, `Your account has one from ${new Date(at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}. This computer has a different one. The one you don't pick is replaced for good.`, 'Use my account', 'Use this computer')
@@ -133,7 +144,7 @@ const cloud = (() => {
       jot({ uid: u.uid, on: true })
       for (const g of kept) { await finish(g); const k = u.uid + '/' + g.id, mine = await look(k); if (mine && !await pack(g)) { await swap(k, 'in/' + g.id, { ...mine, from: k }); await finish(g) } }
     } else jot({ on: false })
-    const was = user; user = u; bad.clear(); if (u || was) draw(); if (u) kept.forEach(g => queue(g))
+    const was = user; user = u; bad.clear(); if (u || was) draw(); if (u) { prefs(); kept.forEach(g => queue(g)) }
   }
   // sign-in keeps a name and an email, which needs a parent's permission under 13, so ask once and neutrally
   async function age() {
@@ -188,6 +199,7 @@ const cloud = (() => {
   if (web && kept.length) { draw(); if (note().on) load().catch(() => {}) }
 
   return {
+    settings: () => prefs(11000),
     // bring the newest save in before the game reads it; after 3 seconds without an answer the game starts anyway
     async before(g) {
       if (!g.saves) return
@@ -196,6 +208,6 @@ const cloud = (() => {
     },
     start(g) { if (!g.saves) return; playing = g.id; round++; letgo(); if (web) lock('play-' + g.id, { mode: 'shared' }, () => new Promise(r => letgo = r)); clearInterval(tick); tick = setInterval(() => user && queue(g), 180000) },
     // the game writes its last save while it closes, so look a moment later
-    after() { clearInterval(tick); const g = kept.find(g => g.id === playing), mine = round; if (g) setTimeout(() => { if (mine === round) { playing = null; letgo() } if (user) queue(g) }, 1200) }
+    after() { prefs(); clearInterval(tick); const g = kept.find(g => g.id === playing), mine = round; if (g) setTimeout(() => { if (mine === round) { playing = null; letgo() } if (user) queue(g) }, 1200) }
   }
 })()

@@ -48,7 +48,7 @@ const jars = games.map((g, i) => {
 function size() {
   W = innerWidth; H = innerHeight; J = Math.min(H * .8, W * .5)
   body.style.setProperty('--h', J + 'px'); body.style.setProperty('--w', J * .8 + 'px'); aim()
-  for (const j of jars) for (const s of [j.x, j.y, j.s]) { s.x = s.to; s.v = 0 } floor.x = floor.to
+  for (const j of jars) for (const s of [j.x, j.y, j.s]) { s.x = s.to; s.v = 0 } floor.x = floor.to; settings.size()
 }
 // where every jar wants to be right now
 function aim() {
@@ -62,7 +62,7 @@ function aim() {
     j.s.to = me ? .985 : s * (j.over && !open ? 1.035 : 1); j.l.to = j.over && !open ? .3 : 0
     j.cap.to = open ? 0 : 1; j.capY = base + H * .055
     const here = open ? me : pg === page; j.a.tabIndex = here && !open ? 0 : -1; j.a.style.pointerEvents = open ? 'none' : ''
-    j.glow.className = me ? 'on' : ''
+    j.glow.className = me || settings.who === j.g.id ? 'on' : ''
   }
   run()
 }
@@ -104,14 +104,14 @@ function frame(now) {
   }
   $('#floor').style.transform = `translate3d(0,${floor.x}px,0)`
   for (const l of letters) { const q = clamp(l.q.x, -.6, .6); l.el.style.transform = `scale(${1 + q * .75},${1 - q})`; busy ||= !still(l.q) }
-  if (drops.length) drops = drops.filter(d => { d.t += t; d.vy += 1500 * t; d.x += d.vx * t; d.y += d.vy * t; const z = Math.min(1.6, 1 + Math.abs(d.vy) / 1400); d.el.style.transform = `translate(${d.x}px,${d.y}px) rotate(${Math.atan2(d.vx, -d.vy)}rad) scale(${1 / z},${z})`; d.el.style.opacity = clamp(3 - d.t * 3, 0, 1); if (d.t < 1) return true; d.el.remove() })
+  drops = drops.filter(d => { d.t += t; d.vy += 1500 * t; d.x += d.vx * t; d.y += d.vy * t; const z = Math.min(1.6, 1 + Math.abs(d.vy) / 1400); d.el.style.transform = `translate(${d.x}px,${d.y}px) rotate(${Math.atan2(d.vx, -d.vy)}rad) scale(${1 / z},${z})`; d.el.style.opacity = clamp(3 - d.t * 3, 0, 1); if (d.t < 1) return true; d.el.remove() })
   if (busy || drops.length || !still(floor) || !eye.every(still)) requestAnimationFrame(frame); else live = false
 }
 
 // ---- pages
 const esc = s => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt()};`)
 function info(g) {
-  $('#info').innerHTML = `<h1>${esc(g.title)}</h1><p class="genre">${esc(g.genre)}</p>${g.text.map(t => `<p class="text">${esc(t)}</p>`).join('')}${isNew(g) && g.news ? `<p class="news"><em>Updated</em>${esc(g.news)}</p>` : ''}<p class="act"><a class="btn jamBtn" id="go" href="#${g.id}/play">Play</a></p><p class="keys">${g.keys.map(([k, v]) => `<span><kbd>${esc(k)}</kbd>${esc(v)}</span>`).join('')}</p>`
+  $('#info').innerHTML = `<h1>${esc(g.title)}</h1><p class="genre">${esc(g.genre)}</p>${g.text.map(t => `<p class="text">${esc(t)}</p>`).join('')}${isNew(g) && g.news ? `<p class="news"><em>Updated</em>${esc(g.news)}</p>` : ''}<p class="act"><a class="btn jamBtn" id="go" href="#${g.id}/play">Play</a><a class="btn soft" href="#settings/${g.id}">Settings</a></p><p class="keys">${g.keys.map(([k, v]) => `<span><kbd>${esc(k)}</kbd>${esc(v)}</span>`).join('')}</p>`
   ;[...$('#info').children].forEach((e, i) => e.style.setProperty('--i', i))
 }
 function tags() { for (const j of jars) { j.p.querySelector('em')?.remove(); if (isNew(j.g)) { const e = document.createElement('em'); e.textContent = 'Updated'; e.style.setProperty('--up', H * .055 + J * j0() * .83 + 'px'); e.style.setProperty('--side', J * j0() * .16 + 'px'); j.p.append(e) } } }
@@ -131,14 +131,14 @@ function fetchGame(g) {
 }
 if (/^http/.test(location.protocol)) navigator.serviceWorker?.register('sw.js').catch(() => {})
 async function show() {
-  const [id, play] = location.hash.slice(1).split('/'), j = jars.find(j => j.g.id === id), doc = [...document.querySelectorAll('template')].find(t => t.id === id), me = ++turnNo, before = open
+  const [id, play] = location.hash.slice(1).split('/'), j = jars.find(j => j.g.id === id), doc = [...document.querySelectorAll('template')].find(t => t.id === id), knobs = id === 'settings', me = ++turnNo, before = open
   steps.forEach(clearTimeout)
-  document.title = j ? j.g.title + ' | Jam' : doc ? doc.content.querySelector('h1').textContent + ' | Jam' : 'Jam'
+  document.title = j ? j.g.title + ' | Jam' : doc ? doc.content.querySelector('h1').textContent + ' | Jam' : knobs ? 'Settings | Jam' : 'Jam'
   if (inGame) leave()
-  open = j || (doc ? { i: -1 } : null); if (j) { page = Math.floor(j.i / per); j.over = false }
-  if (j) info(j.g); $('#info').classList.toggle('sheet', !!doc); if (doc) { const a = document.createElement('article'); a.append(doc.content.cloneNode(true)); a.tabIndex = -1; $('#info').replaceChildren(a) } $('#info').classList.remove('on'); $('#info').inert = true; tags(); aim(); dots()
+  open = j || (doc || knobs ? { i: -1 } : null); if (j) { page = Math.floor(j.i / per); j.over = false }
+  if (knobs) settings.open(play); else settings.close(); if (j) info(j.g); $('#info').classList.toggle('sheet', !!doc); if (doc) { const a = document.createElement('article'); a.append(doc.content.cloneNode(true)); a.tabIndex = -1; $('#info').replaceChildren(a) } $('#info').classList.remove('on'); $('#info').inert = true; tags(); aim(); dots()
   if (!open) return void before?.a?.focus({ preventScroll: true })
-  if (!play || doc) { if (j) fetchGame(j.g); void $('#info').offsetWidth; $('#info').classList.add('on'); $('#info').inert = false; if (me > 1) $('#go, #info article').focus({ preventScroll: true }); return }
+  if (!play || doc || knobs) { if (j) fetchGame(j.g); void $('#info').offsetWidth; $('#info').classList.add('on'); $('#info').inert = false; if (me > 1) $(knobs ? '#pot' : '#go, #info article').focus({ preventScroll: true }); return }
   inGame = true
   // into the game: the jar braces, the lid pops, and the camera goes through the glass
   const z = $('#zoom'), pic = z.firstElementChild; pic.src = j.g.cover; pic.style.imageRendering = j.g.pixel ? 'pixelated' : ''
@@ -159,8 +159,7 @@ async function show() {
 function leave() {
   body.className = ''; inGame = false; const s = $('#stage'), z = $('#zoom'); s.classList.remove('on'); s.hidden = true
   // leave like a normal page would, so the game still gets its chance to save
-  const f = frameNow; frameNow = null; if (f) { try { f.contentWindow.location.replace('about:blank') } catch {} setTimeout(() => f.remove(), 800) }
-  cloud.after() // also when the game was still loading
+  const f = frameNow; frameNow = null; if (f) { try { f.contentWindow.location.replace('about:blank') } catch {} setTimeout(() => f.remove(), 800); cloud.after() }
   z.classList.remove('wait')
   z.getAnimations().forEach(a => a.cancel()); z.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500 }); z.style.opacity = 0
   for (const j of jars) { Object.assign(j.x, { k: 95, d: 15 }); Object.assign(j.y, { k: 150, d: 17 }); Object.assign(j.s, { k: 110, d: 17 }); j.l.k = 210 }

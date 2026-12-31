@@ -137,14 +137,14 @@ function hold(i){i=(i+8)%8;if(i===held)return;held=i;raise=0;swingT=0;sound('cli
 addEventListener('wheel',e=>{if(mode==='play')hold(held+Math.sign(e.deltaY))},{passive:true})
 renderer.domElement.addEventListener('mousedown',e=>{if(mode!=='play')return;if(!document.pointerLockElement)lock();if(e.button===0){holding=true;if(BELT[held]!=='tool')G.stock[BELT[held]]?placeIt():hold(0)}})
 addEventListener('mouseup',e=>{if(e.button===0)holding=false});addEventListener('contextmenu',e=>e.preventDefault())
-addEventListener('mousemove',e=>{if(mode!=='play'||!document.pointerLockElement)return;const k=.0021*settings.mouse,x=clamp(e.movementX,-300,300),y=clamp(e.movementY,-300,300);me.yaw-=x*k;me.pitch=clamp(me.pitch-y*k,-1.54,1.54);turned.x+=x;turned.y+=y})
+addEventListener('mousemove',e=>{if(mode!=='play'||!document.pointerLockElement)return;const k=.0021*settings.mouse,x=clamp(e.movementX,-300,300),y=clamp(e.movementY,-300,300);me.yaw-=x*k;me.pitch=clamp(me.pitch-y*k*(shared.invert?-1:1),-1.54,1.54);turned.x+=x;turned.y+=y})
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&mode==='play')pause()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();save()}});addEventListener('pagehide',()=>save())
 // kept apart from the other settings: it belongs to this computer
 function showLook(){$('#sharp').value=pretty;fill($('#sharp'))}
-$('#sharp').oninput=e=>{pretty=chosen=+e.target.value;fill(e.target);stash('deepDelveLook',{v:pretty});resize()}
+$('#sharp').oninput=e=>{pretty=chosen=+e.target.value;fill(e.target);window.jamSettings?.set('deep-delve','graphics',pretty*2);resize()}
 const fill=e=>e.style.setProperty('--v',(e.value-e.min)/(e.max-e.min));for(const e of document.querySelectorAll('#set input'))e.addEventListener('input',()=>fill(e))
-for(const [id,k] of [['vol','sound'],['tune','music'],['aim','mouse'],['jolt','shake']]){$('#'+id).value=settings[k];$('#'+id).oninput=e=>{settings[k]=+e.target.value;stash('deepDelveSettings',settings);if(k==='sound'){unlock();sound('pickup')}}}
+for(const [id,k] of [['vol','sound'],['tune','music'],['aim','mouse'],['jolt','shake']]){$('#'+id).value=settings[k];$('#'+id).oninput=e=>{settings[k]=+e.target.value;window.jamSettings?.set('deep-delve',k==='sound'?'volume':k,settings[k]);if(k==='sound'){unlock();sound('pickup')}}}
 showLook();document.querySelectorAll('#set input').forEach(fill)
 
 // browsers allow sound only after the first click or key: the music starts with it, on the title already
