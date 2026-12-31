@@ -9,9 +9,9 @@ plan.how='quiet'
 const guiseOf=()=>heist.guise&&GUISES[heist.guise]
 function blow(){if(!heist.guise)return;heist.guise=null;heist.blown=true;if(!heist.base)tell('They have seen through the disguise',3)}
 // open: anybody may walk here. staff: by day you are asked to leave. guarded: by day they draw at once. shut: the bank at night
-const GUARDED=new Set(MAP.guarded),TRESPASS=.45,zoneOf=r=>BANK.night?isOut(r)&&PUBLIC.has(r)?'open':'shut':PUBLIC.has(r)?'open':GUARDED.has(r)?'guarded':'staff',trespass=()=>!BANK.night&&!heist.guise&&sceneOf()===TRESPASS
+const GUARDED=new Set(MAP.guarded),TRESPASS=.45,openAtNight=r=>isOut(r)&&PUBLIC.has(r)&&!MAP.shutOut?.includes(r),zoneOf=r=>BANK.night?openAtNight(r)?'open':'shut':PUBLIC.has(r)?'open':GUARDED.has(r)?'guarded':'staff',trespass=()=>!BANK.night&&!heist.guise&&sceneOf()===TRESPASS
 // how much is wrong with what this pair of eyes sees, 0 to 1. who: civ, cam or guard; r: metres away
-const sceneOf=()=>{const t=thief;if(heist.base)return 0;if(t.grab||t.drag||heist.theft>0)return 1;if(BANK.night)return PUBLIC.has(t.room)&&isOut(t.room)&&!t.bags&&!t.aim&&!heist.busy&&!(t.mask&&heist.loud)?0:1;if(t.mask||t.aim>.1||t.bags>perk('gift')||heist.busy)return 1;return zoneOf(t.room)==='open'?0:zoneOf(t.room)==='staff'?TRESPASS:.85}
+const sceneOf=()=>{const t=thief;if(heist.base)return 0;if(t.grab||t.drag||heist.theft>0)return 1;if(BANK.night)return openAtNight(t.room)&&!t.bags&&!t.aim&&!heist.busy&&!(t.mask&&heist.loud)?0:1;if(t.mask||t.aim>.1||t.bags>perk('gift')||heist.busy)return 1;return zoneOf(t.room)==='open'?0:zoneOf(t.room)==='staff'?TRESPASS:.85}
 function guilt(who,r=9){const G=guiseOf(),t=thief,s=sceneOf();if(!G||!s||t.grab||t.drag||heist.theft>0||t.mask||t.aim>.1)return s;if(heist.busy&&who!=='cam'&&!(G.busy&&who!=='guard'))return s;const near_=Math.max(1.4,G.near-perk('face'));if(t.bags&&!G.bags)return who==='guard'?(r<near_*2?.8:.25):.12;return who==='guard'&&r<near_?.55:0}
 // a grab or a theft in plain sight is noticed at once, not little by little
 const plainly=()=>thief.grab||heist.theft>0?5:1
