@@ -1,36 +1,42 @@
 'use strict'
-// Central Station: a concourse on the street, two trains in the shed behind it, and the railway's bullion at the back
+// Central Station, a hundred and fifty metres of it: the booking hall at one end, and the night express standing between its platforms. You go through the train, coach after coach, to the strong car
 // booking desks: x, z, quarter turns
-MAPS.station=()=>{const W=96,H=66,T1=25.6,T2=34.6,CASH=[[33,61.2,2],[36.2,61.2,2],[39.4,61.2,2],[42.6,61.2,2],[57.6,61.2,2],[60.8,61.2,2],[24.2,46.4,0],[72.6,45.6,0],[86.4,45.6,0]],row=(x0,x1,z,w,y0,y1,n,...k)=>[...Array(n)].map((_,i)=>[x0+(i+.5)*(x1-x0)/n,z,w,y0,y1,...k])
-return build({price:2,seed:23,even:1,
+MAPS.station=()=>{const W=150,H=40,CASH=[[6,37.4,1],[6,34.4,1],[6,31.4,1],[6,28.4,1],[82.4,34.6,1],[101.4,38,2]],row=(x0,x1,z,w,y0,y1,n,...k)=>[...Array(n)].map((_,i)=>[x0+(i+.5)*(x1-x0)/n,z,w,y0,y1,...k]),COACH=[[54,'third','Third class'],[68,'diner','Dining car'],[82,'sleeper','Sleeping car'],[96,'first','First class'],[110,'mailvan','Mail van'],[124,'strong','Strong car']],train=Object.fromEntries(COACH.map(([x,id,n],i)=>[id,[n,i===5?'plate':'office',2.9,[x,20,x+14,24]]]))
+return build({price:1.6,rate:.95,loads:1,seed:23,even:1,goalName:'the strong car',
+ways:{front:['Booking hall'],side:['Down the track','A gap in the railway fence','Start in the sidings, behind the train'],back:['Mail entrance','A postman who talks','The mail office door is open. Start there'],roof:['Over the platform roof','A pane that lifts out','Start on the far platform'],cellar:['A berth booked in a false name','A ticket for the sleeping car','Start in bed, halfway down the train']},
 levels:[{name:'Central Station',w:W,h:H,rooms:{
- boiler:['Boiler room','brick',3.5,[0,0,9,10]],loading:['Goods dock','brick',3.5,[9,0,24,10]],parcels:['Parcels','plain',3.5,[24,0,40,10]],mail:['Sorting office','plain',3.5,[40,0,54,10]],staff:['Mess room','plain',3.5,[54,0,64,10]],count:['Counting room','plain',3.5,[64,0,74,10]],vault:['Vault','plate',3.5,[74,0,88,10]],deposit:['Safe deposit','plate',3.5,[88,0,96,10]],
- north:['Staff corridor','plain',3.5,[0,10,64,12.6],[30,12.6,33,20]],guards:['Guard room','plain',3.5,[0,12.6,12,20]],stock:['Lamp room','brick',3.5,[12,12.6,21,20]],records:['Records','plain',3.5,[21,12.6,30,20]],phones:['Telegraph','plain',3.5,[33,12.6,43,20]],signal:['Signal box','plain',3.5,[43,12.6,53,20]],security:['Security','plain',3.5,[53,12.6,64,20]],lobby:['Bullion hall','office',4.2,[64,10,96,20]],
- shed:['Platforms','office',4.8,[0,20,96,44]],
- hall:['Concourse','office',4.8,[30,44,70,62],[30,62,46,66],[54,62,70,66]],porch:['Entrance','office',4.8,[46,62,54,66]],
- waiting:['Waiting room','office',3.8,[0,44,14,55]],ladies:['Ladies','tile',3.5,[14,44,18,55]],gents:['Gents','tile',3.5,[18,44,22,55]],news:['Newsagent','office',3.8,[22,44,30,55]],kitchen:['Kitchen','tile',3.5,[0,55,8,66]],buffet:['Buffet','office',3.8,[8,55,30,66]],
- luggage:['Left luggage','office',3.8,[70,44,84,55]],lost:['Lost property','office',3.8,[84,44,96,55]],barber:['Barber','office',3.8,[70,55,79,66]],secretary:['Secretary','office',3.5,[79,55,86,66]],manager:['Stationmaster','office',3.5,[86,55,96,66]]},
- doors:[D(50,66,2.2,'glass',{swing:-1,lock:'night'}),D(50,62,2.2,'glass',{swing:-1}),D(38,44,4,'open'),D(50,44,4,'open'),D(62,44,4,'open'),
-  D(7,44,2.4,'open'),D(11,55,2.4,'open'),D(16,44,1,'door',{swing:1}),D(20,44,1,'door',{swing:1}),D(30,49.5,3,'open'),D(30,58,3,'open'),D(8,60,1,'door',{swing:-1}),
-  D(70,49.5,3,'open'),D(84,50,2,'open'),D(70,58.5,2.4,'open'),D(82.5,55,1,'door',{swing:1,lock:'staff'}),D(86,60,1,'door',{swing:1}),D(91,55,1,'door',{swing:1,lock:'staff'}),
-  D(0,11.3,1,'steel',{swing:1,lock:'staff'}),D(31.5,20,1.9,'double',{swing:-1,lock:'staff'}),D(48,20,1,'door',{swing:-1,lock:'staff'}),D(18,0,3,'roller',{lock:'bar'}),
-  D(4,10,1,'door',{swing:-1}),D(16.5,10,1.9,'double',{swing:-1}),D(24,5,1.9,'double',{swing:1}),D(33.5,10,1,'door',{swing:-1}),D(40,5,1,'door',{swing:1}),D(47,10,1,'door',{swing:-1}),D(59,10,1,'door',{swing:-1}),
-  D(6,12.6,1,'door',{swing:1}),D(16.5,12.6,1,'door',{swing:1}),D(25.5,12.6,1,'door',{swing:1}),D(38,12.6,1,'door',{swing:1,lock:'staff'}),D(48,12.6,1,'door',{swing:1}),D(58,12.6,1,'door',{swing:1,lock:'staff'}),
-  D(64,11.3,1.9,'steel2',{swing:1,lock:'steel'}),D(80,20,1.9,'steel2',{swing:-1,lock:'steel'}),D(81,10,2.38,'vault',{swing:1,lock:'vault'}),D(92,10,1,'steel',{swing:1,lock:'steel'}),D(69,10,1,'steel',{swing:-1,lock:'steel'})],
- windows:[...row(1,29,66,2.2,1.045,3,6),...row(31,45,66,2.6,1.045,3.9,4),...row(55,69,66,2.6,1.045,3.9,4),...row(71,95,66,2.2,1.045,3,6),[0,48,1.8,1.045,2.6],[0,52,1.8,1.045,2.6],[0,60.5,1.8,1.045,2.6],[96,47,1.8,1.045,2.6],[96,51.5,1.8,1.045,2.6],[96,60.5,1.8,1.045,2.6],...[24,30,36,41].map(z=>[0,z,2.6,1.6,3.6]),[96,29.8,2.6,1.6,3.6],[96,40,2.6,1.6,3.6],[59,0,1.8,1.6,2.6,'bars'],[47,0,1.8,1.6,2.6,'bars'],[31,0,1.8,1.6,2.6,'bars']],
- cameras:[[30.15,54,0],[69.85,47,2],[.3,38.6,0],[95.7,22.2,2],[63.7,15,2],[95.7,12,2],[13.3,9.6,3],[.3,12.2,0,2.95],[87.7,8,2],[21.4,-.3,3]],
+ manager:['Stationmaster','office',3.5,[0,0,12,10]],phones:['Telegraph','plain',3.5,[12,0,24,10]],lamps:['Lamp room','brick',3.5,[24,0,36,10]],news:['Newsagent','office',3.8,[0,10,12,20]],ladies:['Ladies','tile',3.5,[12,10,18,20]],gents:['Gents','tile',3.5,[18,10,24,20]],subway:['Way to platform 2','office',3.8,[24,10,36,20]],
+ hall:['Booking hall','office',4.8,[0,20,36,40]],
+ far:['Platform 2','office',4.8,[36,13,150,20]],near:['Platform 1','office',4.8,[36,24,150,31],[36,20,54,24],[138,20,150,24]],...train,
+ waiting:['Waiting room','office',3.8,[36,31,50,40]],buffet:['Buffet','office',3.8,[50,31,70,40]],kitchen:['Kitchen','tile',3.5,[70,31,78,40]],luggage:['Left luggage','office',3.8,[78,31,96,40]],lost:['Lost property','office',3.8,[96,31,106,40]],mail:['Mail office','plain',3.5,[106,31,124,40]],staff:['Porters','plain',3.5,[124,31,132,40]],security:['Security','plain',3.5,[132,31,141,40]],guards:['Guard room','plain',3.5,[141,31,150,40]],
+ sidings:['Sidings','out',99,[36,0,150,13]]},
+ doors:[D(14,40,2.4,'glass',{swing:-1,lock:'night'}),D(24,40,2.4,'glass',{swing:-1,lock:'night'}),D(36,27.5,5,'open'),D(36,16.5,5,'open'),D(30,20,4,'open'),D(6,20,3,'open'),D(15,20,1,'door',{swing:1}),D(21,20,1,'door',{swing:1}),D(6,10,1,'door',{swing:1,lock:'staff'}),D(24,5,1,'door',{swing:1}),D(30,10,1.9,'double',{swing:1,lock:'staff'}),D(12,5,1,'door',{swing:1}),D(144,20,5,'open'),
+  D(43,31,3,'open'),D(60,31,4,'open'),D(50,36,2.4,'open'),D(70,35.5,1,'door',{swing:-1}),D(87,31,4,'open'),D(96,35.5,2,'open'),D(115,31,1.9,'double',{swing:1,lock:'staff'}),D(118,40,1.9,'double',{swing:-1,lock:'staff',way:'back'}),D(124,35.5,1,'door',{swing:1}),D(128,31,1,'door',{swing:1}),D(136.5,31,1,'door',{swing:1,lock:'staff'}),D(145.5,31,1,'door',{swing:1}),D(141,35.5,1,'door',{swing:1}),
+  // the coaches: doors to the platforms, and the way from one to the next
+  D(56.4,24,1,'door',{swing:-1}),D(70.4,24,1,'door',{swing:-1}),D(84.4,20,1,'door',{swing:1}),D(98.4,24,1,'door',{swing:-1}),D(112.2,20,1.9,'double',{swing:1,lock:'staff'}),D(131,24,3,'roller',{lock:'bar'}),
+  D(68,22,1,'door',{swing:1}),D(82,22,1,'door',{swing:1}),D(96,22,1,'door',{swing:1}),D(110,22,1,'door',{swing:1,lock:'staff'}),D(124,22,1,'steel',{swing:1,lock:'steel',elec:true}),
+  D(60,13,1.9,'double',{swing:1,lock:'staff',way:'side'}),D(118,13,1.9,'double',{swing:1,lock:'staff',way:'side'})],
+ windows:[...row(1,11,40,2.4,1.045,3.4,2),...row(26.5,35,40,2.4,1.045,3.4,2),[19,40,2.4,1.045,3.4],...row(37,49,40,2.4,1.045,3,3),...row(51,69,40,2.6,1.045,3,4),...row(79,95,40,2.2,1.045,3,4),[98.6,40,2.2,1.045,3],[109.4,40,1.8,1.6,2.6,'bars'],[121,40,1.8,1.6,2.6,'bars'],[0,24,2.4,1.045,3.4],[0,15,1.8,1.045,2.6],[128,40,1.8,1.6,2.6,'bars'],
+  ...COACH.slice(0,4).flatMap(([x])=>[24,20].flatMap(z=>row(x+3.4,x+13.6,z,1.5,1.0,2.05,5)))],
+ cameras:[[35.7,38.6,2],[36.3,30.6,0],[149.7,25,2],[36.3,13.4,0],[149.7,19.6,2],[105.7,38.6,2]],
  things({T}){for(const [x,z,q] of CASH)T('ticketdesk',x,z,q)
-  for(const [z,x0,m] of [[T1,36,77.65],[T2,24,65.65]]){T('buffer',x0-1,z,1);T('engine',x0+5.65,z,0);for(let x=x0+17.65;x<96;x+=12)T(x===m?'mailcar':'carriage',x,z,0)}
-  T('cash',78.6,28.3,0);T('cash',66.6,32,2);T('barrow',74.6,28.4,0);T('mailsack',80.2,28,0);T('mailsack',80.8,28.5,1);T('barrow',62.8,31.9,2);T('mailsack',68.2,32.2,0)
-  for(const x of [44,56,70,84])T('platlamp',x,30.1,0);for(const x of [20,32,44,56,68,80,92])T('platlamp',x,37.6,0)
-  for(const [a,n] of [[25,5],[41,4],[53,4],[65,5]])for(let i=0;i<n;i++)T('fence',a+1+i*2,41.6,0)
-  T('trainclock',50,57,0);T('wingwheel',50,51,0);T('kiosk',38.6,54.6,1);T('kiosk',61.4,54.6,3);T('flowers',44.6,46.6,0);for(const x of [34,66])for(const z of [48,59])T('column',x,z)
-  T('barback',18.4,56.6,0);T('barback',20.5,56.6,0);T('barcounter',18.4,58.9,0);T('barcounter',20.55,58.9,0);T('ladder',31.5,12.9+3.4,0)
-  T('luggage',55.8,65.1,0);T('barrow',62.6,65.1,0);T('luggage',66.6,64.9,1)},
- fill:{boiler:'boiler',loading:'dock',parcels:'parcels',mail:'post',staff:'staff',count:'count',vault:'strongroom',deposit:'deposit',north:'corridor',guards:'guards',stock:'lamps',records:'records',phones:'wires',signal:'signal',security:'watch',lobby:'lobby',shed:'shed',hall:'concourse',waiting:'waiting',ladies:'wc',gents:'wc',news:'news',kitchen:'kitchen',buffet:'buffet',luggage:'luggage',lost:'lost',barber:'barber',secretary:'secretary',manager:'manager'}}],
-foot:{engine:[12,2.9,2.9],carriage:[12,2.9,3],mailcar:[12,2.9,3],buffer:[2.95,1.2,1.2],trainclock:[.86,.86,4.1],ticketdesk:[1.98,.8,2.2],kiosk:[2.62,1.62,2.6],luggage:[1.3,.72,1.05],barrow:[1.66,.8,1.2],scales:[.56,.76,1.75],timetable:[1.36,.42,1.95],flowers:[1.5,.9,1.3],cardrack:[.5,.5,1.7],wingwheel:[1.42,1.42,2.6],platlamp:[.42,.42,3.3],fence:[2,.1,1.2],barberchair:[.78,1.1,1.45],barbershelf:[1.7,.44,2.0],barcounter:[2.14,.72,1.4],barback:[2.09,.44,2.2],caserack:[1.66,.52,2.1],lostshelf:[1.5,.46,2.05],telegraph:[1.8,.76,1.22],levers:[2.32,.74,2.1]},
+  T('trainclock',18,29.4,0);T('wingwheel',30,33.6,0);T('kiosk',24.6,24.4,2);T('flowers',12,24,0);for(const x of [11,26])for(const z of [25.6,35.6])T('column',x,z)
+  T('engine',46.6,22,0);T('buffer',140.4,22,3)
+  for(let i=0;i<5;i++){T('trainseat',56.6+i*2.2+1.6,20.86,0);T('dinertable',72.2+i*2.1+.4,20.72,0)}for(let i=0;i<4;i++){T('trainseat',57.6+i*2.3+1.4,23.14,2);T('dinertable',73.4+i*2.2,23.28,2)}
+  for(let i=0;i<3;i++)T('berth',87.4+i*2.9,20.84,0);for(let i=0;i<4;i++)T('berth',84+i*2.9,23.16,2);for(let i=0;i<5;i++)T('trainseat',99.2+i*2.2,20.86,0);for(let i=0;i<4;i++)T('trainseat',101+i*2.3,23.14,2)
+  T('pigeon',116.4,20.74,0);T('pigeon',119.4,20.74,0);T('pigeon',113.4,23.26,2);T('pigeon',116.4,23.26,2);T('mailsack',121.8,23.4,0);T('mailsack',122.6,23.4,1);T('mailsack',122.8,20.6,0)
+  T('bullioncrate',135.6,20.9,0);T('bullioncrate',133,20.9,0);T('bullioncrate',136.9,22.9,3);T('boxes',126.6,20.4,0);T('boxes',128,20.4,0);T('boxes',129.4,20.4,0);T('stool',126,23.4,0)
+  for(const x of [58,74,90,106,122,138])T('platlamp',x,28.6,0);for(const x of [50,70,90,110,130])T('platlamp',x,15.4,0)
+  T('barback',58,39.6,2);T('barback',60.2,39.6,2);T('barcounter',58,37.2,2);T('barcounter',60.15,37.2,2)
+  for(const [x,n] of [[52,'carriage'],[64.3,'carriage'],[92,'mailcar'],[104.3,'carriage'],[128,'mailcar']])T(n,x,5.6,0);T('engine',79.4,5.6,0);T('worktable',33.6,2.2,0);T('ladder',84.6,13.4,0)},
+ fill:{manager:'manager',phones:'wires',lamps:'lampstore',news:'news',ladies:'wc',gents:'wc',subway:'concourse',hall:'booking',far:'platform',near:'platform',waiting:'waiting',buffet:'buffet',kitchen:'kitchen',luggage:'cases',lost:'lost',mail:'post',staff:'staff',security:'watch',guards:'guards'}}],
+foot:{engine:[12,2.9,2.9],carriage:[12,2.9,3],mailcar:[12,2.9,3],buffer:[2.95,1.2,1.2],trainclock:[.86,.86,4.1],ticketdesk:[1.98,.8,2.2],kiosk:[2.62,1.62,2.6],luggage:[1.3,.72,1.05],barrow:[1.66,.8,1.2],scales:[.56,.76,1.75],timetable:[1.36,.42,1.95],flowers:[1.5,.9,1.3],cardrack:[.5,.5,1.7],wingwheel:[1.42,1.42,2.6],platlamp:[.42,.42,3.3],fence:[2,.1,1.2],barberchair:[.78,1.1,1.45],barbershelf:[1.7,.44,2.0],barcounter:[2.14,.72,1.4],barback:[2.09,.44,2.2],caserack:[1.66,.52,2.1],lostshelf:[1.5,.46,2.05],telegraph:[1.8,.76,1.22],levers:[2.32,.74,2.1],trainseat:[2.06,1.26,2.2],dinertable:[2.02,.98,1.12],berth:[2.62,1.2,2.3],pigeon:[2.7,1.0,2.05],bullioncrate:[1.5,.78,.66]},
 sets:{buffet:[2.7,1.9,(P,x,z,q,i)=>{P.T('table',x,z,0);for(const s of [-.4,.4]){P.seat(x+s,z-.75,0);P.seat(x+s,z+.75,2)}P.T('mug',x-.3,z-.1,1,.76,{small:1});P.T('mug',x+.35,z+.12,2,.76,{small:1})}],pair:[1.66,1.5,(P,x,z,q)=>{P.T('bench',x,z-.3,2);P.T('bench',x,z+.3,0)}]},
 fillers:{
+ cases:F=>{F.wall('caserack',9);F.mid('caserack',34,{gap:2});F.mid('luggage',36);F.wall('barrow',2);F.wall('scales',1)},
+ booking:F=>{F.mid('pair',60,{gap:2.6});F.mid('timetable',150,{gap:4});F.mid('luggage',90,{gap:3});F.wall('booth',3,{run:1});F.wall('scales',2);F.wall('bench',4);F.wall('plant',5);F.wall('cardrack',2);F.wall('timetable',2)},
+ platform:F=>{if(F.len<20)return;F.mid('pair',72,{gap:4,edge:1.6});F.mid('luggage',90,{gap:4,edge:1.6});F.mid('barrow',120,{gap:4,edge:1.6});F.wall('bench',12);F.wall('timetable',4);F.wall('scales',3);F.wall('crates',4);F.wall('barrow',3);F.wall('luggage',8);F.wall('mailsack',4);F.wall('plant',4)},
+ lampstore:F=>{F.wall('shelf',5);F.wall('worktable',2);F.wall('crates',4);F.wall('bucket',2);F.mid('crates',40);F.wall('barrow',2);F.wall('cash',1)},
  strongroom:F=>{F.wall('boxes',22,{sides:'nwe'});F.mid('goldstack',34,{gap:2,edge:1.7});F.mid('tableone',60);F.wall('cash',6)},
  dock:F=>{F.wall('crates',7);F.wall('cash',2);F.wall('crate',5);F.wall('shelf',4);F.wall('barrow',3);F.wall('mailsack',5);F.mid('crates',26,{gap:2});F.mid('barrow',60);F.wall('bucket')},
  post:F=>{F.wall('sorter',5);F.mid('worktable',14);F.wall('mailsack',9);F.wall('barrow',2);F.wall('cabinet',3,{run:1});F.wall('coats')},
@@ -52,38 +58,43 @@ cast:{pete:['round','crop',{dye:'ginger',extra:'tache'}],lyle:['gaunt','crop',{t
  master:['elder','slick',{body:'portly',suit:'navy',dye:'grey',extra:'tache'}],booking1:['young','part',{suit:'charcoal',dye:'brown'}],booking2:['lady','bun',{body:'dress',suit:'charcoal',dye:'ginger'}],booking3:['gaunt','slick',{suit:'charcoal',extra:'glasses'}],porter:['round','crop',{suit:'red',hat:'fedora',tone:'brown'}],barman:['boxer','slick',{suit:'cream',dye:'brown',extra:'tache'}],
  lady1:['lady','curl',{body:'dress',suit:'mustard',extra:'pillbox',dye:'brown'}],lady2:['model','bob',{body:'dress',suit:'sea',dye:'ginger'}],lady3:['matron','bun',{body:'dress',suit:'red',extra:'pillbox',dye:'grey'}],gent1:['boxer','part',{suit:'mustard',hat:'fedora'}],gent2:['elder','bald',{suit:'sea',extra:'glasses',dye:'grey'}]},
 night:[
- ['guard',{name:'Walt',who:'walt',keys:'staff',path:[[42,50],[42,58.4],[56,58.4],[56,48]]}],
- ['guard',{name:'Ray',who:'ray',keys:'staff',path:[[2,11.3],[31,11.3],[61,11.3],[31,11.3]]}],
- ['guard',{name:'Gus',who:'gus',keys:'staff',path:[[12,39.4],[50,39.4],[90,39.4],[50,39.4]]}],
- ['guard',{name:'Earl',who:'earl',path:[[20,30],[52,31.2],[90,30.2],[52,28.6]]}],
- ['guard',{name:'Clyde',who:'clyde',path:[[-4,58],[-4,-4],[24,-5],[-4,-4]]}],
- ['guard',{name:'Otis',who:'otis',keys:'steel',path:[[67,12],[76,16.6],[93,16.6],[86,12.4]]}],
- ['guard',{name:'Hank',who:'hank',keys:'steel',desk:true,path:[[58.5,16,Math.PI]]}],
- ['guard',{name:'Pete',who:'pete',keys:'staff',path:[[7,47],[7,52.6],[11,57.6],[26,58.4]]}],
- ['guard',{name:'Lyle',who:'lyle',path:[[34,22.2],[62,22.2],[90,22.2],[62,22.2]]}],
- ['guard',{name:'Moss',who:'moss',keys:'staff',path:[[72.8,49.5],[81,50],[87,50],[73,58.5]]}],
- ['guard',{name:'Vic',who:'vic',path:[[99,60],[99,4],[70,-4],[99,4]]}],
- ['civ',{name:'the night clerk',who:'clerk',staff:1,path:[[69,7.4,Math.PI]]}]],
+ ['guard',{name:'Walt',who:'walt',keys:'staff',path:[[10,30],[10,23],[30,23],[30,30.4],[20,33.6]]}],
+ ['guard',{name:'Earl',who:'earl',path:[[42,29.4],[80,29.4],[112,29.4],[80,26]]}],
+ ['guard',{name:'Lyle',who:'lyle',path:[[144,29.4],[112,26],[128,26],[144,22]]}],
+ ['guard',{name:'Gus',who:'gus',keys:'staff',path:[[40,17.4],[88,17.4],[144,17.4],[88,17.4]]}],
+ ['guard',{name:'Otis',who:'otis',keys:'steel',path:[[111.6,22],[122.4,22],[111.6,22],[97.6,22]]}],
+ ['guard',{name:'Pete',who:'pete',keys:'staff',path:[[55.4,22],[80.6,22],[94.6,22],[80.6,22]]}],
+ ['guard',{name:'Hank',who:'hank',keys:'steel',desk:true,path:[[136.6,37.6,0]]}],
+ ['guard',{name:'Clyde',who:'clyde',path:[[40,10.6],[100,10.6],[146,10.6],[100,10.6]]}],
+ ['guard',{name:'Vic',who:'vic',path:[[88,34.6],[86,33],[99,35.6],[88,29.6]]}],
+ ['civ',{name:'the night sorter',who:'clerk',staff:1,path:[[116.4,37.2,0]]}]],
 day:[
- ['guard',{name:'Walt',who:'walt',keys:'staff',path:[[50,59.6,Math.PI],[42,50],[56,48]]}],
- ['guard',{name:'Otis',who:'otis',keys:'steel',path:[[67,12],[76,16.6],[93,16.6],[86,12.4]]}],
- ['guard',{name:'Hank',who:'hank',keys:'steel',desk:true,path:[[58.5,16,Math.PI]]}],
- ['guard',{name:'Gus',who:'gus',keys:'staff',path:[[16,39.4],[50,39.4],[88,39.4]]}],
- ['guard',{name:'Earl',who:'earl',path:[[20,30],[52,31.2],[90,30.2]]}],
- ['guard',{name:'Ray',who:'ray',keys:'staff',path:[[2,11.3],[31,11.3],[61,11.3]]}],
- ...CASH.map(([x,z,q],i)=>['civ',{name:z>60?'a booking clerk':'an assistant',who:['booking1','booking2','booking3'][i%3],staff:1,path:[[x-[0,1,0,-1][q]*.85,z-[1,0,-1,0][q]*.85,[0,Q,Math.PI,-Q][q]]]}]),
- ['civ',{name:'the barman',who:'barman',staff:1,path:[[18.4,57.7,0,14],[20.6,57.7,0,10]]}],['civ',{name:'a porter',who:'porter',staff:1,path:[[73,29.6,0,8],[46,31.2,0,6]]}],['civ',{name:'the stationmaster',who:'master',staff:1,path:[[88,57.4,0,20],[88,63.6,Math.PI,9]]}],['civ',{name:'the vault clerk',who:'clerk',staff:1,path:[[78.4,8.4,Math.PI]]}],
- ['civ',{name:'a traveller',who:'lady1',path:[[45,48.6,0,8],[45,53,Q,9],[36,59.4,0,9]]}],['civ',{name:'a traveller',who:'gent1',path:[[55,53,-Q,12],[57.6,59.4,0,9]]}],['civ',{name:'a traveller',who:'lady3',path:[[72.8,49.5,Q,10],[63,46.4]]}],['civ',{name:'a traveller',who:'student',path:[[40,39.4,Math.PI,10],[70,39.4,Math.PI,8]]}],['civ',{name:'a traveller',who:'gent2',path:[[7,47,0,10],[7,40]]}],
- ['civ',{name:'a traveller',who:'lady2',path:[[26,58.4,-Q,9],[18.6,60.4,Math.PI,12]]}],['civ',{name:'a traveller',who:'widow',path:[[53,42.8,Math.PI,12],[52,47]]}],['civ',{name:'a traveller',who:'banker',path:[[84,39,Math.PI,9],[62,46.4]]}],
- ['civ',{name:'a passer-by',who:'doctor',path:[[-6,67.6],[98,67.6]]}],['civ',{name:'a passer-by',who:'singer',path:[[90,68.2],[2,68.2]]}]],
-public:['street','alley','court','porch','hall','shed','waiting','news','buffet','luggage','lost','barber','ladies','gents'],
-plates:['hall','shed','buffet','lobby','luggage'],guarded:['vault','lobby','deposit','count','security','guards','signal'],alarms:['luggage'],keyRoom:'manager',
-floors:{hall:'floor',porch:'floor',shed:'paving',lobby:'floor',manager:'carpet',secretary:'boards',waiting:'boards',buffet:'lino',news:'boards',barber:'lino',luggage:'boards',lost:'boards',security:'boards',guards:'boards',signal:'boards',staff:'lino'},
-sun:['street','hall','porch','waiting','buffet','barber'],
-dress(){for(const x of [38,62])stand('flapboard',x,45.6,0,1,3.05);stand('flapboard',50,42.6,0,1,3.05)
- signAt('Central Station',50,66.32,0,3.55,7.2,1.15,{bg:'red',lit:1});archSigns(['hall','shed','waiting','news','buffet','luggage','lost','barber']);for(const x of [12,44,72])signAt('Platform 1',x,20.17,0,2.75,2.6,.52,{lit:1});signAt('Platform 2',95.68,40,3,3.9,2.6,.52,{lit:1});for(const x of [21,58,86])signAt('Central Station',x,20.17,0,2.75,3.4,.52,{bg:'red',lit:1});signAt('Tickets',38,62.32,2,3.3,3.2,.7,{bg:'red',lit:1})
- // the edge of each platform, and the dark cutting the trains stand in
- const f=new Faces,flat=(k,x0,z0,x1,z1,y)=>f.quad(k,[x0,y,z1],[x1,y,z1],[x1,y,z0],[x0,y,z0],[0,1,0]);for(const [z,x] of [[25.6,36],[34.6,24]]){flat('black',x-.4,z-1.55,95.7,z+1.55,.006);for(const s of [-1,1])flat('cream',x-.4,z+s*1.75-.11,95.7,z+s*1.75+.11,.008)}ROOM.shed.add(f.mesh())},
-say:{alarm:'The clerk has pressed the silent alarm',boxes:'The stationmaster keeps the key. A bullet opens it too',steel:'Steel. Otis or the desk guard has the key',night:'Eleven guards, two trains in, 15% more in every bag',day:'Six guards, a crowd at the desks, the front doors open'},
-late(){return{entry:{side:[-3.2,30],back:[20.6,-3.4],roof:[31.5,17.2,Math.PI],cellar:[4.5,5.5,Math.PI]},vault:{x:81,z:10,room:'lobby'},phones:[[60.5,17.6],[66,18.4],[38,17],[47,17.4],[88.4,62],[69,5]],publicPhone:[56,46],tills:CASH.map(([x,z,q])=>[x+[.06,-.12,-.06,.12][q],z+[-.12,.06,.12,-.06][q],(q+2)%4,1.075]),
- marks:{ask:[[40,57],[78,48],[14,59],[82,14]],keys:[['steel key: Otis, Hank',80,17.6],['box keys',91,61],['phones',38,16.4],['screens',58.5,17.6]]},hangIn:['hall','shed','waiting','buffet','lobby','manager','secretary','barber','north','news']}}})}
+ ['guard',{name:'Walt',who:'walt',keys:'staff',path:[[19,37.6,Math.PI],[20,30]]}],
+ ['guard',{name:'Earl',who:'earl',path:[[42,29.4],[80,29.4],[112,29.4]]}],
+ ['guard',{name:'Gus',who:'gus',keys:'staff',path:[[40,17.4],[88,17.4],[144,17.4]]}],
+ ['guard',{name:'Otis',who:'otis',keys:'steel',path:[[111.6,22],[122.4,22]]}],
+ ['guard',{name:'Hank',who:'hank',keys:'steel',desk:true,path:[[136.6,37.6,0]]}],
+ ['guard',{name:'Lyle',who:'lyle',path:[[144,29.4],[128,26]]}],
+ ...CASH.map(([x,z,q],i)=>['civ',{name:x<10?'a booking clerk':'an assistant',who:['booking1','booking2','booking3'][i%3],staff:1,path:[[x-[0,1,0,-1][q]*.85,z-[1,0,-1,0][q]*.85,[0,Q,Math.PI,-Q][q]]]}]),
+ ['civ',{name:'the barman',who:'barman',staff:1,path:[[58,38.4,Math.PI,14],[60.2,38.4,Math.PI,10]]}],['civ',{name:'a porter',who:'porter',staff:1,path:[[74,26,0,8],[98,26,0,6]]}],['civ',{name:'the stationmaster',who:'master',staff:1,path:[[40,26,Math.PI,18],[52,26,Math.PI,9]]}],['civ',{name:'the mail sorter',who:'clerk',staff:1,path:[[117.6,22,Math.PI]]}],
+ ['civ',{name:'a traveller',who:'lady1',path:[[14,30,0,8],[22,36,Q,9]]}],['civ',{name:'a traveller',who:'gent1',path:[[27.6,29.6,-Q,12],[30,23]]}],['civ',{name:'a traveller',who:'lady3',path:[[88,34.6,0,10],[87,29.4]]}],['civ',{name:'a traveller',who:'student',path:[[62,26,Math.PI,10],[56.4,22,Q,12]]}],['civ',{name:'a traveller',who:'gent2',path:[[80.6,22,-Q,12],[70.6,22,Q,9]]}],
+ ['civ',{name:'a traveller',who:'lady2',path:[[63,34.4,0,9],[55.6,33,0,12]]}],['civ',{name:'a traveller',who:'widow',path:[[99,22,Q,14],[104,26]]}],['civ',{name:'a traveller',who:'banker',path:[[60,17.4,0,9],[90,17.4,0,12]]}],
+ ['civ',{name:'a passer-by',who:'doctor',path:[[-6,41.8],[152,41.8]]}],['civ',{name:'a passer-by',who:'singer',path:[[140,42.4],[2,42.4]]}]],
+plan:{start:[14,42.6],truck:[10.4,45.4],posts:[[2,45.4],[30,42.2],[62,42.2],[94,42.2],[126,42.2],[147,42.2],[46,10],[76,10],[106,10],[136,10],[-4,20],[18,-6]]},
+public:['street','alley','court','hall','near','far','subway','waiting','news','buffet','luggage','lost','ladies','gents','third','diner','sleeper','first'],
+plates:['hall','near','far','buffet','luggage','mailvan'],guarded:['strong','mailvan','security','guards'],alarms:['luggage'],keyRoom:'manager',
+floors:{hall:'floor',near:'paving',far:'paving',subway:'paving',manager:'carpet',waiting:'boards',buffet:'lino',news:'boards',luggage:'boards',lost:'boards',security:'boards',guards:'boards',staff:'lino',sidings:'concrete',third:'boards',diner:'carpet',sleeper:'carpet',first:'carpet',mailvan:'boards',strong:'plate'},
+sun:['street','hall','waiting','buffet','luggage'],
+dress(){for(const [x,z] of [[21,21.4],[45,30.2],[104,30.2]])stand('flapboard',x,z,0,1,3.05)
+ signAt('Central Station',19,40.32,0,3.75,7.6,1.1,{bg:'red',lit:1});archSigns(['hall','near','far','subway','news','waiting','buffet','luggage','lost']);signAt('Tickets',.32,33,1,3.2,3.2,.7,{bg:'red',lit:1});for(const x of [66,120])signAt('Platform 1',x,30.82,2,3.3,2.6,.52,{lit:1});for(const x of [50,86,130])signAt('Platform 2',x,13.18,0,3.3,2.6,.52,{lit:1})
+ // the outside of the train, painted on the walls of its rooms, and the dark cutting it stands in
+ const wins=this.levels[0].windows,doors=this.levels[0].doors;for(const [Z,n,id] of [[24,1,'near'],[20,-1,'far']]){const f=new Faces,z=Z+n*.165,gaps=[...wins.filter(w=>w[1]===Z).map(w=>[w[0]-w[2]/2-.03,w[0]+w[2]/2+.03,1]),...doors.filter(d=>d.z===Z&&d.x>54&&d.x<138).map(d=>[d.x-d.w/2-.07,d.x+d.w/2+.07,0])].sort((a,b)=>a[0]-b[0]),q=(k,a,b,y0,y1,d=0)=>b>a+.01&&f.quad(k,[a,y0,z+n*d],[b,y0,z+n*d],[b,y1,z+n*d],[a,y1,z+n*d],[0,0,n])
+  COACH.forEach(([x0],c)=>{const x1=x0+14,lo=c>3?'red':'teal',hi=c>3?'red':'cream';let x=x0+.12;for(const [a,b,w] of [...gaps.filter(g=>g[0]>x0&&g[1]<x1),[x1-.12,x1-.12,1]]){q('black',x,a,0,.2);q(lo,x,a,.2,.97);q(hi,x,a,.97,2.12);if(w){q('black',a,b,0,.2);q(lo,a,b,.2,.97)}else q(hi,a,b,2.62,2.75);x=b}q(hi,x0+.12,x1-.12,2.12,2.75,-.001);q('black',x0,x1,2.75,4.8);q('gold',x0+.12,x1-.12,2.72,2.77,.004);q('gold',x0+.12,x1-.12,.955,.985,.004);for(const e of [x0,x1-.12])q('black',e,e+.12,0,2.75,.002);if(c>3)q('cream',x0+4.6,x1-1.4,1.5,1.56,.004)})
+  q('cream',54,138,4.0,4.06,.006);ROOM[id].add(f.mesh())}
+ COACH.forEach(([x,,n],c)=>{for(const [Z,q] of [[24.17,0],[19.83,2]])signAt(n,x+7.6,Z,q,2.42,3.0,.36,{bg:c>3?'deep':'teal',lit:1})})
+ {const f=new Faces,flat=(k,x0,z0,x1,z1,y)=>f.quad(k,[x0,y,z1],[x1,y,z1],[x1,y,z0],[x0,y,z0],[0,1,0]);flat('black',39.4,20.2,53.9,23.8,.006);flat('black',138.2,20.2,142,23.8,.006);for(const [a,b] of [[36,54],[54,138],[138,150]])flat('cream',a,24.5,b,24.72,.008);ROOM.near.add(f.mesh())}{const f=new Faces;f.quad('cream',[54,.008,19.5],[138,.008,19.5],[138,.008,19.28],[54,.008,19.28],[0,1,0]);ROOM.far.add(f.mesh())}
+ {const f=new Faces;for(const z of [4.7,6.5])f.box('steel',37,0,z-.05,149,.09,z+.05,'dwen');for(let x=37.6;x<149;x+=1.3)f.box('wood',x,0,4.2,x+.26,.04,7);ROOM.sidings.add(f.mesh())}},
+say:{alarm:'The clerk has pressed the silent alarm',boxes:'The stationmaster keeps the key. A bullet opens it too',steel:'Steel, with an electric lock. Otis or the desk guard has the key. Or cut the power',night:'Nine guards along a very long train, 15% more in every bag',day:'Six guards, a crowd on the platforms, all doors open'},
+late(){return{tool:{is:['crowbar',33.6,.93,2.3,.4],say:'Take the crowbar',got:'That will lift the lid of a bullion chest',need:'You need a crowbar. The lamp room has one'},entry:{side:[146,9.4,-Q],back:[118,41.8,Math.PI],roof:[84.6,15.2,0],cellar:[92.6,22,Q]},vault:{x:134.4,z:20.5,room:'mailvan'},phones:[[18,3],[3,3]],publicPhone:[34,22],tills:CASH.map(([x,z,q])=>[x+[.06,-.12,-.06,.12][q],z+[-.12,.06,.12,-.06][q],(q+2)%4,1.075]),
+ fuses:[[35.84,25,3,['hall','subway','news','waiting','buffet'],'the booking hall'],[132.6,31.16-.32,2,['near','far','luggage','lost'],'the platforms'],[110.16,21,1,['third','diner','sleeper','first','mailvan','strong'],'the train']],
+ marks:{ask:[[20,30],[62,22],[92,17],[117,22],[131,22],[87,35]],keys:[['steel key: Otis, Hank',117,27],['box keys',6,5],['telegraph',18,5],['screens',136.6,35]]},join:[['sidings','yard',36,0,150,0],['sidings','court',150,0,150,13]],hangIn:['hall','waiting','buffet','manager','news','subway','diner']}}})}
