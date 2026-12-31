@@ -41,12 +41,19 @@ function openBag(){setMode('bag');sound('plant',.5,1.4);const n=G.load.length,al
 $('#bag').addEventListener('click',e=>{const b=e.target.closest('[data-suit]');if(b){const i=+b.dataset.suit;wear(G.suit===i?0:i);openBag()}else if(e.target.id==='bag')resume()});$('#close').onclick=()=>resume();$('#took').onclick=()=>resume()
 
 // ---- the catalogue
-function openShop(){if(!near)return;const got=Math.round(G.load.reduce((s,o)=>s+o.w,0)*(1+(has(1)?.08:0)+(has(8)?.25:0))),count=G.load.length;setMode('shop');if(count){G.money+=got;tally('sold',got);G.load=[];sound('sell');for(let i=1;i<Math.min(6,count);i++)setTimeout(()=>sound('sell',.4,1+i*.06),i*70)}else sound('click')
- $('#sold').textContent=count?'Sold '+count+(count>1?' pieces':' piece')+' for '+cashText(got):'Nothing to sell today?';drawShop();save()}
+function openShop(){if(!near)return;setMode('shop');sound('click');$('#sold').textContent=G.load.length?'Click sells a kind. Right click sells one.':'Nothing to sell today?';shopTab(G.load.length?'sell':'kit');drawShop();save()}
+// your ore on the counter: nothing goes until you say so
+const paid=l=>Math.round(l.reduce((s,o)=>s+o.w,0)*(1+(has(1)?.08:0)+(has(8)?.25:0)))
+function shopTab(t){$('#left').dataset.tab=t;$('#tabSell').classList.toggle('on',t==='sell');$('#tabKit').classList.toggle('on',t==='kit')}
+function sell(list,name){const got=paid(list),n=list.length;if(!n)return;const out=new Set(list);G.money+=got;tally('sold',got);G.load=G.load.filter(o=>!out.has(o));sound('sell');for(let i=1;i<Math.min(6,n);i++)setTimeout(()=>sound('sell',.4,1+i*.06),i*70)
+ $('#sold').textContent='Sold '+n+' '+(name||(n>1?'pieces':'piece'))+' for '+cashText(got);if(!G.load.length)shopTab('kit');drawShop();save()}
+function sellKind(k,one){const l=G.load.filter(o=>o.k===k);sell(one?l.slice(0,1):l,ORE[k].name.toLowerCase())}
+function drawOre(){$('#ore').innerHTML=Object.keys(ORE).map(k=>[k,G.load.filter(o=>o.k===k)]).filter(([,l])=>l.length).sort((a,b)=>paid(b[1])-paid(a[1])).map(([k,l])=>'<button data-ore="'+k+'"><img src="'+picture(k)+'" alt=""><b>'+l.length+'</b>'+ORE[k].name+'<em>'+cashText(paid(l))+'</em></button>').join('')||'<p>Your sack is empty.</p>'
+ $('#all').hidden=!G.load.length;$('#all').textContent='Sell everything for '+cashText(paid(G.load))}
 function row(id,pic,name,text,cost,state=''){const poor=cost>G.money&&!state;return'<button class="row '+(state||(poor?'poor':''))+'" data-buy="'+id+'">'+pic+'<span><strong>'+name+'</strong>'+text+'<em>'+(state==='done'?'Yours':state==='on'?'Wearing it':state==='own'?'Put it on':cashText(cost))+'</em></span></button>'}
 const icon=i=>'<i class="pic" style="--i:'+i+'"></i>'
 const cost=k=>priceOf(k,k==='station'?G.stations.length+G.stock.station:k==='rig'?rigs().length+G.stock.rig:0)
-function drawShop(){$('#cash').textContent=cashText(G.money)+' in hand';const t=TOOLS[G.tool+1]||TOOLS[G.tool];let h=row('tool','<img src="'+picture(t.model)+'">',t.name,t.say,t.cost,TOOLS[G.tool+1]?'':'done')
+function drawShop(){drawOre();$('#cash').textContent=cashText(G.money)+' in hand';const t=TOOLS[G.tool+1]||TOOLS[G.tool];let h=row('tool','<img src="'+picture(t.model)+'">',t.name,t.say,t.cost,TOOLS[G.tool+1]?'':'done')
  for(const [k,g] of Object.entries(GEAR)){const n=G[k]+1,top=n>=g.cost.length,new1=g.say&&n===1;h+=row(k,icon(g.icon),g.name+(top||new1?'':' '+(g.say?n:n+1)),new1?g.say:top?g.value.at(-1)+g.unit:g.value[n-1]+' to '+g.value[n]+g.unit,g.cost[n],top?'done':'')}
  SUITS.forEach((s,i)=>{if(s)h+=row('suit'+i,icon(s.icon),s.name,s.say,s.cost,G.suits[i]?G.suit===i?'on':'own':'')});$('#kit').innerHTML=h
  $('#goods').innerHTML=Object.entries(STOCK).map(([k,s])=>row('+'+k,icon(s.icon),s.name+(G.stock[k]?' ('+G.stock[k]+')':''),s.say,cost(k))).join('')
@@ -57,7 +64,9 @@ function buy(id){const pay=c=>{if(G.money<c){sound('nomoney');return false}G.mon
  else if(id.startsWith('suit')){const i=+id.at(-1);if(!G.suits[i]){if(!pay(SUITS[i].cost))return;G.suits[i]=true}else sound('click');wear(G.suit===i?0:i)}
  else{const g=GEAR[id],c=g.cost[G[id]+1];if(c===undefined||!pay(c))return;G[id]++;if(id==='tank')G.air=g.value[G.tank]}
  drawShop();save()}
-$('#shop').addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(b){const id=b.dataset.buy;buy(id);document.querySelector('[data-buy="'+id+'"]')?.focus({preventScroll:true})}else if(e.target.id==='shop')resume()});$('#shut').onclick=()=>resume()
+$('#tabSell').onclick=()=>{shopTab('sell');sound('click')};$('#tabKit').onclick=()=>{shopTab('kit');sound('click')};$('#all').onclick=()=>sell(G.load)
+$('#ore').addEventListener('contextmenu',e=>{const b=e.target.closest('[data-ore]');if(b)sellKind(b.dataset.ore,true)})
+$('#shop').addEventListener('click',e=>{const q=e.target.closest('[data-ore]');if(q){sellKind(q.dataset.ore);return}const b=e.target.closest('[data-buy]');if(b){const id=b.dataset.buy;buy(id);document.querySelector('[data-buy="'+id+'"]')?.focus({preventScroll:true})}else if(e.target.id==='shop')resume()});$('#shut').onclick=()=>resume()
 function wear(i){G.suit=i;handWear(i)}
 function nextSuit(){let i=G.suit;do i=(i+1)%4;while(!G.suits[i]);if(i===G.suit){tell('suits','You own no suit yet.');return}wear(i);sound('plant',.6);say(i?SUITS[i].name+' on.':'Suit off.');raise=0}
 function ride(s){sound('airflow');document.body.classList.add('closed');setMode('ride');setTimeout(()=>{s?goTo(...s):goTo(0,null,1);const t=setInterval(()=>{if(!me.ready)return;clearInterval(t);document.body.classList.remove('closed');sound('plant');resume()},60)},750)}
