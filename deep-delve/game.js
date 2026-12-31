@@ -38,8 +38,14 @@ function sound(id,loud=1,pitch=1,pan=0){if(!audio||!settings.sound||!cues[id])re
   from.connect(g);let end=g;if(pan){end=audio.createStereoPanner();end.pan.value=clamp(pan,-1,1);g.connect(end)}end.connect(out0);end.connect(room0);noise?o.start(t,Math.random()*1.5):o.start(t);o.stop(t+dur+.03)}}
 
 // ---------------------------------------------------------------- the miner: three balls pushed out of the ground
-const me={p:new V3(0,2,0),v:new V3,yaw:0,pitch:0,foot:false,ready:false,harm:0,climb:null,step:0,bob:0,dip:0,zone:0,zoneSeen:'',shake:0},TALL=1.62,keys={},n=new V3,dir=new V3,tmp=new V3,tmp2=new V3
-const BALLS=[[.34,.34],[.9,.36],[1.42,.3]]
+const me={p:new V3(0,2,0),v:new V3,yaw:0,pitch:0,foot:false,ready:false,harm:0,climb:null,step:0,bob:0,dip:0,zone:0,zoneSeen:'',shake:0,duck:false,low:0,lowV:0},TALL=1.62,keys={},n=new V3,dir=new V3,tmp=new V3,tmp2=new V3
+// the body as balls [height, radius]: standing, and crouched to fit a gap one metre high
+const BODY_UP=[[.34,.34],[.9,.36],[1.42,.3]],BODY_LOW=[[.34,.34],[.5,.34],[.62,.3]],LOW_EYE=.8
+let BALLS=BODY_UP
+const headroom=()=>BODY_UP.slice(1).every(([h,r])=>solid(me.p.x,me.p.y+h,me.p.z)+r<.08)
+function crouch(dt){const want=!me.climb&&(keys.ControlLeft||keys.ControlRight||keys.KeyC),duck=!!(want||me.duck&&!headroom()) // no standing up into rock
+ if(duck!==me.duck){me.duck=duck;BALLS=duck?BODY_LOW:BODY_UP;nodV+=duck?-.3:.18;sound('stepsoft',.22,duck?.8:1.15)}
+ me.lowV+=(((duck?1:0)-me.low)*190-me.lowV*22)*dt;me.low+=me.lowV*dt}
 const boxes=[] // camp furniture: x,z,radius,height
 // how deep a spot is inside the furniture or a trader; 0 is clear of all of them
 const inBox=(x,y,z)=>{let most=0;for(const b of boxes)if(y<=b.y+b.h&&y>=b.y-2)most=Math.max(most,b.r+.32-Math.hypot(x-b.x,z-b.z));return most}
@@ -50,14 +56,14 @@ function settle(){const [h,r]=BALLS[0],y=me.p.y;for(let d=.04;d<=.36;d+=.04)if(s
 // a ledge up to knee height is a step, not a wall
 function stepUp(x,y,z,vx,vz){const l=Math.hypot(vx,vz);if(l<.5)return false;for(const up of [.2,.35,.5,.65]){const a=x+vx/l*.14,b=z+vz/l*.14;if(inBox(a,y+up,b)<=inBox(x,y,z)&&BALLS.every(([h,r])=>solid(a,y+up+h,b)+r<.05)){me.p.set(a,y+up,b);me.v.set(vx,0,vz);for(let i=0;i<2&&!me.foot;i++)settle();me.foot=true;return true}}return false}
 let grace=0,want=0,eye=0,stride=0
-function walk(dt){const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),l=Math.hypot(f,s)||1,pace=GEAR.boots.value[G.boots],run=(keys.ShiftLeft?1.45:1)*pace,sy=Math.sin(me.yaw),cy=Math.cos(me.yaw),wx=(-sy*f+cy*s)/l*run,wz=(-cy*f-sy*s)/l*run,was=me.foot,fall=me.v.y,moving=f||s,ax=wx-me.v.x,az=wz-me.v.z,al=Math.hypot(ax,az),most=(was?moving?46:70:moving?26:24)*dt,X0=me.p.x,Z0=me.p.z // full speed in about a tenth of a second and a dead stop just as fast, in the air too
+function walk(dt){crouch(dt);const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),l=Math.hypot(f,s)||1,pace=GEAR.boots.value[G.boots],run=(me.duck?.5:keys.ShiftLeft?1.45:1)*pace,sy=Math.sin(me.yaw),cy=Math.cos(me.yaw),wx=(-sy*f+cy*s)/l*run,wz=(-cy*f-sy*s)/l*run,was=me.foot,fall=me.v.y,moving=f||s,ax=wx-me.v.x,az=wz-me.v.z,al=Math.hypot(ax,az),most=(was?moving?46:70:moving?26:24)*dt,X0=me.p.x,Z0=me.p.z // full speed in about a tenth of a second and a dead stop just as fast, in the air too
  if(al>0){const k=Math.min(1,most/al);me.v.x+=ax*k;me.v.z+=az*k}
  const up1=climb(dt,f,s);if(!up1){ want=keys.Space&&!me.held?.12:want-dt;me.held=keys.Space;grace=was?.1:grace-dt;let up=false;if(want>0&&grace>0){me.v.y=has(4)?7.3:6.1;me.foot=false;want=grace=0;up=true;sound('stepsoft',.7)}
  steam(dt);const steps=Math.max(1,Math.ceil(dt/.012));let foot=false;for(let i=0;i<steps;i++){const h=dt/steps;me.v.y=Math.max(-24,me.v.y-19*h);const stood=me.foot,{x,y,z}=me.p,vx=me.v.x,vz=me.v.z;me.p.addScaledVector(me.v,h);push();if(inBox(me.p.x,me.p.y,me.p.z)>inBox(x,y,z)+.002){me.p.x=x;me.p.z=z;me.v.x=me.v.z=0} // wedged between two of them
   if((stood||grace>0)&&moving&&!up&&(me.p.x-x)*vx+(me.p.z-z)*vz<(vx*vx+vz*vz)*h*.5){const q=[me.p.x,me.p.y,me.p.z],vy=me.v.y;if(!stepUp(x,y,z,wx,wz)){me.p.set(...q);me.v.y=vy}}if(stood&&!me.foot&&!up&&me.v.y<=.01)settle();if((stood||grace>0)&&me.foot)eye+=me.p.y-y;foot=me.foot}me.foot=foot;if(was&&foot&&!moving&&Math.hypot(me.v.x,me.v.z)<.6&&BALLS.every(([h,r])=>solid(X0,me.p.y+h,Z0)+r<.12)){me.p.x=X0;me.p.z=Z0;me.v.x=me.v.z=0} // standing still means standing still
  if(foot&&!was&&fall<-4){sound('land',clamp(-fall/12,.3,1));me.dip=clamp(-fall/40,.05,.3);dust(me.p,8,-me.p.y)}}
  const foot=me.foot; eye=clamp(eye,-.45,.45)*Math.exp(-dt*13)
- const go=me.climb?Math.abs(me.v.y):Math.hypot(me.v.x,me.v.z);if(foot||me.climb){me.step+=go*dt;me.bob+=go*dt;const long=me.climb?.62:1.75;if(me.step>long){me.step-=long;sound(me.climb?'pipe':rockAt(me.p.y)<1.5?'stepsoft':'stephard',me.climb?.12:.5,rnd(1.12,.9));if(!me.climb&&keys.ShiftLeft)dust(me.p,3,-me.p.y)}}me.dip*=Math.exp(-dt*7);stride+=((foot?clamp(go/5,0,1):0)-stride)*(1-Math.exp(-dt*10))}
+ const go=me.climb?Math.abs(me.v.y):Math.hypot(me.v.x,me.v.z);if(foot||me.climb){me.step+=go*dt;me.bob+=go*dt;const long=me.climb?.62:1.75;if(me.step>long){me.step-=long;sound(me.climb?'pipe':rockAt(me.p.y)<1.5?'stepsoft':'stephard',me.climb?.12:me.duck?.22:.5,rnd(1.12,.9));if(!me.climb&&!me.duck&&keys.ShiftLeft)dust(me.p,3,-me.p.y)}}me.dip*=Math.exp(-dt*7);stride+=((foot?clamp(go/5,0,1):0)-stride)*(1-Math.exp(-dt*10))}
 
 // ---------------------------------------------------------------- flying bits: chips, puffs, sparks, drops, flakes, embers, motes
 const BITS=500,bits=Array.from({length:BITS},()=>({on:0,p:new V3,v:new V3})),bg=new THREE.BufferGeometry,bp=new Float32Array(BITS*3),bc=new Float32Array(BITS*3),bk=new Float32Array(BITS*3);let nextBit=0
@@ -116,10 +122,16 @@ function checkThings(c,fresh){for(const o of c.things){if(o.dead||o.kind==='roos
 onChunk=c=>checkThings(c,true);onDrop=c=>{for(const o of c.things||[])hideThing(o)}
 // loose ore: flies to you if there is room, otherwise it lies where it fell
 const loose=[]
-function dropOre(o){if(o.dead)return;o.dead=true;hideThing(o);const m=thing(o.kind,oreMat);m.scale.setScalar(.55);m.position.set(o.x+o.n[0]*.15,o.y+o.n[1]*.15,o.z+o.n[2]*.15);scene.add(m);loose.push({id:o.chunk.k+o.id,kind:o.kind,worth:worthOf(o.kind,o.y),m,v:new V3(o.n[0]*1.6+rnd(.5,-.5),2.2,o.n[2]*1.6+rnd(.5,-.5)),age:0})}
+// a block holds 1 to 4 pieces: ten equal draws, so four is one in ten
+const HAUL=[1,1,1,1,2,2,2,3,3,4]
+function dropOre(o){if(o.dead)return;o.dead=true;hideThing(o);const count=HAUL[Math.random()*HAUL.length|0],haul={got:0,el:null}
+ for(let i=0;i<count;i++){const m=thing(o.kind,oreMat);m.scale.setScalar(.55);m.position.set(o.x+o.n[0]*.15,o.y+o.n[1]*.15,o.z+o.n[2]*.15);scene.add(m);loose.push({id:o.chunk.k+o.id,kind:o.kind,worth:worthOf(o.kind,o.y),haul,m,v:new V3(o.n[0]*1.6+rnd(.9,-.9),2.2+rnd(.8,0),o.n[2]*1.6+rnd(.9,-.9)),age:-i*.09})} // they arrive one after another
+ if(count===4){sparks(new V3(o.x+o.n[0]*.2,o.y+o.n[1]*.2,o.z+o.n[2]*.2),22,Y,[1,.82,.35]);sound('discover',.35,1.6)}}
+// one popup a block that counts up as its pieces land
+function picked(o){const h=o.haul;h.el?.remove();h.el=float('+ '+ ++h.got+' '+ORE[o.kind].name);sound('pickup',.8,.95+h.got*.12);if(h.got===4){h.el.className='four';sound('sell',.3,1.5);bump('sack')}}
 const room=()=>GEAR.sack.value[G.sack]-G.load.length
 function moveLoose(dt){for(let i=loose.length-1;i>=0;i--){const o=loose[i];o.age+=dt;const p=o.m.position,d=tmp.set(me.p.x,me.p.y+1,me.p.z).sub(p),l=d.length()
-  if(o.age>.4&&l<(has(5)?7:3.4)&&room()>0){o.v.lerp(d.multiplyScalar(1/l*11),1-Math.exp(-dt*9));if(l<.6){scene.remove(o.m);loose.splice(i,1);gone.add(o.id);G.load.push({k:o.kind,w:o.worth});tally('ore');tally(o.kind);sound('pickup',.8,rnd(1.1,.95));float('+ '+ORE[o.kind].name);bump('sack');if(!room()){sound('full',.7);say('The sack is full. Take it up to the chute and sell it.')}continue}}
+  if(o.age>.4&&l<(has(5)?7:3.4)&&room()>0){o.v.lerp(d.multiplyScalar(1/l*11),1-Math.exp(-dt*9));if(l<.6){scene.remove(o.m);loose.splice(i,1);if(!loose.some(l=>l.id===o.id))gone.add(o.id);G.load.push({k:o.kind,w:o.worth});tally('ore');tally(o.kind);picked(o);bump('sack');if(!room()){sound('full',.7);say('The sack is full. Take it up to the chute and sell it.')}continue}}
   else{o.v.y-=11*dt;if(solid(p.x,p.y-.08,p.z)>0){slope(p.x,p.y,p.z,n);if(o.v.dot(n)<0){o.v.reflect(n).multiplyScalar(.32);if(solid(p.x,p.y,p.z)>0)p.addScaledVector(n,.05)}}}
   p.addScaledVector(o.v,dt);o.m.rotation.x+=o.v.length()*dt*1.2;o.m.rotation.y+=dt;if(l>45){scene.remove(o.m);loose.splice(i,1)}}}
 function aimOre(reach){let best=null,bt=reach;for(const o of oreList){tmp.set(o.x+o.n[0]*.1,o.y+o.n[1]*.1,o.z+o.n[2]*.1).sub(camera.position);const t=tmp.dot(dir);if(t<0||t>bt)continue;const off=tmp.addScaledVector(dir,-t).length();if(off<.36){best=o;bt=t}}return best&&[best,bt]}
@@ -288,11 +300,11 @@ function goTo(x,y,z){me.p.set(x,y??0,z);me.v.set(0,0,0);me.ready=false;me.deep=y
 function clearEye(){const c=camera.position;for(let i=0;i<6;i++){const s=solid(c.x,c.y,c.z)+.18;if(s<=.004)break;slope(c.x,c.y,c.z,n);c.addScaledVector(n,Math.min(s,.25)*.8)}}
 let last=0,ticks=0,tide=0,slow=0
 function frame(now){const dt=Math.min(.05,(now-last)/1000||.016);last=now;if(mode!=='pause')U.time.value+=dt;streamGround(me.p)
- if(!me.ready&&nearReady(me.p)){if(!me.deep)me.p.y=core.height(me.p.x,me.p.z)+.1;for(let i=0;i<40&&solid(me.p.x,me.p.y+.5,me.p.z)>-.3;i++)me.p.y+=.1;me.ready=true}
+ if(!me.ready&&nearReady(me.p)){if(!me.deep)me.p.y=core.height(me.p.x,me.p.z)+.1;for(let i=0;i<40&&solid(me.p.x,me.p.y+.5,me.p.z)>-.3;i++)me.p.y+=.1;if(!headroom()){me.duck=true;BALLS=BODY_LOW;me.low=1}me.ready=true}
  if(me.ready&&mode==='play'){walk(dt);work(dt);live(dt);sense(dt);aimPlace();moveLoose(dt);tide+=dt;if(tide>5){tide=0;save()}hud()}else if(mode==='shop'||mode==='sell'||mode==='sign'||mode==='bag'||mode==='page')moveLoose(dt);else ghost.visible=false
  playMusic(dt);moveScars(dt);if(mode!=='pause'){moveBits(dt);moveSmoke(dt);moveStones(dt);moveBombs(dt);moveSites();moveSale(dt);moveWild(dt);if(camera.position.y>-14)moveFolk(dt)}
  if(mode==='title'){const a=now*.00004+2.5;camera.position.set(Math.cos(a)*7.5,core.height(Math.cos(a)*7.5,Math.sin(a)*7.5)+1.7,Math.sin(a)*7.5);camera.lookAt(0,1.2,0);camera.getWorldDirection(dir);hands.visible=false}
- else{me.shake*=Math.exp(-dt*9);nodV+=(-nod*260-nodV*22)*dt;nod+=nodV*dt;roll*=Math.exp(-dt*12);const s=me.shake*.03*settings.shake,b=me.bob*1.795,go=stride;camera.position.set(me.p.x,me.p.y+TALL-me.dip-eye+Math.abs(Math.sin(b))*.045*go,me.p.z);clearEye();camera.rotation.set(me.pitch+nod+rnd(s,-s)+(drillNow()?0:now9[8]*settings.shake),me.yaw+rnd(s,-s),Math.cos(b)*.006*go+roll+(drillNow()?0:now9[9]*settings.shake),'YXZ');look();hands.visible=mode!=='faint';showItem();moveHands(dt)}
+ else{me.shake*=Math.exp(-dt*9);nodV+=(-nod*260-nodV*22)*dt;nod+=nodV*dt;roll*=Math.exp(-dt*12);const s=me.shake*.03*settings.shake,b=me.bob*1.795,go=stride;camera.position.set(me.p.x,me.p.y+lerp(TALL,LOW_EYE,me.low)-me.dip-eye+Math.abs(Math.sin(b))*.045*go,me.p.z);clearEye();camera.rotation.set(me.pitch+nod+rnd(s,-s)+(drillNow()?0:now9[8]*settings.shake),me.yaw+rnd(s,-s),Math.cos(b)*.006*go+roll+(drillNow()?0:now9[9]*settings.shake),'YXZ');look();hands.visible=mode!=='faint';showItem();moveHands(dt)}
  {const m=MOOD[me.zone?10+me.zone:-camera.position.y>460?[6,7,8,9][Math.floor((-camera.position.y-460)/60)%4]:layerNo(camera.position.y)];U.mood.value.lerp(RGB.setRGB(...m),1-Math.exp(-dt*1.5))}
  camera.updateMatrixWorld();U.lamp.value.copy(camera.position).add(tmp.set(0,.16,0));U.lampDir.value.copy(dir);const reachL=GEAR.lamp.value[G.lamp],low=G.air<GEAR.tank.value[G.tank]*.1?.82+.18*Math.sin(now*.02):1;U.lampReach.value=reachL*low;U.lampOn.value=mode==='title'?0:lerp(1,.25,clamp(me.p.y/2+1.2,0,1));lights()
  const deep=camera.position.y<-14;sky.visible=!deep;if(farMesh)farMesh.visible=!deep;for(const m of camp)m.visible=!deep;bitMat.uniforms.tall.value=sheet.height/(2*Math.tan(camera.fov*Math.PI/360))

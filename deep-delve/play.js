@@ -6,7 +6,7 @@ function setMode(m){mode=m;for(const k of ['title','play','pause','shop','sell',
 let sayT=0
 function say(t){setText($('#say'),t);$('#say').classList.add('on');clearTimeout(sayT);sayT=setTimeout(()=>$('#say').classList.remove('on'),2200+t.length*45)}
 function tell(id,t){if(G.told[id])return;G.told[id]=1;say(t)}
-function float(t){const s=document.createElement('span');s.textContent=t;$('#floats').append(s);setTimeout(()=>s.remove(),1100)}
+function float(t){const s=document.createElement('span');s.textContent=t;$('#floats').append(s);setTimeout(()=>s.remove(),1100);return s}
 // the mark in the middle: opens on a blow, turns gold on ore and into a red cross on rock that is too hard
 function reticle(k){const e=$('#dot');if(k==='kick'){e.classList.remove('kick');void e.offsetWidth;e.classList.add('kick')}else if(e.dataset.k!==k)e.dataset.k=k}
 // every click cracks: short ink strokes and stone chips fly off the finger or the mark, and the glove presses down
@@ -119,7 +119,9 @@ addEventListener('keydown',e=>{if(mode==='sign'){if(e.code==='Escape'){dropSign(
  if(mode==='bag'){if(/^(Tab|KeyB)$/.test(e.code)){e.preventDefault();if(!e.repeat)resume()}return}
  if(/^(shop|sell|page)$/.test(mode)){if(e.code==='KeyE'&&!e.repeat)resume();return}if(mode!=='play')return;if(/^(Arrow|Space|Digit|Tab)/.test(e.code)||e.ctrlKey)e.preventDefault();keys[e.code]=true;if(e.repeat)return
  if(/^Digit[1-8]$/.test(e.code))hold(+e.code[5]-1);else if(e.code==='KeyE')near2?openChute():near?openShop():touch&&use();else if(e.code==='Tab'||e.code==='KeyB')openBag();else if(e.code==='KeyQ')nextSuit();else if(e.code==='KeyR')takeBack();else if(e.code==='KeyP')pause()})
-addEventListener('keyup',e=>keys[e.code]=false);addEventListener('blur',()=>{for(const k in keys)keys[k]=false;holding=false;if(mode==='play')pause()})
+addEventListener('keyup',e=>keys[e.code]=false);
+// crouching with Ctrl while walking forward is Ctrl+W: the browser would close the tab without asking
+addEventListener('beforeunload',e=>{if(keys.ControlLeft||keys.ControlRight){save();e.preventDefault();e.returnValue=''}});addEventListener('blur',()=>{for(const k in keys)keys[k]=false;holding=false;if(mode==='play')pause()})
 function hold(i){i=(i+8)%8;if(i===held)return;held=i;raise=0;swingT=0;sound('click',.5);const t=BELT[i];if(i&&!G.stock[t])tell('none'+t,'No '+STOCK[t].name.toLowerCase()+' left. The shop sells them.');hud()}
 addEventListener('wheel',e=>{if(mode==='play')hold(held+Math.sign(e.deltaY))},{passive:true})
 renderer.domElement.addEventListener('mousedown',e=>{if(mode!=='play')return;if(!document.pointerLockElement)lock();if(e.button===0){holding=true;if(BELT[held]!=='tool')G.stock[BELT[held]]?placeIt():hold(0)}})

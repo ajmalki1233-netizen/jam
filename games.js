@@ -5,7 +5,7 @@ const games = [
     text: ['You keep the last working light on a dark coast. By day you fish, cook, and patch up the tower. After sunset you guide ships home, and hold the beam on whatever climbs out of the sea.', 'There is no final night. See how many you can last.'],
     keys: [['WASD', 'Walk'], ['Shift', 'Sprint'], ['Mouse', 'Look and aim'], ['E', 'Use and pick up']],
     cover: 'lighthouse.webp', saves: ['lastLighthouse'] },
-  { id: 'deep-delve', title: 'Deep Delve', genre: 'First-person mining', glow: '#7d3a24', updated: '2026-12-31c', news: 'Sell at the chute and watch your ore whirl down and pay out in coins. New hands for the traders, and a graphics slider.',
+  { id: 'deep-delve', title: 'Deep Delve', genre: 'First-person mining', glow: '#7d3a24', updated: '2026-12-31d', news: 'Crouch with C or Ctrl to slip through low gaps. Ore blocks now give 1 to 4 pieces.',
     text: ['You start in the middle of nowhere with a rusty pick. Dig down, fill your sack, haul it back up, and spend it on better gear.', 'It gets hotter and stranger the deeper you go, so keep an eye on your air.'],
     keys: [['WASD', 'Walk'], ['Shift', 'Run'], ['Mouse', 'Look, hold to dig'], ['Space', 'Jump']],
     cover: 'deep-delve.webp', saves: ['deepDelve'], db: ['deepDelve', 'ground'] },
