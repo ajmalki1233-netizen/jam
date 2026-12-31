@@ -80,7 +80,17 @@ const WARES={
    {id:'spats',name:'Silk-soled spats',cost:1300,line:'Half the noise, and full bags weigh a quarter less',fx:{hush:.5,light:.25}}],
   upgrades:[
    {id:'sleeve',name:'A card sharp’s sleeve',steps:[[13000,'What you take is out of sight twice as fast']],fx:[{calm:1}]},
-   {id:'nerve',name:'A poker face',steps:[[14000,'Every disguise holds half a metre closer'],[21000,'And another half']],fx:[{face:.5},{face:.5}]}]}}
+   {id:'nerve',name:'A poker face',steps:[[14000,'Every disguise holds half a metre closer'],[21000,'And another half']],fx:[{face:.5},{face:.5}]}]},
+ liner:{
+  guises:{steward:{name:'Cabin steward',cost:11000,line:'Carries luggage from morning to night. Nobody minds the bags',body:'uniform',swap:'cream',near:3.4,bags:1},
+   stoker:{name:'Stoker',cost:16500,line:'Bags and tools look right on him below the water',body:'overall',swap:'charcoal',hat:'cap_flat',near:3.6,bags:1,busy:1},
+   mate:{name:'Second officer',cost:29000,line:'Has the staff keys, and guards salute',body:'uniform',swap:'sea',hat:'cap_kepi',near:1.9,keys:1}},
+  tools:[
+   {id:'foghorn',name:'Two foghorn cartridges',cost:1400,line:'N sets one down. Three long blasts draw guards from half the ship',decoy:{m:'fogsignal',n:2,wait:5,reach:34,sound:'bell',rings:3}},
+   {id:'oilskin',name:'An oilskin with a lead lining',cost:1900,line:'Two more armour plates, and wounds no longer slow you',fx:{plates:2,pad:1}}],
+  upgrades:[
+   {id:'legs',name:'Sea legs',steps:[[15000,'You run a tenth faster']],fx:[{pace:.1}]},
+   {id:'duty',name:'A friend at the customs house',steps:[[19000,'The police always come 20 seconds later']],fx:[{police:20}]}]}}
 const waresOf=k=>Object.entries(WARES).flatMap(([at,w])=>k==='guises'?Object.entries(w.guises||{}).map(([id,g])=>[id,{...g,at}]):(w[k]||[]).map(o=>({...o,at})))
 // ---- on sale: the plain goods first, then the place you are planning for, then the others that are open
 const placeOf=id=>PLACES.find(p=>p.id===id),onSale=at=>!at||at==='any'||!!placeOf(at)&&(at===PLACE.id||placeOpen(placeOf(at))),fits=k=>!!GUISES[k]&&(!GUISES[k].at||GUISES[k].at===PLACE.id)
