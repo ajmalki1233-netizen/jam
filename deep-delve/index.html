@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Deep Delve</title><meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="style.css">
+<body class="title">
+<div id="hud"><i id="dot"></i><p id="prompt"></p><p id="say"></p><div id="floats"></div>
+<div id="purse"><i class="pic" style="--i:2"></i><b id="money">$0</b></div><div id="depth"><b id="feet">0 FT</b></div>
+<div id="gauges"><div class="dial" id="air"><i class="pic" style="--i:0"></i><u></u></div><div id="sack"><i class="pic" style="--i:1"></i><b id="load">0/8</b></div><div id="wear"><i class="pic"></i></div><div id="heat"><i class="pic" style="--i:3"></i><u></u></div><div class="dial" id="ray"><i class="pic" style="--i:15"></i><u></u></div></div>
+<div id="belt"></div></div>
+<div id="iris"></div><div id="faint"><p id="why"></p><p id="lost"></p></div>
+<div id="shop" class="sheet"><div id="book"><section id="left"><h1>Splinter &amp; Sons</h1><p id="sold"></p><div class="rows" id="kit"></div></section><section id="right"><h1>Supplies</h1><p id="cash"></p><div class="rows" id="goods"></div><h2 id="rideHead">Ride the pipe</h2><div id="ride"></div></section><button id="shut">Back to work</button></div></div>
+<div id="bag" class="sheet"><div id="pack"><h1>Your pack</h1><p id="count"></p><p id="worth"></p><div id="haul"></div><div id="gear"></div><div id="stuff"></div><div id="suits"></div><button id="close">Close it up</button></div></div>
+<form id="writing" class="sheet"><label for="words">What should it say?</label><input id="words" maxlength="28" autocomplete="off" spellcheck="false"><button>Put it up</button></form>
+<div id="menu"><img id="logo" alt="Deep Delve"><p id="note"></p><button id="go">Dig in</button><button id="fresh">New mine</button>
+<div id="set"><label>Sound<input type="range" id="vol" min="0" max="1" step=".05"></label><label>Music<input type="range" id="tune" min="0" max="1" step=".05"></label><label>Mouse<input type="range" id="aim" min=".3" max="2.5" step=".05"></label><label>Shake<input type="range" id="jolt" min="0" max="1.5" step=".1"></label></div>
+<div id="keys"><p><b>WASD</b>walk</p><p><b>Mouse</b>look, hold to dig</p><p><b>Shift</b>run</p><p><b>Space</b>jump</p><p><b>1 - 6</b>pick, ladder, lantern, sign, pipe, station</p><p><b>E</b>shop</p><p><b>Tab</b>your pack</p><p><b>Q</b>change suit</p><p><b>R</b>take back</p></div></div>
+<script src="three.min.js"></script><script src="paint.js"></script><script src="ui.js"></script><script src="models.js"></script><script src="sounds.js"></script><script src="music.js"></script><script src="gear.js"></script><script src="ground.js"></script><script src="look.js"></script><script src="things.js"></script><script src="game.js"></script><script src="play.js"></script></body></html>
