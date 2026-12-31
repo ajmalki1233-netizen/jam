@@ -149,6 +149,7 @@ canvas.onmousedown=e=>{
   if(e.button===0){input.fire=true;if(!p.gun)fire()}
 }
 onmouseup=e=>{if(e.button===0)input.fire=false}
+addEventListener('keydown',unlock,true);addEventListener('pointerdown',unlock,true)
 document.addEventListener('pointerdown',e=>{
   usingTouch=e.pointerType==='touch'
   touch.hidden=mode!=='play'||!usingTouch
@@ -235,4 +236,4 @@ function frame(ms){
   }
   draw(ms/1000);requestAnimationFrame(frame)
 }
-onresize=resize;resize();fresh();title();requestAnimationFrame(frame)
+onresize=resize;resize();fresh();title();unlock();requestAnimationFrame(frame)

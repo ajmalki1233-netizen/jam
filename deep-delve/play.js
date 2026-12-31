@@ -147,7 +147,7 @@ for(const [id,k] of [['vol','sound'],['tune','music'],['aim','mouse'],['jolt','s
 showLook();document.querySelectorAll('#set input').forEach(fill)
 
 // browsers allow sound only after the first click or key: the music starts with it, on the title already
-for(const e of ['pointerdown','keydown'])addEventListener(e,()=>unlock(),{once:true})
+for(const e of ['pointerdown','keydown'])addEventListener(e,()=>{if(audio?.state!=='running')unlock()},true)
 // ---- start
 // anything in a save that cannot be right goes back to its fresh value
 function mend(o){const f=FRESH(),num=a=>Array.isArray(a)&&a.length>2&&a.every(Number.isFinite);for(const k in f)if(o[k]!=null&&(f[k]===null||typeof o[k]===typeof f[k]&&Array.isArray(o[k])===Array.isArray(f[k])))f[k]=o[k]
@@ -165,8 +165,8 @@ $('#go').onclick=()=>{const first=mode==='title';if(first){unlock();iris();if(G.
  if(first)setTimeout(()=>mode==='play'&&tell('hello','Aim at the ground and hold the mouse button. There is copper down there. Your jobs are in the top left corner.'),900)}
 // ---- the title card. The film opens in a circle, on the title and again on the mine
 function iris(){const c=document.body.classList;c.add('closed','cut');void $('#iris').offsetWidth;c.remove('cut');const t=setInterval(()=>{if(!me.ready&&mode!=='title')return;clearInterval(t);c.remove('closed')},120)}
-function titleCard(){const old=!!G.at;ink.mat.uniforms.feel.value.w=0;setMode('title');document.body.classList.remove('opts');$('#go').textContent=old?'Back to work':'Dig in';$('#fresh').hidden=!old;$('#note').textContent=old?'Deepest: '+G.best+' ft. '+cashText(G.money)+' in the purse.':'';iris();const l=$('#logo');l.style.animation='none';void l.offsetWidth;l.style.animation=''
- setTimeout(()=>{if(mode!=='title')return;const b=l.getBoundingClientRect();for(const [x,y,k] of [[.12,.92,1.5],[.5,1,1.9],[.88,.92,1.5]])pop(b.left+b.width*x,b.top+b.height*y,1,k);sound('land',.8);sound('thud',.6)},760);$('#go').focus({preventScroll:true})}
+function titleCard(){const old=!!G.at;ink.mat.uniforms.feel.value.w=0;setMode('title');unlock();document.body.classList.remove('opts');$('#go').textContent=old?'Back to work':'Dig in';$('#fresh').hidden=!old;$('#note').textContent=old?'Deepest: '+G.best+' ft. '+cashText(G.money)+' in the purse.':'';iris();const l=$('#logo');l.style.animation='none';void l.offsetWidth;l.style.animation=''
+ setTimeout(()=>{if(mode!=='title')return;const b=l.getBoundingClientRect();for(const [x,y,k] of [[.12,.92,1.5],[.5,1,1.9],[.88,.92,1.5]])pop(b.left+b.width*x,b.top+b.height*y,1,k);if(audio.state==='running'){sound('land',.8);sound('thud',.6)}},760);$('#go').focus({preventScroll:true})}
 $('#leave').onclick=()=>{save();me.climb=null;goTo(0,null,1);sound('click');titleCard()}
 const opts=on=>{document.body.classList.toggle('opts',on);sound('page');$(on?'#sharp':'#opts').focus()},ask=on=>{if(blowing)return;$('#ask').inert=!on;$('#menu').inert=on;sound('page');$(on?'#keep':'#fresh').focus()}
 $('#opts').onclick=()=>opts(true);$('#done').onclick=()=>opts(false);$('#fresh').onclick=()=>ask(true);$('#keep').onclick=()=>ask(false)

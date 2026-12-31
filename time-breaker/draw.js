@@ -245,6 +245,30 @@ const titleTime={at:0,last:0,rate:1,cold:0,wave:9,hold:0,back:0,next:5,
     else{this.rate+=(1-this.rate)*(1-Math.exp(-5*dt));if((this.next-=dt)<=0){this.hold=1.7;this.wave=0}}
     this.cold+=((this.hold>0?1:0)-this.cold)*(1-Math.exp(-14*dt));this.at+=dt*this.rate
   }}
+// Four chords of [bass, arpeggio], and the lead as [sixteenth, note, sixteenths] over eight bars
+const chip={out:null,low:null,step:0,at:0,
+  chords:[[33,[57,60,64]],[29,[57,60,65]],[36,[55,60,64]],[31,[55,59,62]]],
+  lead:[[[0,76,3],[3,74,1],[4,72,2],[6,69,4],[12,72,2],[14,74,2]],[[0,77,6],[6,76,2],[8,72,6]],[[0,79,3],[3,77,1],[4,76,2],[6,72,4],[12,74,2],[14,76,2]],[[0,74,10],[12,71,2],[14,74,2]],[[0,76,3],[3,79,1],[4,81,4],[8,79,2],[10,76,4]],[[0,77,3],[3,81,1],[4,84,4],[8,81,4],[12,77,4]],[[0,79,2],[2,76,2],[4,72,2],[6,76,2],[8,79,6]],[[0,83,6],[6,81,2],[8,79,4],[12,74,4]]],
+  note(type,n,t,len,v){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=440*2**((n-69)/12);g.gain.setValueAtTime(v,t);g.gain.setValueAtTime(v*.7,t+len*.4);g.gain.linearRampToValueAtTime(0,t+len);o.connect(g).connect(this.low);o.start(t);o.stop(t+len+.01)},
+  hat(t,v){this.noise??=(()=>{const b=ctx.createBuffer(1,2205,44100),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)**2;return b})();const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=this.noise;g.gain.value=v;s.connect(g).connect(this.low);s.start(t)},
+  run(on){
+    if(ctx?.state!=='running')return
+    const t=ctx.currentTime
+    if(!this.out){this.out=ctx.createGain();this.out.gain.value=0;this.low=ctx.createBiquadFilter();this.low.type='lowpass';this.low.frequency.value=6000;this.low.connect(this.out).connect(ctx.destination)}
+    this.out.gain.setTargetAtTime(on?prefs.master*.0055:0,t,on?.15:.08)
+    this.low.frequency.setTargetAtTime(titleTime.hold>0?240:6000,t,titleTime.hold>0?.05:.12)
+    if(!on){this.at=0;this.step=0;return}
+    if(titleTime.hold>0||titleTime.back>0){this.at=t+.02;return}
+    if(this.at<t-.2)this.at=t+.05
+    while(this.at<t+.12){
+      const s=this.step++,q=s%16,bar=(s>>4)%8,[root,arp]=this.chords[bar%4],T=this.at,d=60/132/4
+      if(q%4===0||q%8===6)this.note('triangle',root+(q%8===6?12:0),T,d*2.6,.5)
+      this.note('square',arp[s%3]+(s%6>2?12:0),T,d*.8,.055)
+      if(s>=64)for(const [a,n,l] of this.lead[bar])if(a===q)this.note('square',n,T,l*d*.95,.12)
+      if(q%4===2)this.hat(T,.14);if(q===4||q===12)this.hat(T,.32)
+      this.at+=d
+    }
+  }}
 function moonClock(t){
   const x=1306,y=281,r=176,a=.22+.78*titleTime.cold,face=titleTime.cold>.5?ice:gold
   for(let i=0;i<12;i++){const q=i*TAU/12,k=i%3?6:12;box(Math.round((x+cos(q)*r)/4)*4-k/2,Math.round((y+sin(q)*r)/4)*4-k/2,k,k,face)}
@@ -258,6 +282,7 @@ function draw(t){
   c.imageSmoothingEnabled=false;c.clearRect(0,0,1672,941)
   const titleView=!cover.hidden
   if(titleView)titleTime.step(t)
+  chip.run(titleView&&mode!=='leave')
   const time=titleView?titleTime.at+40:clock
   if(titleView){
     moonClock(time);c.save();c.translate(1254,496)

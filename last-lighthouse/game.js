@@ -166,6 +166,30 @@ function eraseAll(){
  show('confirm','');menu.className='out';sound('unfocus');lampOut=calm()?.6:3.2
 }
 let lampOut=0,titleTurn=2.2
+// The keeper's waltz, in D minor: a chord for every bar, and the tune as [beat, note, beats]. The concertina and the music box take turns with it.
+const waltzChords={d:[38,57,62,65],b:[34,58,62,65],g:[43,58,62,67],a:[33,57,61,64],f:[41,57,60,65],c:[36,55,60,64]},waltzBars='dddbgdaadfcbgdad',waltzTune=[[[0,69,2],[2,74,1]],[[0,77,2],[2,76,1]],[[0,74,2],[2,69,1]],[[0,70,3]],[[0,67,2],[2,70,1]],[[0,69,2],[2,65,1]],[[0,64,1],[1,65,1],[2,67,1]],[[0,69,3]],[[0,69,2],[2,74,1]],[[0,77,2],[2,79,1]],[[0,76,2],[2,72,1]],[[0,74,3]],[[0,70,1],[1,74,1],[2,79,1]],[[0,77,2],[2,74,1]],[[0,76,1],[1,73,1],[2,69,1]],[[0,74,3]]]
+let tuneOut=null,tuneBar=0,tuneNext=0
+function waltzVoice(kind,note,at,secs,loud){
+ const hz=440*2**((note-69)/12),g=audio.createGain(),box=kind==='box',parts=box?[[1,1],[3.01,.28],[6.2,.09]]:[[1,.5],[1.006,.5]];g.connect(tuneOut)
+ let into=g;if(!box){into=audio.createBiquadFilter();into.type='lowpass';into.frequency.value=Math.min(2200,hz*3.2);into.connect(g)}
+ g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(loud,at+(box?.004:.09));if(box)g.gain.exponentialRampToValueAtTime(.0002,at+secs);else{g.gain.setValueAtTime(loud,at+Math.max(.1,secs-.12));g.gain.linearRampToValueAtTime(0,at+secs+.1)}
+ for(const [k,v] of parts){const o=audio.createOscillator(),q=audio.createGain();o.type=box?'sine':'sawtooth';o.frequency.value=hz*k;q.gain.value=v;o.connect(q).connect(into);o.start(at);o.stop(at+secs+.15)}
+}
+function titleTune(){
+ if(audio?.state!=='running')return
+ const t=audio.currentTime,beat=.68
+ if(!tuneOut){tuneOut=audio.createGain();tuneOut.gain.value=0;tuneOut.connect(bus);const wet=audio.createGain();wet.gain.value=.9;tuneOut.connect(wet).connect(echo)}
+ tuneOut.gain.setTargetAtTime(lampOut>0?0:1,t,lampOut>0?.15:.8);if(lampOut>0)return
+ if(tuneNext<t){tuneNext=t+.3;tuneBar=0}
+ while(tuneNext<t+.4){
+  const i=tuneBar%16,box=(tuneBar>>4)%2===1,[root,...tri]=waltzChords[waltzBars[i]];tuneBar++
+  waltzVoice('reed',root+12,tuneNext,beat*2.7,.05);for(const k of [1,2])tri.forEach((n,j)=>waltzVoice('box',n+12,tuneNext+beat*k+j*.02,.9,.035))
+  for(const [at,n,l] of waltzTune[i])box?waltzVoice('box',n+12,tuneNext+at*beat,1.9,.16):waltzVoice('reed',n,tuneNext+at*beat,l*beat*.96,.085)
+  if(!box&&i%4===3)waltzVoice('box',tri[2]+24,tuneNext+beat*2.5,1.6,.06)
+  tuneNext+=beat*3
+ }
+}
+const titleWake=()=>{if(state==='title'&&graphics&&audio?.state!=='running')unlock()};for(const e of ['pointerdown','keydown'])addEventListener(e,titleWake,true)
 // The light itself, seen in the night air. Only the title shows it: in play the player stands behind it.
 const shaft=graphics&&(()=>{const m=new T.Mesh(new T.CylinderGeometry(13,.75,110,48,1,true).translate(0,55,0).rotateX(-Math.PI/2),new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{power:{value:0}},
  vertexShader:'varying vec3 n,v;varying float d;void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-p.xyz;d=uv.y;gl_Position=projectionMatrix*p;}',
@@ -179,6 +203,7 @@ function titleStep(dt){
  const here=Math.atan2(-camera.position.x,-camera.position.z),k=Math.max(0,Math.cos(wrap(beamYaw-here)))
  shaft.visible=true;shaft.material.uniforms.power.value=flame
  const on=lampHead.clone().project(camera);menu.style.setProperty('--lx',(50+50*on.x).toFixed(1)+'%');menu.style.setProperty('--ly',(50-50*on.y).toFixed(1)+'%')
+ titleTune()
  menu.style.setProperty('--ray',(flame*(k**60+.18*k**6)).toFixed(3))
 }
 function confirmNew(){
@@ -186,7 +211,7 @@ function confirmNew(){
  button('Start over',()=>start(true),true);button('Keep my watch',()=>title(true)).focus()
 }
 function start(reset){
- if(shaft)shaft.visible=false;menu.style.removeProperty('--ray');flare.className='';void flare.offsetWidth;flare.className='on';sound('ignite')
+ if(shaft)shaft.visible=false;tuneOut?.gain.setTargetAtTime(0,audio.currentTime,.25);tuneNext=0;menu.style.removeProperty('--ray');flare.className='';void flare.offsetWidth;flare.className='on';sound('ignite')
  if(carry&&!reset)data.crates++ // back to the dock, or going to the title would lose it
  carry=tool=false;if(reset){
    data=fresh();data.fast=settings.fast;data.left=duration().day;tide()
@@ -978,13 +1003,13 @@ function frame(ms){
  input(dt);update(dt);frameTime=screen==='play'?dt:0
  if(state==='title'&&graphics){if(screen!=='play')clock+=dt;titleStep(dt)}
  if(screen==='play'||state==='title'){stepMotion(dt,clock,night);stepWeather(dt)}
- if(audio){bus.gain.setTargetAtTime(1.65*settings.master/100*(screen==='play'?1:.4),audio.currentTime,.08)}
+ if(audio){bus.gain.setTargetAtTime(1.65*settings.master/100*(screen==='play'?1:state==='title'?.75:.4),audio.currentTime,.08)}
  if(audio&&ms-ambienceAt>90){ambienceAt=ms;stepAmbience()}
  if(screen==='play'&&aim)compass()
  if(screen==='play'&&ms>=startedAt){hudUpdate();startedAt=ms+70}
  render();requestAnimationFrame(frame)
 }
-resize();title()
+resize();title();setTimeout(titleWake,600)
 // Build every shader now, creatures and half-eaten meals included, so nothing stutters the first time it shows.
 if(graphics){
  const o=new T.Group();for(const m of [...Object.values(bitten),...Object.values(hollows).map(h=>h[0].material)])o.add(new T.Mesh(m.vertexColors?geometry('cheese')[0][1]:ballGeo,m))
