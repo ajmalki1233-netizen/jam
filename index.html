@@ -2,14 +2,20 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0c0a0b">
-<meta name="description" content="Jam: games you can play right in your browser.">
+<meta name="theme-color" content="#1a0610">
+<meta name="description" content="Jam: free games you can play right in your browser.">
 <title>Jam</title>
-<link rel="stylesheet" href="style.css">
-<header>
-<a href="./" aria-label="Jam home"><svg viewBox="0 0 214 104" width="123" height="60" fill="none" stroke="#fff" stroke-width="21" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M27 41v36q0 16-16 16M91 41v36M91 59a18 18 0 1 0-36 0 18 18 0 0 0 36 0M123 77V41M123 57q0-16 17-16t17 16v20M157 57q0-16 17-16t17 16v20"/><circle cx="27" cy="13" r="13" fill="#f2325b" stroke="none"/></svg></a>
-<p>Free browser games. Pick one and play.</p>
-</header>
-<main id="wall"></main>
-<script src="games.js"></script>
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css?v=5117c07d">
+<div id="glow"></div>
+<main id="jars"><div id="floor"></div></main>
+<button class="turn" id="prev" aria-label="Previous games"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="turn" id="next" aria-label="More games"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+<nav id="dots" aria-label="Shelves"></nav>
+<section id="info"></section>
+<div id="zoom"><img alt=""><p aria-hidden="true"><i></i><i></i><i></i></p></div>
+<div id="stage" hidden></div>
+<header><a id="logo" href="#" aria-label="Jam home"></a><h2 id="now"></h2><button class="btn soft" id="full">Full screen</button><button class="btn soft round" id="mute" aria-label="Sound"></button></header>
+<script src="games.js?v=588829ef"></script>
+<script src="sound.js?v=3bd52798"></script>
+<script src="jam.js?v=aee6981a"></script>
 </html>

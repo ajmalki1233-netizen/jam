@@ -1,16 +1,15 @@
-// Links end in index.html so they also work offline.
-// One entry per published game. The first one gets the big tile.
+// One entry per published game. Change `updated` and `news` when a game changes: the Updated tag comes back until it is played again.
 const games = [
-  { title: 'The Last Lighthouse', genre: 'First-person survival', text: 'Stock the lamp by day. Guide ships and hold back what comes out of the sea at night.', cover: 'lighthouse.webp', play: 'lighthouse-play.webp', url: './last-lighthouse/index.html' },
-  { title: 'Deep Delve', genre: 'First-person mining', text: 'Start with a rusty pick in the middle of nowhere. Dig deep, sell what you find, and watch your air.', cover: 'deep-delve.webp', play: 'deep-delve-play.webp', url: './deep-delve/index.html' },
-  { title: 'Time Breaker', genre: 'Pixel action', text: 'Freeze time, stack your attacks, and break twelve waves of clockwork beasts.', cover: 'time-breaker.png', play: 'time-breaker-play.jpg', url: './time-breaker/index.html', pixel: true }
+  { id: 'last-lighthouse', title: 'The Last Lighthouse', genre: 'First-person survival', glow: '#1d4a57',
+    text: ['You keep the last working light on a dark coast. By day you fish, cook, and patch up the tower. After sunset you guide ships home, and hold the beam on whatever climbs out of the sea.', 'There is no final night. See how many you can last.'],
+    keys: [['WASD', 'Walk'], ['Shift', 'Sprint'], ['Mouse', 'Look and aim'], ['E', 'Use and pick up']],
+    cover: 'lighthouse.webp' },
+  { id: 'deep-delve', title: 'Deep Delve', genre: 'First-person mining', glow: '#7d3a24', updated: '2026-12-31', news: 'Sell your ore down a chute and choose what to keep. Traders now run the shop.',
+    text: ['You start in the middle of nowhere with a rusty pick. Dig down, fill your sack, haul it back up, and spend it on better gear.', 'It gets hotter and stranger the deeper you go, so keep an eye on your air.'],
+    keys: [['WASD', 'Walk'], ['Shift', 'Run'], ['Mouse', 'Look, hold to dig'], ['Space', 'Jump']],
+    cover: 'deep-delve.webp' },
+  { id: 'time-breaker', title: 'Time Breaker', genre: 'Pixel action', glow: '#2a3f7e', pixel: true, shift: .235,
+    text: ['Freeze time, line up your hits, then let go and watch them all land at once.', 'Twelve waves of clockwork beasts stand between you and the end of the clock.'],
+    keys: [['WASD', 'Move'], ['Mouse', 'Aim and fire'], ['Right click', 'Freeze, again to release'], ['Space', 'Dash']],
+    cover: 'time-breaker.png' }
 ]
-const make = (tag, name, text = '') => Object.assign(document.createElement(tag), { className: name, textContent: text })
-const picture = (src, name) => Object.assign(make('img', name), { src, alt: '', loading: 'lazy' })
-document.querySelector('#wall').append(...games.map(game => {
-  const tile = Object.assign(make('a', game.pixel ? 'pixel' : ''), { href: game.url })
-  const label = make('div', 'label')
-  label.append(make('h2', '', game.title), make('p', 'genre', game.genre), make('p', 'text', game.text))
-  tile.append(picture(game.cover, ''), picture(game.play, 'play'), label)
-  return tile
-}))
