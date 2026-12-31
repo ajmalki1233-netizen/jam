@@ -236,7 +236,8 @@ const skins={
  cloth:coat({tile:7,size:.13,mono:.9,bump:.0012},{roughness:1,side:T.DoubleSide}),stone:coat({tile:2,size:1.4,bump:.0024},{roughness:.95}),flesh:coat({tile:4,size:.42,mono:1,bump:.0016},{roughness:.26,side:T.DoubleSide}),ashlar:coat({tile:2,size:1.1,mono:1,bump:.0026},{roughness:.95}),bark:coat({tile:8,size:.8,mono:.5,bump:.005},{roughness:1,color:new T.Color(1.45,1.38,1.3)}),
  leaf:new T.MeshStandardMaterial({vertexColors:true,roughness:.95,side:T.DoubleSide}),glow:new T.MeshBasicMaterial({vertexColors:true}),glass:new T.MeshStandardMaterial({vertexColors:true,emissive:0xdfa049,emissiveIntensity:.18,roughness:.12,transparent:true,opacity:.72})
 }
-const unpack=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0)),propGeo={}
+const unpack=t=>typeof t==='string'?Uint8Array.from(atob(t),c=>c.charCodeAt(0)):t // the published build hands over bytes (work/lh-pack.cjs)
+const propGeo={}
 skins.leaf.onBeforeCompile=o=>{
  o.uniforms.time=oceanUniform.time;parts(o)
  o.vertexShader=o.vertexShader.replace('#include <common>','#include <common>\nuniform float time;')
@@ -554,7 +555,7 @@ function beacon(p,x,y,z,color,s){
 }
 // Sculpted and rigged in Blender (creatures.py). Every vertex knows its limb and how far along it sits;
 // the shader steps legs, beats fins, works jaws, sways the lure and sends a swimming wave down the spine.
-const bytes=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0))
+const bytes=t=>typeof t==='string'?Uint8Array.from(atob(t),c=>c.charCodeAt(0)):t // the published build hands over bytes (work/lh-pack.cjs)
 // Kinds in order: Lurker, Climber, Mimic, Drifter, Skitter pack, Leviathan, Hammerbull, Mudleaper, Stilt, Cloak ray.
 const beastScale=[1.6,1.6,1.55,1.5,1.25,4.2,1.7,1.3,1.12,1.5]
 // How each walks: [height of the body over its feet, stride, side bend, chest heave, belly wave, leap]. Studied from the crocodile's high walk,
