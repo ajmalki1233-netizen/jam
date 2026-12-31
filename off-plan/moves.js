@@ -1,23 +1,30 @@
 'use strict'
+const LEG_=(thigh+shin)*.996,rnd01=()=>Math.random()
 // Walking, sneaking, aiming, being hit. Feet stay where they are put: a planted foot moves back exactly as fast as the body moves on.
 const lerp=(a,b,t)=>a+(b-a)*t,clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ease=t=>t*t*(3-2*t),near=(a,b,k,dt)=>b+(a-b)*Math.exp(-k*dt),turnTo=(a,b,k,dt)=>{let d=(b-a)%(2*Math.PI);if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;return a+d*(1-Math.exp(-k*dt))}
 // b.m holds what the body is doing: vx, vz (own directions, m/s), low 0..1, aim 0..1, pitch, look, hold ('pistol','torch',null)
-function move(b,dt){const m=b.m||(b.m={vx:0,vz:0,low:0,aim:0,pitch:0,look:0,lookUp:0,ph:Math.random(),t:0,kick:0,lean:0,go:0});const p=b.p;m.t+=dt;const v=Math.hypot(m.vx,m.vz);m.go=near(m.go,clamp(v/.45),12,dt);const run=clamp((v-2)/1.6),low=m.low,duty=lerp(lerp(.61,.38,run),.68,low),cyc=lerp(lerp(1.0+.22*v,2.35,run),.92+.12*v,low),reach=cyc*duty,go=m.go,dx=v>.05?m.vx/v:0,dz=v>.05?m.vz/v:1,back=dz<-.3?-1:1;m.ph=(m.ph+v/cyc*dt)%1
- let sway=0,drop=0;const idle=1-go,br=Math.sin(m.t*1.5)
- for(const s of [1,-1]){const u=(m.ph+(s<0?.5:0))%1,f=p.foot[s],wide=lerp(.092,.075,go)+low*.045+m.aim*.05*(1-go);let along,lift=0,pit=0;if(u<duty){const t=u/duty;along=reach*(.5-t);if(low>.5)pit=t<.2?.34*(1-t/.2):t>.8?.62*ease((t-.8)/.2):0;else pit=t<.16?-.30*(1-t/.16)*(1-run*.7):t>.62?lerp(.72,.95,run)*ease((t-.62)/.38):0;sway+=s*Math.sin(t*Math.PI)*.5}
-  else{const t=(u-duty)/(1-duty);along=reach*(-.5+ease(t));lift=Math.sin(Math.PI*Math.min(1,t*1.08))*lerp(lerp(.055,.17,run),.12,low);pit=low>.5?lerp(.62,.34,t):t<.5?lerp(lerp(.72,.95,run),.1,ease(t*2)):lerp(.1,-.30*(1-run*.7),ease(t*2-1))}
+function move(b,dt){const m=b.m||(b.m={vx:0,vz:0,low:0,aim:0,pitch:0,look:0,lookUp:0,ph:Math.random(),t:rnd01()*20,kick:0,lean:0,bank:0,go:0});const p=b.p;m.t+=dt;const v=Math.hypot(m.vx,m.vz);m.go=near(m.go,clamp(v/.45),10,dt);const run=clamp((v-2)/1.6),low=m.low,duty=lerp(lerp(.60,.32,run),.66,low),cyc=lerp(lerp(.86+.25*v,2.55,run),.80+.16*v,low),reach=cyc*duty,front=lerp(.42,.36,run),go=m.go,dx=v>.05?m.vx/v:0,dz=v>.05?m.vz/v:1,back=dz<-.3?-1:1;m.ph=(m.ph+v/cyc*dt)%1
+ const idle=1-go,br=Math.sin(m.t*1.5),rest=idle*(1-m.aim)*(1-low);let sway=0
+ // the weight rests on one leg, then on the other
+ const shift=rest*Math.tanh(4*Math.sin(m.t*.31))
+ for(const s of [1,-1]){const u=(m.ph+(s<0?.5:0))%1,f=p.foot[s],wide=lerp(.090,.070,go)+low*.045+m.aim*.05*(1-go);let along,lift=0,pit=0;const heel=-.32*(1-run*.8)*(1-low*.9),toe=lerp(lerp(.78,1.0,run),.66,low)
+  if(u<duty){const t=u/duty;along=reach*(front-t);pit=t<.18?heel*(1-ease(t/.18)):t>.52?toe*((t-.52)/.48)**1.7:0;sway+=s*Math.sin(t*Math.PI)*.5}
+  else{const t=(u-duty)/(1-duty);along=reach*(front-1+ease(t)*.6+.4*Math.sin(t*Math.PI/2));lift=lerp(lerp(.045,.30,run),.10,low)*Math.sin(Math.PI*Math.min(1,t**.85*1.02));const top=lerp(toe,1.35,run);pit=t<.28?lerp(toe,top,ease(t/.28)):lerp(top,heel,ease(clamp((t-.28)/.62)))}
   if(back<0)pit=Math.max(0,.4-Math.abs(pit))*.5
-  const stand=m.aim>.5?{x:s*.13,z:s*.085,yaw:s*.2}:{x:s*((b.lady?.07:.10)+low*.05),z:s*((b.lady?.02:.03)+low*.12),yaw:s*.17};f.x=lerp(stand.x,s*wide+along*dx,go);f.z=lerp(stand.z,along*dz,go);f.y=lift*go;f.pitch=pit*go+low*idle*(s<0?.55:0);f.toe=Math.max(0,f.pitch)*(lift>0&&go>.5?.35:.92);f.yaw=lerp(stand.yaw,s*.10,go)}
- const step=Math.cos(m.ph*4*Math.PI-1.1),swing=Math.sin(m.ph*2*Math.PI+.35)
- p.hip.set(sway*.030*go+idle*Math.sin(m.t*.45)*.012*(1-m.aim),.945-low*.214-run*.055-go*(.028+.012*(1-low))-m.aim*.022+step*lerp(.013,.030,run)*go*(1-low*.6)+br*.002*idle,-low*.07+run*.03)
- p.hipYaw=-swing*.13*go*(1-low*.5)*dz+m.aim*idle*0;p.hipRoll=-sway*.055*go;p.hipPitch=.04+low*.22+run*.15;p.bend=lerp(.02+low*.36+run*.10,.10+low*.24,m.aim)+m.pitch*.35*m.aim+br*.008;p.twist=swing*.17*go*(1-m.aim)*(1-low*.4)-p.hipYaw*0;p.side=sway*.03*go;p.lookYaw=m.look;p.lookPitch=m.lookUp-.02+(m.aim?m.pitch*.8:0);p.tilt=m.aim*.06
+  const free=clamp(-s*shift),stand=m.aim>.5?{x:s*.13,z:s*.085,yaw:s*.2}:{x:s*((b.lady?.07:.095)+low*.05+free*.02),z:s*((b.lady?.02:.03)+low*.13)+free*.05,yaw:s*(.17+free*.12)};f.x=lerp(stand.x,s*wide+along*dx,go);f.z=lerp(stand.z,along*dz,go);f.y=lift*go;f.pitch=pit*go+low*idle*(s<0?.62:0);f.toe=Math.max(0,f.pitch)*(lift>0&&go>.5?.30:.92);f.yaw=lerp(stand.yaw,s*.08,go)}
+ // the arms are farthest out when the feet are; the hips are highest over the standing leg, and in a run highest in the air
+ const w=2*Math.PI,C=Math.cos((m.ph-.03)*w),C2=Math.cos((m.ph-.10)*w),step=-Math.cos((m.ph-lerp(.05,.16,run))*2*w)
+ const ax=(m.vx-(m.ox??m.vx))/Math.max(dt,.001),az=(m.vz-(m.oz??m.vz))/Math.max(dt,.001);m.ox=m.vx;m.oz=m.vz;m.lean=near(m.lean,clamp(az*.014,-.13,.13),6,dt);m.bank=near(m.bank||0,clamp(-ax*.010,-.10,.10),6,dt)
+ p.hip.set(sway*.034*go+shift*.030+idle*Math.sin(m.t*.45)*.008*(1-m.aim),.945-low*.235-run*.052-go*(.012+.012*(1-low))-m.aim*.022*(1-low)-rest*.006+step*lerp(.016,.030,run)*go*(1-low*.6)+br*.002*idle,-low*.08+run*.02)
+ p.hipYaw=-C*lerp(.10,.13,run)*go*(1-low*.4)*dz;p.hipRoll=sway*.075*go+shift*.055;p.hipPitch=.03+low*.20+run*.10+m.lean*.8;p.bend=lerp(.015+low*.30+run*.08,.10+low*.22,m.aim)+m.pitch*.35*m.aim+br*.010+m.lean*.4;p.twist=C*lerp(.17,.32,run)*go*(1-m.aim)*(1-low*.4)*dz;p.side=-sway*.02*go-shift*.035+m.bank;p.lookYaw=m.look;p.lookPitch=m.lookUp-.02+(m.aim?m.pitch*.8:0);p.tilt=m.aim*.06+m.bank*.5
+ {let y=p.hip.y;for(const s of [1,-1]){const A=ankleAt(s,p.foot[s]),x=p.hip.x+s*.092*Math.cos(p.hipYaw)-A.x,z=p.hip.z-s*.092*Math.sin(p.hipYaw)-A.z,top=A.y+Math.sqrt(Math.max(.2,LEG_*LEG_-x*x-z*z))+.03-s*.092*Math.sin(p.hipRoll),k=.03,q=Math.max(k-Math.abs(y-top),0)/k;y=Math.min(y,top)-q*q*k/4}p.hip.y=y}
  // arms: hanging and swinging, crept out for balance when low, or on the gun
- for(const s of [1,-1]){const h=p.hand[s]={},w=s*swing;h.swing=lerp(w*lerp(.42,.85,run)*go-.04-low*.32,0,0);h.elbow=lerp(.24+.16*go*(.5-w*.5),1.45,run)+low*.62;h.out=.02+low*.22+run*.05+(b.big?.13:0)+(b.lady?-.02:0);h.turn=-.12;p.shrug[s]=low*.10;p.curl[s]=[.34+run*.7,.32+run*.6,.2]}
+ for(const s of [1,-1]){const c=s*C*go*dz,c2=s*C2*go*dz,fwd=.5-.5*c2,h=p.hand[s]={};h.swing=c*lerp(lerp(.40,.16,low),.78,run)-lerp(.05,-.12,run)-low*.30;h.elbow=lerp(.20+.26*go*fwd,1.38+.42*fwd,run)+low*.55;h.out=.02+low*.20+run*.06+(b.big?.13:0)+(b.lady?-.02:0);h.turn=-.10-run*.10;h.across=lerp(.22,.42,run);h.flop=s*Math.sin((m.ph-.10)*w)*go*.16*(1-low);p.shrug[s]=low*.08+run*.03*step;p.curl[s]=[.34+run*.75,.32+run*.7,.2+run*.2]}
  p.trigger={}
  m.kick=near(m.kick,0,13,dt);if(m.pumpT>0)m.pumpT-=dt
- if(m.hold!=='pistol')m.draw=0
+ if(m.hold!=='pistol')m.put=m.two=0
  if(m.hold==='pistol'&&b.gun)holdGun(b,dt,step,go,run,low)
- if(m.hold==='torch'){const h=p.hand[1];h.at=V(.235,p.hip.y+.245+step*.007*go,.265);h.way=V(-.92,.10,.12+0);h.back=V(-.12,.12,1);h.pole=V(.55,-.9,-.35);p.curl[1]=[1.35,1.35,.75]}
+ if(m.hold==='torch'){const h=p.hand[1];h.at=V(.235,p.hip.y+.245+step*.007*go,.265+low*.1);h.way=V(-.92,.10,.12+0);h.back=V(-.12,.12,1);h.pole=V(.55,-.9,-.35);p.curl[1]=[1.35,1.35,.75]}
  joltFrame(b,dt)}
 const gripPistol=new THREE.Matrix4().makeBasis(V(0,-1,0),V(1,0,0),V(0,0,1)).setPosition(.022,-.030,.074).multiply(new THREE.Matrix4().makeRotationX(-.16)) // the gun sits in the right hand: its top is on the thumb side
 const gripTorch=new THREE.Matrix4().makeBasis(V(0,0,1),V(0,1,0),V(-1,0,0)).setPosition(0,-.030,.084)

@@ -14,8 +14,8 @@ const games = [
     text: ['Freeze time, line up your hits, then let go and watch them all land at once.', 'Twelve waves of clockwork beasts stand between you and the end of the clock.'],
     keys: [['WASD', 'Move'], ['Mouse', 'Aim and fire'], ['Right click', 'Freeze, again to release'], ['Space', 'Dash']],
     cover: 'time-breaker.png' },
-  { id: 'off-plan', title: 'Off Plan', genre: 'Third-person heist', glow: '#8a5a12', updated: '2026-12-31', news: 'The first full job: a whole bank to break into by night or by day, a shop to spend the money in, and police who come if you are loud.',
+  { id: 'off-plan', title: 'Off Plan', genre: 'Third-person heist', glow: '#8a5a12', updated: '2026-12-31b', news: 'Choose day or night and go in quiet, disguised or loud. New hand games, safes and paintings to rob, new faces, smoke tins, and a proper getaway.',
     text: ['Plan the job at the big table and draw your way in. Then walk it for real: find the keys, crack the vault, fill the bags, and get them to the truck.', 'Spend the money on better gear, or on finding out what the guards do. Go in quietly, or be ready for the police.'],
-    keys: [['WASD', 'Move'], ['Shift', 'Run'], ['C', 'Sneak'], ['E', 'Use, grab, take'], ['Right mouse', 'Aim'], ['Left mouse', 'Draw the plan, shoot'], ['R', 'Reload'], ['F', 'Everybody down'], ['G', 'Drop a bag']],
-    cover: 'off-plan.webp', size: 10089514 }
+    keys: [['WASD', 'Move'], ['Shift', 'Run'], ['C', 'Sneak'], ['Space', 'Take cover'], ['Q', 'Take down'], ['E', 'Use, grab, take'], ['Right mouse', 'Aim'], ['Left mouse', 'Draw the plan, shoot'], ['R', 'Reload'], ['F', 'Everybody down'], ['G', 'Drop a bag'], ['T', 'Throw a coin'], ['Z', 'Throw smoke']],
+    cover: 'off-plan.webp', size: 10752212 }
 ]
