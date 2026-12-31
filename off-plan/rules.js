@@ -16,7 +16,7 @@ function guilt(who,r=9){const G=guiseOf(),t=thief,s=sceneOf();if(!G||!s||t.grab|
 // a grab or a theft in plain sight is noticed at once, not little by little
 const plainly=()=>thief.grab||heist.theft>0?5:1
 // ---- Q: from behind anybody, or anybody who is not on guard yet and does not see it coming
-function markFor(){const t=thief,A=t.at;if(t.dead||heist.over||t.grab||t.drag||heist.game||heist.base||t.reload>0)return null;let b=null,bd=1.45;for(const g of folks){if(!awake(g)||g.gone||g.state==='held')continue;const x=g.at.x-A.x,z=g.at.z-A.z,d=Math.hypot(x,z);if(d>bd||!facingMe(g.at.x,g.at.z,1.1))continue;const back=Math.abs(angleTo(yawOf(-x,-z),g.yaw)),ok=g.state==='hunt'?back>1.35:armed(g)?back>1.2||g.see<.15&&back>.8:true;if(ok){bd=d;b=g}}return b}
+function markFor(){const t=thief,A=t.at;if(t.dead||heist.over||t.grab||t.drag||heist.game||heist.base||t.reload>0)return null;let b=null,bd=1.45;for(const g of folks){if(!awake(g)||g.gone||g.state==='held')continue;const x=g.at.x-A.x,z=g.at.z-A.z,d=Math.hypot(x,z);if(d>bd||!facingMe(g.at.x,g.at.z,1.1))continue;const back=Math.abs(angleTo(yawOf(-x,-z),g.yaw)),ok=g.state==='hunt'?back>1.35:armed(g)?back>1.2||g.see<.15&&back>.8||g.quiz:true;if(ok){bd=d;b=g}}return b}
 const nameOf=g=>armed(g)?g.name:'them'
 function takeDown(){const g=markFor();if(g){leaveCover();grab(g)}}
 // ---- space: back against the nearest wall, desk or crate. Slide along it, aim to lean out, space or walking off to leave

@@ -6,7 +6,7 @@ function callPolice(silent,g){if(g){heist.report=(g.last||g.from||g.at).clone();
 // ---- who comes. stun: stun gun, cop: revolver, coat: detective with a pistol, heavy: shotgun, riot: shotgun, thick vest, does not hang back
 const FORCE={stun:{body:'cop',hp:3},cop:{body:'cop',hp:4},coat:{body:'coat',hp:4},heavy:{body:'heavy',hp:5},riot:{body:'heavy',hp:8}}
 const MIX=[['cop','cop','stun','coat'],['cop','heavy','coat','cop','stun'],['heavy','coat','cop','heavy'],['riot','heavy','coat','heavy'],['riot','riot','heavy','coat']]
-const waveSize=n=>heist.crime<2?2:heist.crime<3?4:Math.min(16,4+2*n),aliveMost=()=>heist.crime<3?4:Math.min(8,5+heist.push)
+const waveSize=n=>heist.crime<2?2:heist.crime<3?4:Math.min(16,4+2*n),aliveMost=()=>heist.crime<3?4:Math.min(slow>17?6:8,5+heist.push)
 function sendWave(n){heist.push=n;heist.due=[];const m=heist.crime<2?['stun']:MIX[Math.min(n,MIX.length-1)];for(let i=0;i<waveSize(n);i++)heist.due.push(m[i%m.length]);heist.waveAs=heist.crime;heist.rest=false;heist.gap=0;heist.waveT=0;if(n){sfx('siren');tell(n<2?'More police':n<3?'Even more police, and they brought shotguns':'They are sending everybody',3.5)}}
 // the stun gun: the pistol with a fat yellow nose
 const stunNose=(()=>{const f=new Faces;f.box('mustard',-.021,.022,.03,.021,.078,.165);f.box('black',-.023,.040,.165,.023,.062,.172);f.box('black',-.0215,.030,.07,.0215,.036,.13);return f})()
