@@ -6,7 +6,7 @@ const MATES={
  vera:{name:'Vera',body:'slacks',head:['head_model','hair_bob'],swap:dyes(SUITS.red,'olive'),him:'her',keep:2.3,lady:true,job:'Take them down',busy:'After a guard'}}
 HIRES.push({id:'dutch',name:'Dutch, strong back',cost:1800,cut:9,line:'Comes in with you. Packs bags and runs them to the truck. Shoots if he has to'},{id:'vera',name:'Vera, quiet hands',cost:2200,cut:9,after:1,line:'Comes in with you. Takes guards down from behind. A better shot than Dutch'})
 const mates=[],able=a=>a.state!=='hurt'&&a.state!=='caught',far2=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),chest_=a=>V(a.at.x,a.at.y+(a.low>.5?.80:1.30),a.at.z),stairs=a=>typeof rise==='function'?rise(a.at.x,a.at.z):0
-const speak=(a,s,t=3)=>tell(`${a.M.name}: "${s}"`,t),mateKey=()=>heist.keys.has('steel')?2:heist.keys.has('staff')?1:.5
+const speak=(a,s,t=3)=>{if(!(a.b.g.visible&&onScreen(a)&&sayIt(a,s,false,!!a.foe)))tell(`${a.M.name}: "${s}"`,t)},mateKey=()=>heist.keys.has('steel')?2:heist.keys.has('staff')?1:.5
 function addMate(id,x,z,yaw){const M=MATES[id],b=new Body(M.body,{swap:M.swap,head:M.head});b.lady=M.lady;HEIST.add(b.g);move(b,.001);giveGun(b,'pistol');giveMag(b);const face=b.wear('mask'),far=b.lowHead.children[b.lowHead.children.length-1];face.visible=far.visible=false
  const a={kind:'mate',id,M,b,at:push(V(x,0,z),.26),yaw,cam:yaw,v:0,hp:5,ammo:8,reload:0,state:'on',order:'follow',cool:.5,low:0,aim:0,sacks:[],bags:0,skip:new Set,mask:[face,far],held:0,calm:9};wearBags(b,a);mates.push(a);return a}
 function dropMate(a){leave(a.b);if(a.open)HEIST.remove(a.open);if(a.item)HEIST.remove(a.item)}
