@@ -163,7 +163,7 @@ function world(ground){endSale();clearMagic();gone=new Set(G.gone);for(const o o
 $('#go').onclick=()=>{const first=mode==='title';if(first){unlock();if(G.at)goTo(...G.at.slice(0,3)),me.yaw=G.at[3];else goTo(0,null,1);$('#logo').style.width='calc(var(--u)*44)'}sound('click');resume()
  if(first)setTimeout(()=>tell('hello','Aim at the ground and hold the mouse button. There is copper down there. Your jobs are in the top left corner.'),900)}
 $('#fresh').onclick=async()=>{if(Date.now()>sure){sure=Date.now()+4000;$('#fresh').textContent='Really lose this mine?';setTimeout(()=>$('#fresh').textContent='New mine',4000);return}sure=0;setMode('title');await wipe();G=FRESH();world();$('#fresh').hidden=true;$('#note').textContent='';$('#go').textContent='Dig in'}
-async function start(){await Promise.all([...[['Chango',art.big],['Boogaloo',art.text]].map(([n,u])=>new FontFace(n,'url('+u+')').load().then(f=>document.fonts.add(f))),loadPaint(groundPaint,stuffPaint,deepPaint)]);document.documentElement.style.setProperty('--nugget','url('+picture('gold')+')')
+async function start(){await Promise.all([unpackReady,...[['Chango',art.big],['Boogaloo',art.text]].map(([n,u])=>new FontFace(n,'url('+u+')').load().then(f=>document.fonts.add(f))),loadPaint(groundPaint,stuffPaint,deepPaint)]);document.documentElement.style.setProperty('--nugget','url('+picture('gold')+')')
  const old=recall('deepDelve')
  if(old)G=mend(old);$('#fresh').hidden=!old;if(old){$('#go').textContent='Back to work';$('#note').textContent='Deepest: '+G.best+' ft'}
  world(old?await loadGround():undefined);{const s=new THREE.Scene;// kept on purpose: throwing one away would throw its program away too

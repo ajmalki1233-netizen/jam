@@ -2,7 +2,7 @@
 // Everything that lives out there: bats in the caves, hares, lizards, vultures and tumbleweeds above, vines that sway, and the stones bedded in the rock.
 const wildMat=thingMaterial(1.25)
 // a left wing or leg is the right one mirrored, with its triangles turned round again
-const mirrored={},mirror=name=>{if(mirrored[name])return mirrored[name];const g=shape(name).clone();for(const k of ['position','normal']){const a=g.attributes[k].array;for(let i=0;i<a.length;i+=3)a[i]=-a[i]}const x=g.index.array;for(let i=0;i<x.length;i+=3){const t=x[i];x[i]=x[i+1];x[i+1]=t}return mirrored[name]=g}
+const mirrored={},mirror=name=>{if(mirrored[name])return mirrored[name];const g=mirrored[name]=new THREE.BufferGeometry,from=shape(name);unpacked(()=>{g.copy(from);for(const k of ['position','normal']){const a=g.attributes[k].array;for(let i=0;i<a.length;i+=3)a[i]=-a[i]}const x=g.index.array;for(let i=0;i<x.length;i+=3){const t=x[i];x[i]=x[i+1];x[i+1]=t}});return g}
 const pair=(name,s)=>s>0?thing(name):new THREE.Mesh(mirror(name),roughMat)
 const holeAt=(x,z)=>{const h=core.height(x,z);return solid(x,h-.5,z)<0}
 
