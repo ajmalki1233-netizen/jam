@@ -50,7 +50,7 @@ const penHand=new THREE.Group;{const m=thing('penhand',inkMaterial({relief:true}
 for(const s of sheets){s.line=new THREE.Mesh(new THREE.BufferGeometry,plain);s.line.layers.set(2);s.line.frustumCulled=false;TOP.add(s.line)}
 const sealMesh=set('seal',0,-1,0,.4,1);sealMesh.visible=false;const SEAL=V(.375,.002,.235)
 const ringMark=(()=>{const g=new THREE.RingGeometry(.0085,.0112,40);g.rotateX(-Math.PI/2);const m=flatThing(g,'route');m.layers.set(2);m.position.copy(onPaper(...PLAN.start,.002));TOP.add(m);return m})()
-function showRoute(){plan.line=neat(plan.raw);sheets.forEach((s,f)=>{s.line.geometry.dispose();s.line.geometry=ribbon(plan.line,.62,(x,z)=>paperOf(f,x,z,.0024),plan.line.length>1&&lengthOf(plan.line)>2.4,f)});plan.metres=lengthOf(plan.line);const e=plan.raw[plan.raw.length-1];plan.done=!!e&&Math.hypot(e[0]-PLAN.goal[0],e[1]-PLAN.goal[1])<1.6;plan.changed=true}
+function showRoute(){endFlip();plan.line=neat(plan.raw);sheets.forEach((s,f)=>{s.line.geometry.dispose();s.line.geometry=ribbon(plan.line,.62,(x,z)=>paperOf(f,x,z,.0024),plan.line.length>1&&lengthOf(plan.line)>2.4,f)});plan.metres=lengthOf(plan.line);const e=plan.raw[plan.raw.length-1];plan.done=!!e&&Math.hypot(e[0]-PLAN.goal[0],e[1]-PLAN.goal[1])<1.6;plan.changed=true}
 function startRoute(){plan.raw=[PLAN.start.slice()];plan.done=false;plan.well=null;toFloor(floorOf(...PLAN.start));showRoute()}
 // ---- one sheet for each floor: a hand lays the next one on top, and takes it off again
 const paperHand=thing('paperhand',inkMaterial({relief:true}));paperHand.visible=false;TOP.add(paperHand)
