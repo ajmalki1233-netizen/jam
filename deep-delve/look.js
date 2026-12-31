@@ -21,12 +21,16 @@ vec3 lightAt(vec3 p,vec3 n,float open,float sky){
  c+=(skyTone*(n.y*.25+.42)+vec3(1.,.86,.62)*max(0.,dot(n,sun))*.62*smoothstep(.75,1.,sky))*sky*day;
  return c*(.35+.65*open)+mood;}
 // pen strokes that thicken as it gets darker; world space, so they stay put
+#ifndef CORNERS
 float strokes(vec3 p,vec3 n,float tone,float dist){vec3 a=abs(n);vec2 q=a.y>a.x&&a.y>a.z?p.xz:a.x>a.z?p.zy:p.xy;float wob=vnoise(p*.9)*1.6;
  float s=dot(q,vec2(.8,.6))*9.+wob,w=fwidth(s),line=abs(fract(s)-.5)*2.;float breaks=vnoise(vec3(q*3.2,floor(s)*7.));
  float thick=clamp((.36-tone)*1.5,0.,.42)*smoothstep(.42,.62,breaks);return fade(thick+w*1.5,thick-w*.5,line)*step(.001,thick)*fade(1.,.35,w)*fade(16.,7.,dist);}
+#endif
 vec3 stepped(vec3 c){float l=max(c.r,max(c.g,c.b));if(l<.0001)return c;float k=l*5.,f=floor(k)+smoothstep(.25,.75,fract(k));c*=mix(1.,f/5./l,.55*smoothstep(.06,.3,l));return c/max(1.,l/(.95+.25*(1.-exp(-max(0.,l-.95)*1.2))));}
+#ifndef CORNERS
 vec3 inkLit(vec3 albedo,vec3 p,vec3 n,float open,float sky,float dist,float hatch){vec3 L=stepped(lightAt(p,n,open,sky));float tone=max(L.r,max(L.g,L.b));vec3 c=albedo*L;
  c=mix(c,vec3(.055,.035,.045)*min(1.,tone*3.),strokes(p,n,tone,dist)*.8*hatch*smoothstep(.02,.09,tone));return mix(c,mood*1.6,(1.-exp(-dist*.045))*.7*(1.-sky));}
+#endif
 `
 const groundMaterial=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,uniforms:U,vertexShader:`in vec2 aux;out vec3 vp,vn;out vec2 vx;void main(){vec4 w=modelMatrix*vec4(position,1.);vp=w.xyz;vn=normal;vx=aux;gl_Position=projectionMatrix*viewMatrix*w;}`,
 fragmentShader:glslShared+`in vec3 vp,vn;in vec2 vx;out vec4 o;uniform sampler2DArray paint;uniform vec4 scar[${SCARS}];uniform float scarSize;
@@ -41,6 +45,8 @@ float h1(float x){return fract(sin(x*127.1)*43758.5);}
 // one crack along +x from 0 to len: straight pieces with hard kinks, thinning to nothing. how deep inside it we are, and which side
 float split(vec2 q,float len,float wide,float s,out float side){side=0.;if(q.x<0.||q.x>len)return 0.;float k=q.x/.15+s,o=mix(h1(floor(k)+s*3.),h1(floor(k)+1.+s*3.),fract(k))-.5,v=q.y-o*.13*min(1.,q.x*4.),t=1.-q.x/len,w=wide*t*(.55+.9*h1(floor(k*.5)+s));side=v/(w+.02);return clamp((w-abs(v))/(w*.6+.0015),0.,1.)*smoothstep(0.,.08,t);}
 #endif
+// stones bedded in the rock: round, each with its own colour, pressed into a dark rim. xyz = which way its skin faces, w = how far out it stands
+vec4 stones(vec3 p,float want,out vec3 id){vec3 i=floor(p-.5),best=vec3(0.);float a=0.;id=vec3(0.);for(int k=0;k<8;k++){vec3 g=i+vec3(k&1,k>>1&1,k>>2),h=textureLod(noiseTex,(g.xy+vec2(37.,17.)*g.z+.5)/256.,0.).rgb;if(h.r>want)continue;vec3 r=(p-g-.5-(h-.5)*.55)*(1.+vec3(h.g,h.b,h.r/want)*.75);float R=.2+.27*fract(h.b*7.3),d=1.-length(r)/R;if(d>a){a=d;best=r/R;id=vec3(fract(h.g*5.1),fract(h.b*3.7),fract(h.r*9.7));}}return vec4(best,a);}
 void main(){vec3 n=normalize(vn),b=pow(abs(n),vec3(8.));b/=b.x+b.y+b.z;float big=vnoise(vp*.35),mid=vnoise(vp*1.6),dist=length(cameraPosition-vp);
  // which rock: bands by depth, with a brushed edge; below the last one the deep paintings take turns (LAYERS and paintAt in gear.js)
  float dep=-vp.y+(big-.5)*5.+(mid-.5)*1.4,id=dep<6.?0.:dep<18.?1.:dep<40.?2.:dep<75.?3.:dep<120.?4.:dep<165.?5.:dep<215.?20.:dep<300.?19.:dep<400.?21.:22.;if(dep>460.){float k=mod(floor((dep-460.)/60.),4.);id=k<.5?20.:k<1.5?19.:k<2.5?21.:22.;}
@@ -51,6 +57,11 @@ void main(){vec3 n=normalize(vn),b=pow(abs(n),vec3(8.));b/=b.x+b.y+b.z;float big
  // the paint has thickness: light and dark strokes catch the lamp
  if(dist<11.){float H=dot(c,vec3(.35,.5,.15));vec3 sx=dFdx(vp),sy=dFdy(vp),r1=cross(sy,n),r2=cross(n,sx);float det=dot(sx,r1);n=normalize(abs(det)*n-sign(det)*(clamp(dFdx(H),-.2,.2)*r1+clamp(dFdy(H),-.2,.2)*r2)*.055*fade(11.,3.,dist));}
  c*=.86+.3*vnoise(vp*.13+5.);if(id==1.)c=mix(vec3(dot(c,vec3(.4,.45,.15))),c,.62)*vec3(.86,.82,.84);
+ // the rock lies in beds: hard ones stand out and catch light on top, soft ones are cut back into a dark groove, some are packed with stones
+ if(dist<22.){float near=fade(22.,9.,dist),steep=fade(.93,.6,abs(vn.y)),s=vp.y*1.5+vp.x*.24+(big-.5)*3.4+(mid-.5)*.55,k=floor(s),f=s-k,bed=fract(sin(k*91.7)*437.5),bed2=fract(sin((k+1.)*91.7)*437.5),gap=.05+.07*bed2;
+  c*=mix(1.,.80+.42*bed,.8*near*steep);float worn=(vnoise(vp*vec3(5.,2.,5.))-.5)*.07,g=f+worn,groove=max(smoothstep(1.-gap*1.5,1.-gap*1.2,g)*.7,smoothstep(1.-gap*.75,1.-gap*.6,g))*steep*near,lip=fade(1.-gap*1.6,1.-gap*2.,g)*smoothstep(1.-gap*4.4,1.-gap*4.,g)*steep*near;
+  n=normalize(n+vec3(0.,.95,0.)*lip*(.4+bed)-vec3(0.,.8,0.)*groove);c*=mix(1.,.33,groove*(.45+.55*step(.35,vnoise(vp*vec3(1.3,.4,1.3)+k))));
+  if(dist<9.&&bed>.62&&vp.y<-1.&&id!=6.&&id!=7.&&id<18.5){vec3 sid;float want=.42;vec3 wp=vp*9.+(vec3(vnoise(vp*21.),vnoise(vp*21.+9.),vnoise(vp*21.+23.))-.5)*.5;vec4 q=stones(wp,want,sid);float show=fade(9.,5.,dist);if(q.w>0.){float rim=fade(.16,.05,q.w);vec3 t=mix(vec3(dot(c,vec3(.4,.45,.15))),c,.35+.5*sid.y)*mix(vec3(.80,.78,.80),vec3(1.4,1.34,1.22),sid.x);c=mix(c,mix(t*(.9+.25*vnoise(vp*17.)),c*.3,rim*.8),show);n=normalize(mix(n,normalize(q.xyz+n*.55),show*.9));}}}
  // sun-bleached sand on top, brushed over the red soil
  float top=vx.y*smoothstep(.45,.8,normalize(vn).y+(mid-.5)*.5)*smoothstep(-2.2,-.5,vp.y);if(top>0.)c=mix(c,vec3(1.05,.80,.52)*(.42+.95*dot(c,vec3(.5,.4,.1))),top*.8*smoothstep(.3,.42,vnoise(vp*.5+3.)+top*.25));
  // fresh wounds: the rock breaks into flat, tilted faces, and a few sharp cracks run out from the blow
@@ -96,7 +107,8 @@ void main(){vec4 g=texture(noiseTex,u/px/256.*.045);vec2 q=u+(g.rg-.5)*px*2.4; /
  float wide=.75+g.b*1.1;vec2 e=px*wide*max(1.,1./px.y/900.);float c=z(q),i=1./c;
  float a=abs(1./z(q+vec2(e.x,0.))+1./z(q-vec2(e.x,0.))-2.*i),b=abs(1./z(q+vec2(0.,e.y))+1./z(q-vec2(0.,e.y))-2.*i);
  float line=smoothstep(.016,.05,max(a,b)*c)*(1.-smoothstep(14.,45.,c));
- vec3 col=texture(pic,u).rgb;col=mix(col,vec3(.05,.032,.04),line*.88);
+ vec4 ink=texture(pic,u);line*=ink.a;vec3 col=ink.rgb; // smoke in front hides the lines behind it
+ col=mix(col,vec3(.05,.032,.04),line*.88);
  float grain=texture(noiseTex,u/px/256.+vec2(tick*.37,tick*.61)).r-.5,paper=texture(noiseTex,u/px/256.*.33).g-.5;col*=1.+grain*.07+paper*.05;
  vec2 v=u-.5;col*=1.-dot(v,v)*.75;
  float rim=length(v*vec2(1.,1.12))*1.42+(texture(noiseTex,u*vec2(.09,.05)+.3).r-.5)*.28+(texture(noiseTex,u*.6).g-.5)*.07,edge=1.12-feel.a*.72;if(feel.a>.01&&rim>edge)col=rim<edge+.012?mix(col,vec3(.08,.05,.06),.7):mix(col,feel.rgb*(.75+.25*step(.5,texture(noiseTex,u*1.7).b)),.3+.5*feel.a);o=vec4(col,1.);}`})

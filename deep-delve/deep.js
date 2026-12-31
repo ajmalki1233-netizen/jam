@@ -25,6 +25,14 @@ function planSites(seed,dug){const c=groundCore(seed),S=c.S;return SITES.map(([d
   if(free&&dug)for(let i=Math.floor((x-R)/S);free&&i<=Math.floor((x+R)/S);i++)for(let j=Math.floor((-depth-R)/S);free&&j<=Math.floor((-depth+R)/S);j++)for(let l=Math.floor((z-R)/S);l<=Math.floor((z+R)/S);l++)if(dug.has(CK(i,j,l))){free=false;break}
   if(free)break}return p})}
 const sites=[]
+// caves close enough to stumble into, and two that open in the desert floor. Only where nobody has dug yet, so an old mine keeps every wall it has
+function planCaves(seed,dug,sites){const c=groundCore(seed,sites),S=c.S,out=[],H=(n,k,q)=>c.hash(n,k,q,21)
+ const free=(x,y,z,R,q=R)=>{if(c.rooms(x-R,y-R,z-R,x+R,y+R,z+R,2).some(r=>r.site)||c.rooms(x-q,y-q,z-q,x+q,y+q,z+q,0).some(r=>r.kind))return false;if(dug)for(let i=Math.floor((x-R)/S);i<=Math.floor((x+R)/S);i++)for(let j=Math.floor((y-R)/S);j<=Math.floor((y+R)/S);j++)for(let l=Math.floor((z-R)/S);l<=Math.floor((z+R)/S);l++)if(dug.has(CK(i,j,l)))return false;return true}
+ for(let m=0;m<2;m++)for(let k=0;k<60;k++){let a=H(m,k,1)*6.28,x=Math.cos(a)*(m?44+H(m,k,2)*12:19+H(m,k,2)*4),z=Math.sin(a)*(m?44+H(m,k,2)*12:19+H(m,k,2)*4),y=c.height(x,z)+.5;const way=[];let ok=true,r=2.1
+  for(let i=0;i<5&&ok;i++){const L=i?7+H(m,k,i+9):10,X=x+Math.cos(a)*L,Z=z+Math.sin(a)*L,Y=y-L*(i?.44:.4);ok=free((x+X)/2,(y+Y)/2,(z+Z)/2,L/2+r+2.5);way.push([x,y,z,X,Y,Z,r]);if(i===2||i===3)way.push([X,Y+.6,Z,3.9,0]);x=X;y=Y;z=Z;r=1.9+H(m,k,i+20)*.5;a+=(H(m,k,i+30)-.5)*1.5}
+  const R=8.2;x+=Math.cos(a)*R*.8;z+=Math.sin(a)*R*.8;y+=.4;if(ok&&free(x,y,z,R*1.5+2)){out.push(...way.map(q=>q.map(v=>Math.round(v*100)/100)),[Math.round(x),Math.round(y),Math.round(z),R,0]);break}}
+ for(let n=0;n<260;n++){const d=15+H(n,1,2)**1.8*250,q=Math.sqrt(H(n,2,2))*(30+d*.25),a=H(n,3,2)*6.28,x=Math.round(Math.cos(a)*q),z=Math.round(Math.sin(a)*q),r=Math.round((4.6+H(n,4,2)**1.5*(d<24?2:5))*10)/10;if(free(x,-d,z,r*1.5+2,r*.6))out.push([x,-Math.round(d),z,r,d>22&&H(n,5,2)<.2?4:0])}
+ return out}
 function buildSites(){for(const s of sites)scene.remove(s.g);sites.length=0;G.sites.forEach(([x,y,z],n)=>{let f=y;while(f>y-9&&core.at(x,f,z)<0)f-=.1;const g=new THREE.Group,m=thing(n>7?'heart':'oldcamp');g.add(m);g.position.set(x,f,z);g.rotation.y=core.hash(n,4,4,4)*6.28;const s={n,g,m,x,y:f,z};if(n>7)m.scale.setScalar(1.25);else if(!has(n)){s.item=thing(SITES[n][1]);s.item.position.set(.8,.33,-.13);g.add(s.item)}
   const a=Math.sin(g.rotation.y),b=Math.cos(g.rotation.y);s.light=n>7?{x:x+a*2,y:f+1.8,z:z+b*2,r:15,c:0xff5048}:{x:x+b*.8+a*.4,y:f+.9,z:z-a*.8+b*.4,r:4.5,c:0xffd890};scene.add(g);sites.push(s)})}
 let flash=null,beatT=0
@@ -49,7 +57,7 @@ function moveBombs(dt){for(let i=bombs.length-1;i>=0;i--){const b=bombs[i],p=b.m
 function boom(p){const far=p.distanceTo(me.p),need=rockAt(p.y),power=TOOLS[G.tool].power+1,near1=clamp(1-far/16,.15,1);sound('boom',near1);me.shake=Math.max(me.shake,2.2*near1);flash={x:p.x,y:p.y+.4,z:p.z,r:15,c:0xffb060,end:U.time.value+.45}
  // a ball of fire, then smoke that rolls out and climbs
  for(let i=0;i<14;i++){tmp2.set(rnd(1,-1),rnd(1,-.4),rnd(1,-1)).normalize();bit(1,tmp.copy(p).addScaledVector(tmp2,rnd(.7,.1)),tmp2.multiplyScalar(rnd(5,2)),rnd(.75,.4),rnd(.42,.2),i%3?[1.3,.62,.16]:[1.3,1.05,.5],-1,1.1)}
- for(let i=0;i<22;i++){tmp2.set(rnd(1,-1),rnd(.9,-.3),rnd(1,-1)).normalize();const g=rnd(.5,.26);bit(1,tmp.copy(p).addScaledVector(tmp2,rnd(1,.3)),tmp2.multiplyScalar(rnd(4.2,1.4)),rnd(.85,.4),rnd(2.6,1.2),[g*1.1,g,g*.96],-.7,1)}
+ for(let i=0;i<22;i++){tmp2.set(rnd(1,-1),rnd(.9,-.3),rnd(1,-1)).normalize();const g=rnd(.78,.42);bit(1,tmp.copy(p).addScaledVector(tmp2,rnd(1,.3)),tmp2.multiplyScalar(rnd(4.2,1.4)),rnd(.7,.32),rnd(2.6,1.2),[g*1.1,g,g*.96],-.7,1)}
  if(far<5){tmp.set(me.p.x-p.x,me.p.y+1-p.y,me.p.z-p.z).normalize();me.v.addScaledVector(tmp,9*(1-far/5));me.v.y+=2.5*(1-far/5);me.foot=false}
  sparks(p,40,Y);if(guarded(p.x,p.y-1.5,p.z)){tell('boomcamp','Not next to your own tent.');return}
  for(const o of [...oreList])if(ORE[o.kind].need<=power&&p.distanceTo(tmp.set(o.x,o.y,o.z))<3.1)dropOre(o)

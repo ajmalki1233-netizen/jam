@@ -1,7 +1,7 @@
 'use strict'
 // The ground is a density field in metres (above 0 is solid) cut into chunks. The world is made from the seed; only chunks that were dug are saved.
 // groundCore also runs inside a worker, so it may use nothing from outside.
-function groundCore(seed,sites=[]){
+function groundCore(seed,sites=[],caves=[]){
 const N=20,V=.4,S=N*V,PAD=3,P=N+PAD*2,P2=P*P,P3=P*P*P
 // noise
 const perm=new Uint8Array(512);{let s=seed>>>0||1;const r=()=>((s=Math.imul(s^s>>>15,1|s)+0x6D2B79F5|0,(s^s>>>14)>>>0)/4294967296),a=[...Array(256).keys()];for(let i=255;i>0;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}for(let i=0;i<512;i++)perm[i]=a[i&255]}
@@ -19,7 +19,9 @@ function room(i,j,k){const depth=(j+.5)*GY;if(j>=0||hash(i,j,k,1)>.62)return nul
  return{id:i+','+j+','+k,x:(i+.3+hash(i,j,k,4)*.4)*GX,y:(j+.36+hash(i,j,k,5)*.28)*GY,z:(k+.3+hash(i,j,k,6)*.4)*GX,r,flat:.5+hash(i,j,k,7)*.25,turn:hash(i,j,k,8)*3.14,kind}}
 // the lost camps and the Heart have rooms of their own
 const own=sites.map(([x,y,z],n)=>({id:'s'+n,x,y,z,r:n>7?9:4.8,flat:n>7?.75:.62,turn:hash(n,9,9,9)*3,kind:0,site:1}))
-function rooms(x0,y0,z0,x1,y1,z1,reach){const out=own.filter(r=>{const R=r.r*1.5+reach;return r.x+R>x0&&r.x-R<x1&&r.y+R>y0&&r.y-R<y1&&r.z+R>z0&&r.z-R<z1});for(let i=Math.floor((x0-20)/GX);i<=Math.floor((x1+20)/GX);i++)for(let j=Math.floor((y0-20)/GY);j<=Math.floor((y1+20)/GY);j++)for(let k=Math.floor((z0-20)/GX);k<=Math.floor((z1+20)/GX);k++){const r=room(i,j,k);if(r){const R=r.r*1.5+reach;if(r.x+R>x0&&r.x-R<x1&&r.y+R>y0&&r.y-R<y1&&r.z+R>z0&&r.z-R<z1)out.push(r)}}return out}
+// and so do the caves near the camp: [x,y,z,r,kind], or a sloping passage [x,y,z,x,y,z,r]
+for(const [n,q] of caves.entries()){if(q.length<6)own.push({id:'e'+n,x:q[0],y:q[1],z:q[2],r:q[3],flat:.55+hash(n,8,8,8)*.2,turn:hash(n,9,9,8)*3,kind:q[4]});else{const [x,y,z,X,Y,Z,r]=q,bx=X-x,by=Y-y,bz=Z-z,ll=bx*bx+by*by+bz*bz;own.push({x:(x+X)/2,y:(y+Y)/2,z:(z+Z)/2,a:[x,y,z],b:[bx,by,bz],ll,r,R:Math.sqrt(ll)/2+r+2,kind:0})}}
+function rooms(x0,y0,z0,x1,y1,z1,reach){const out=own.filter(r=>{const R=(r.R||r.r*1.5)+reach;return r.x+R>x0&&r.x-R<x1&&r.y+R>y0&&r.y-R<y1&&r.z+R>z0&&r.z-R<z1});for(let i=Math.floor((x0-20)/GX);i<=Math.floor((x1+20)/GX);i++)for(let j=Math.floor((y0-20)/GY);j<=Math.floor((y1+20)/GY);j++)for(let k=Math.floor((z0-20)/GX);k<=Math.floor((z1+20)/GX);k++){const r=room(i,j,k);if(r){const R=r.r*1.5+reach;if(r.x+R>x0&&r.x-R<x1&&r.y+R>y0&&r.y-R<y1&&r.z+R>z0&&r.z-R<z1)out.push(r)}}return out}
 function density(x,y,z,h,list){let d=h-y
  if(d<-1.3)return d
  d+=noise(x*.9,y*.9,z*.9)*.16
@@ -28,7 +30,8 @@ function density(x,y,z,h,list){let d=h-y
   // winding passages: where two noise fields are both near zero, and only in some regions
   const wide=noise(x*.017+9,y*.024,z*.017-4)+.06*smooth(20,120,deep)
   if(wide>.04){const a=noise(x*.043,y*.062,z*.043),b=noise(x*.043+31.4,y*.062-17.7,z*.043+5.2),w=.115*smooth(.04,.2,wide)*smooth(7,14,deep);d=Math.min(d,(Math.sqrt(a*a+b*b)-w)*13+noise(x*.45,y*.45,z*.45)*.55)}}
- for(const r of list){const c=Math.cos(r.turn),s=Math.sin(r.turn),dx=x-r.x,dy=y-r.y,dz=z-r.z,u=(dx*c+dz*s)/1.35,w=dz*c-dx*s,q=Math.sqrt(u*u+w*w+(dy/r.flat)*(dy/r.flat))
+ for(const r of list){if(r.b){const t=Math.min(1,Math.max(0,((x-r.a[0])*r.b[0]+(y-r.a[1])*r.b[1]+(z-r.a[2])*r.b[2])/r.ll)),py=r.a[1]+r.b[1]*t,dx=x-r.a[0]-r.b[0]*t,dz=z-r.a[2]-r.b[2]*t,q=Math.sqrt(dx*dx+(y-py)*(y-py)*.8+dz*dz);if(q<r.r+2.5)d=Math.min(d,Math.max((q-r.r+noise(x*.3,y*.3,z*.3)*1.5+noise(x*.8,y*.8,z*.8)*.35)*.9,py-r.r*.62+noise(x*.3,3,z*.3)*.3-y));continue}
+  const c=Math.cos(r.turn),s=Math.sin(r.turn),dx=x-r.x,dy=y-r.y,dz=z-r.z,u=(dx*c+dz*s)/1.35,w=dz*c-dx*s,q=Math.sqrt(u*u+w*w+(dy/r.flat)*(dy/r.flat))
   if(q>r.r*1.5+2)continue;const lump=noise(x*.16,y*.2,z*.16)*3.2+noise(x*.42,y*.42,z*.42)*.8
   d=Math.min(d,Math.max((q-r.r+lump)*.75,(r.y-r.r*r.flat*.55+noise(x*.2,3,z*.2)*(r.site?.3:1.6)-y)))}
  if(d<2.5&&deep>5){const s=y*1.15+x*.22+noise(x*.12,y*.1,z*.12)*3,f=s-Math.floor(s);d+=(f<.75?f/.75:(1-f)/.25)*.42-.2;d+=Math.abs(noise(x*.55+3,y*.55,z*.55))*.7-.2}// ledges and blunt broken faces
@@ -65,15 +68,19 @@ function hidden(cx,cy,cz){const out=[],ox=cx*S,oy=cy*S,oz=cz*S,list=rooms(ox,oy,
   const glass=deep>300&&deep<400,bone=deep>165&&deep<215,up=m[1]>.6;if(zone===4)kind=up?r<.45?'toadstool':r<.56?'pod':'mushrooms':m[1]>-.6&&r<.5?'mushrooms':null;else if(zone===5)kind=r<(up?.75:.5)?'spear':null;else if(m[1]<-.6)kind=zone===1?'icicle':zone?null:deep>30?'stalactite':null;else if(up)kind=zone===1?'icecluster':zone===2?(r<.6?'vent':null):zone===3?'sicklump':glass?r<.7?'shard':null:bone&&r<.6?'ribs':r<.38?'bones':r<.68?'mushrooms':deep>30?'stalagmite':null;else kind=zone===3?'sicklump':zone===1?'icecluster':glass&&r<.4?'shard':null
   if(kind)out.push({id:'d'+n++,kind,x:X,y:Y,z:Z,n:m,grow,decor:true})}
  // a strongbox stands on the floor of many a cavern
- for(const r of list)if(!r.site&&(!r.kind||r.kind>3)&&hash(r.x*7|0,r.y*7|0,r.z*7|0,77)<.42){const x=r.x+1.3,z=r.z-.9;if(x<ox||x>=ox+S||z<oz||z>=oz+S)continue;let y=r.y;if(D(x,y,z)>-.3)continue;while(y>oy&&D(x,y,z)<0)y-=.1;if(y>=oy&&y<oy+S)out.push({id:'c'+Math.round(r.x)+','+Math.round(r.z),kind:'chest',x,y:y+.04,z,n:[0,1,0],grow:1,decor:true,box:true})}
+ for(const r of list)if(!r.site&&!r.b&&(!r.kind||r.kind>3)&&hash(r.x*7|0,r.y*7|0,r.z*7|0,77)<.42){const x=r.x+1.3,z=r.z-.9;if(x<ox||x>=ox+S||z<oz||z>=oz+S)continue;let y=r.y;if(D(x,y,z)>-.3)continue;while(y>oy&&D(x,y,z)<0)y-=.1;if(y>=oy&&y<oy+S)out.push({id:'c'+Math.round(r.x)+','+Math.round(r.z),kind:'chest',x,y:y+.04,z,n:[0,1,0],grow:1,decor:true,box:true})}
+ // roots, vines and ferns, and the roosts of bats. Counted on their own, so the growths of an older mine keep their names
+ let g=0;for(let i=0;i<48;i++){const x=ox+H(i,31)*S,y=oy+H(i,32)*S,z=oz+H(i,33)*S,h=height(x,z);if(h-y<.8||D(x,y,z)>-.2)continue;const up=H(i,34)<.7?.2:-.2;let Y=y;while(Y>=oy&&Y<oy+S&&D(x,Y,z)<0)Y+=up;if(Y<oy||Y>=oy+S)continue;Y-=up*.5;const e=.3,m=[D(x-e,Y,z)-D(x+e,Y,z),D(x,Y-e,z)-D(x,Y+e,z),D(x,Y,z-e)-D(x,Y,z+e)],l=Math.hypot(...m)||1,r=H(i,35),deep=h-Y;for(let q=0;q<3;q++)m[q]/=l;const zone=zoneOf(x,Y,z,list);if(zone&&zone!==4)continue
+  let kind=null,grow=.75+H(i,36)*.6;if(m[1]<-.45){kind=deep<14&&r<.5?'roots':deep<170&&r<.88?r<.7?'vine0':'vine1':null;if(kind){let f=0;while(f<3&&D(x,Y-.3-f,z)<0)f+=.3;grow=Math.min(grow,f/2);if(grow<.35)continue}}else if(m[1]>.6&&deep<110&&r<.6)kind='fern';if(kind)out.push({id:'g'+g++,kind,x,y:Y,z,n:m,grow,decor:true})}
+ for(const r of list)if(!r.site&&!r.b&&r.r>=5&&(!r.kind||r.kind===4)&&hash(r.x*7|0,r.y*7|0,r.z*7|0,78)<.75){const x=r.x+.6,z=r.z+.4;if(x<ox||x>=ox+S||z<oz||z>=oz+S)continue;let y=r.y;if(D(x,y,z)>-.3)continue;while(y<oy+S&&D(x,y,z)<0)y+=.1;if(y>=oy&&y<oy+S)out.push({id:'b',kind:'roost',x,y,z,many:4+Math.floor(hash(r.x*7|0,r.y*7|0,r.z*7|0,79)*5),decor:true})}
  return out}
-return{N,V,S,PAD,P,P2,P3,noise,hash,height,rooms,room,at,fill,mesh,hidden,zoneOf,ORES}}
+return{N,V,S,PAD,P,P2,P3,noise,smooth,hash,height,rooms,room,at,fill,mesh,hidden,zoneOf,ORES}}
 
 // chunk streaming on the main thread
 let core,digger,chunks=new Map,dug=new Map,asked=0
 const CK=(x,y,z)=>x+','+y+','+z,ground=new THREE.Group
-function startGround(seed,saved,sites=[]){core=groundCore(seed,sites);dug=saved||new Map;for(const c of chunks.values()){dropMesh(c);onDrop?.(c)}chunks.clear();digger?.terminate();asked=0
- const src=`const core=(${groundCore})(${seed},${JSON.stringify(sites)});onmessage=({data:{k,x,y,z,v}})=>{let mixed=true;if(!v)({v,mixed}=core.fill(x,y,z));const m=mixed?core.mesh(v,x,y,z):null;postMessage({k,v,m,things:core.hidden(x,y,z)},[v.buffer,...m?[m.pos.buffer,m.nrm.buffer,m.aux.buffer,m.idx.buffer]:[]])}`
+function startGround(seed,saved,sites=[],caves=[]){core=groundCore(seed,sites,caves);dug=saved||new Map;for(const c of chunks.values()){dropMesh(c);onDrop?.(c)}chunks.clear();digger?.terminate();asked=0
+ const src=`const core=(${groundCore})(${seed},${JSON.stringify(sites)},${JSON.stringify(caves)});onmessage=({data:{k,x,y,z,v}})=>{let mixed=true;if(!v)({v,mixed}=core.fill(x,y,z));const m=mixed?core.mesh(v,x,y,z):null;postMessage({k,v,m,things:core.hidden(x,y,z)},[v.buffer,...m?[m.pos.buffer,m.nrm.buffer,m.aux.buffer,m.idx.buffer]:[]])}`
  const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));digger=new Worker(url);digger.onmessage=({data:{k,v,m,things}})=>{URL.revokeObjectURL(url);asked--;const c=chunks.get(k);if(!c)return;c.v=v;c.things=things;setMesh(c,m);onChunk?.(c)}}
 let onChunk=null,onDrop=null
 function dropMesh(c){if(c.mesh){ground.remove(c.mesh);c.mesh.geometry.dispose();c.mesh=null}}
@@ -94,6 +101,6 @@ function strike(from,dir,reach){let t=0;for(;t<reach;t+=.07)if(solid(from.x+dir.
 function carve(x,y,z,r){const {S,V,P,P2,PAD,N}=core,R=r+.5,touched=[];
  for(let cx=Math.floor((x-R-PAD*V)/S);cx<=Math.floor((x+R+PAD*V)/S);cx++)for(let cy=Math.floor((y-R-PAD*V)/S);cy<=Math.floor((y+R+PAD*V)/S);cy++)for(let cz=Math.floor((z-R-PAD*V)/S);cz<=Math.floor((z+R+PAD*V)/S);cz++){if(cy>1)continue;const c=chunks.get(CK(cx,cy,cz));if(!c?.v)return null;touched.push(c)}
  let gone=0;for(const c of touched){const X=(x-c.x*S)/V+PAD,Y=(y-c.y*S)/V+PAD,Z=(z-c.z*S)/V+PAD,q=R/V;let any=false
-  for(let k=Math.max(0,Math.ceil(Z-q));k<=Math.min(P-1,Z+q);k++)for(let j=Math.max(0,Math.ceil(Y-q));j<=Math.min(P-1,Y+q);j++)for(let i=Math.max(0,Math.ceil(X-q));i<=Math.min(P-1,X+q);i++){const wx=(c.x*N+i-PAD)*V,wy=(c.y*N+j-PAD)*V,wz=(c.z*N+k-PAD)*V,d=Math.round((Math.hypot(wx-x,wy-y,wz-z)-r+core.noise(wx*1.7,wy*1.7,wz*1.7)*.38)*100)||1,o=i+j*P+k*P2;if(d<c.v[o]){if(c.v[o]>0&&d<0)gone++;c.v[o]=Math.max(-127,d);any=true}}
+  for(let k=Math.max(0,Math.ceil(Z-q));k<=Math.min(P-1,Z+q);k++)for(let j=Math.max(0,Math.ceil(Y-q));j<=Math.min(P-1,Y+q);j++)for(let i=Math.max(0,Math.ceil(X-q));i<=Math.min(P-1,X+q);i++){const wx=(c.x*N+i-PAD)*V,wy=(c.y*N+j-PAD)*V,wz=(c.z*N+k-PAD)*V,s=wy*1.15+wx*.22+core.noise(wx*.12,wy*.1,wz*.12)*3,f=s-Math.floor(s),d=Math.round((Math.hypot(wx-x,wy-y,wz-z)-r+core.noise(wx*1.7,wy*1.7,wz*1.7)*.3+Math.abs(core.noise(wx*.95+7,wy*.95,wz*.95))*.62-.15+((f<.75?f/.75:(1-f)/.25)-.5)*.26)*100)||1,o=i+j*P+k*P2;if(d<c.v[o]){if(c.v[o]>0&&d<0)gone++;c.v[o]=Math.max(-127,d);any=true}}
   if(any){dug.set(c.k,c.v);setMesh(c,core.mesh(c.v,c.x,c.y,c.z))}}
  return gone}
