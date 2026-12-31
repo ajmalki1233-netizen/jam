@@ -1,12 +1,12 @@
 'use strict'
 // The planning table: the sheet, the pen, the red route. Paper metres = plan metres * PS.
-const PS=.90/35.4,TOP=new THREE.Group,WALL=new THREE.Group,onPaper=(x,z,y=.0012)=>V((x-SHEET.x0-17.7)*PS,y,(z-SHEET.z0-12.1)*PS),fromPaper=v=>[v.x/PS+SHEET.x0+17.7,v.z/PS+SHEET.z0+12.1]
-scene.add(TOP);WALL.position.set(0,0,-.47);WALL.rotation.x=-.52;TOP.add(WALL);WALL.position.set(0,0,-.47);WALL.rotation.x=-.52;TOP.add(WALL);TOP.visible=false
+const PS=.90/SHEET.span,SHX=SHEET.x0+SHEET.span/2,SHZ=SHEET.z0+SHEET.span*SHEET.H/SHEET.W/2,TOP=new THREE.Group,WALL=new THREE.Group,onPaper=(x,z,y=.0012)=>V((x-SHX)*PS,y,(z-SHZ)*PS),fromPaper=v=>[v.x/PS+SHX,v.z/PS+SHZ]
+scene.add(TOP);WALL.position.set(0,0,-.47);WALL.rotation.x=-.52;TOP.add(WALL);TOP.visible=false
 // ---- walking map: cells of a quarter metre, dearer near walls so a route keeps to the middle
-const CELL=.25,GW=PLAN.w/CELL|0,GH=PLAN.h/CELL|0,cost=new Float32Array(GW*GH)
-for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const x=(i+.5)*CELL,z=(j+.5)*CELL;cost[j*GW+i]=blocked(x,z,.22)?0:blocked(x,z,.45)?2.6:blocked(x,z,.75)?1.4:1}
-const cellOf=(x,z)=>clamp(z/CELL|0,0,GH-1)*GW+clamp(x/CELL|0,0,GW-1),spot=c=>[(c%GW+.5)*CELL,((c/GW|0)+.5)*CELL]
-function openCell(x,z){let c=cellOf(x,z);if(cost[c])return c;let b=-1,d=1e9;for(let j=-6;j<7;j++)for(let i=-6;i<7;i++){const X=x+i*CELL,Z=z+j*CELL;if(X<0||Z<0||X>=PLAN.w||Z>=PLAN.h)continue;const q=cellOf(X,Z);if(cost[q]&&i*i+j*j<d){d=i*i+j*j;b=q}}return b}
+const cost=new Float32Array(GW*GH)
+for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const x=GX+(i+.5)*CELL,z=GZ+(j+.5)*CELL;cost[j*GW+i]=blocked(x,z,.22)?0:blocked(x,z,.45)?2.6:blocked(x,z,.75)?1.4:1}
+const cellOf=(x,z)=>clamp((z-GZ)/CELL|0,0,GH-1)*GW+clamp((x-GX)/CELL|0,0,GW-1),spot=c=>[GX+(c%GW+.5)*CELL,GZ+((c/GW|0)+.5)*CELL]
+function openCell(x,z){let c=cellOf(x,z);if(cost[c])return c;let b=-1,d=1e9;for(let j=-6;j<7;j++)for(let i=-6;i<7;i++){const X=x+i*CELL,Z=z+j*CELL;if(X<GX||Z<GZ||X>=GX+GW*CELL||Z>=GZ+GH*CELL)continue;const q=cellOf(X,Z);if(cost[q]&&i*i+j*j<d){d=i*i+j*j;b=q}}return b}
 function wayTo(a,b){const s=openCell(...a),t=openCell(...b);if(s<0||t<0)return null;const g=new Float32Array(GW*GH).fill(1e9),from=new Int32Array(GW*GH).fill(-1),heap=[[0,s]],[tx,tz]=spot(t),h=c=>{const [x,z]=spot(c);return Math.hypot(x-tx,z-tz)/CELL};g[s]=0
  const push=n=>{heap.push(n);let i=heap.length-1;while(i){const p=i-1>>1;if(heap[p][0]<=heap[i][0])break;[heap[p],heap[i]]=[heap[i],heap[p]];i=p}},pop=()=>{const r=heap[0],l=heap.pop();if(heap.length){heap[0]=l;let i=0;for(;;){let c=2*i+1;if(c>=heap.length)break;if(c+1<heap.length&&heap[c+1][0]<heap[c][0])c++;if(heap[c][0]>=heap[i][0])break;[heap[c],heap[i]]=[heap[i],heap[c]];i=c}}return r}
  while(heap.length){const [,c]=pop();if(c===t)break;const x=c%GW,z=c/GW|0;for(let j=-1;j<2;j++)for(let i=-1;i<2;i++){if(!i&&!j||x+i<0||x+i>=GW||z+j<0||z+j>=GH)continue;const n=c+j*GW+i;if(!cost[n]||i&&j&&(!cost[c+i]||!cost[c+j*GW]))continue;const v=g[c]+Math.hypot(i,j)*cost[n];if(v<g[n]-1e-4){g[n]=v;from[n]=c;push([v+h(n),n])}}}
@@ -34,7 +34,7 @@ const paperMat=t=>inkMaterial({plain:true,tex:t}),sheetTex=drawPlan(),plan={raw:
 set('pistol',-.600,.017,-.04,0,1,0).rotation.set(0,0,0);{const m=TOP.children[TOP.children.length-1];m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0,1,0),V(-.36,0,-.93).normalize(),V(.93,0,-.36).normalize()).multiply(new THREE.Matrix4().makeScale(-1,1,1)));m.scale.set(1.12,1.12,1.12)}
 set('roll',-.565,.001,.225,.24,1);set('cabinet',-1.04,-1.17,-.36,.35,1.05);set('cabinet',1.06,-1.17,-.34,-.35,1.05);set('mug',.555,0,-.19,.7,1)
 {const t=shape('lampshade').attributes.tint;for(let i=0;i<t.count;i++)if(t.getX(i)===KIND.mustard)t.setX(i,KIND.spark);const g=shape('lampshade'),p=g.attributes.position,ix=[...g.index.array],o=[];for(let i=0;i<ix.length;i+=3)if(!ix.slice(i,i+3).every(k=>p.getY(k)<-190&&p.getY(k)>-212&&t.getX(k)!==KIND.cream))o.push(...ix.slice(i,i+3));g.setIndex(new THREE.BufferAttribute(new Uint16Array(o),1))} // open the bottom of the shade, and let the inside glow
-const lampOver=set('lampshade',.0,.592,-.33,0,.80,-1.12);lampOver.userData.noShade=true;const stampIt=set('stamp',.565,0,.00,0,1.15)
+const lampOver=set('lampshade',.0,.592,-.33,0,.80,-1.12);lampOver.layers.set(2);const stampIt=set('stamp',.565,0,.00,0,1.15)
 // ---- the wall of faces
 const pic=new Image;pic.src=PORTRAITS
 function faces(){const hx=n=>'#'+INK[n].toString(16).padStart(6,'0'),list=[[0,-.445,.160,.075],[5,-.165,.125,-.035],[4,.165,.125,.03],[1,.445,.160,-.07]],cw=288,ch=384
@@ -44,21 +44,21 @@ function faces(){const hx=n=>'#'+INK[n].toString(16).padStart(6,'0'),list=[[0,-.
  const th=(a,b)=>{const p=[];for(let i=0;i<=10;i++){const t=i/10;p.push(V(lerp(a[0],b[0],t),lerp(a[1],b[1],t)-.012*4*t*(1-t),-(-.034)+.004*Math.sin(t*3.14)))}WALL.add(flatThing(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p),20,.0021,6),'route'))};const pinOf=i=>[list[i][1]+.004,list[i][2]+.094];th(pinOf(0),pinOf(1));th(pinOf(1),[list[2][1]-.074,list[2][2]-.045]);th([list[1][1]+.074,list[1][2]-.01],pinOf(2));th(pinOf(2),pinOf(3));for(const l of lamps)l.fresh=false}
 // ---- the pen
 const penHand=new THREE.Group;{const m=thing('penhand',inkMaterial({relief:true}));penHand.add(m);const b=V(.05,-.045,.52),a=V(.012,-.006,.085),d=b.clone().sub(a).normalize(),c=new THREE.CylinderGeometry(.075,.066,.7,24,1,true);c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0,1,0),d));const q=shape('penhand').boundingBox,e=flatThing(c,'teal',inkMaterial({plain:true,relief:true}));e.position.set(lerp(q.min.x,q.max.x,.62)/4000,(q.min.y+.3*(q.max.y-q.min.y))/4000,q.max.z/4000).addScaledVector(d,.27);penHand.add(e)}TOP.add(penHand)
-const routeMesh=new THREE.Mesh(new THREE.BufferGeometry,plain);routeMesh.userData.noShade=true;TOP.add(routeMesh)
+const routeMesh=new THREE.Mesh(new THREE.BufferGeometry,plain);routeMesh.layers.set(2);TOP.add(routeMesh)
 const sealMesh=set('seal',0,-1,0,.4,1);sealMesh.visible=false;const SEAL=V(.375,.002,.235)
-const ringMark=(()=>{const g=new THREE.RingGeometry(.0085,.0112,40);g.rotateX(-Math.PI/2);const m=flatThing(g,'route');m.userData.noShade=true;m.position.copy(onPaper(...PLAN.start,.002));TOP.add(m);return m})()
-function showRoute(){plan.line=neat(plan.raw);routeMesh.geometry.dispose();const y=x=>.0022;routeMesh.geometry=ribbon(plan.line,.42,(x,z)=>onPaper(x,z,.0024),plan.line.length>1&&lengthOf(plan.line)>1.6);plan.metres=lengthOf(plan.line);const e=plan.raw[plan.raw.length-1];plan.done=!!e&&Math.hypot(e[0]-PLAN.goal[0],e[1]-PLAN.goal[1])<.9||!!e&&e[1]<5.6&&Math.hypot(e[0]-PLAN.vault[0],e[1]-PLAN.vault[1])<2.4;plan.changed=true}
+const ringMark=(()=>{const g=new THREE.RingGeometry(.0085,.0112,40);g.rotateX(-Math.PI/2);const m=flatThing(g,'route');m.layers.set(2);m.position.copy(onPaper(...PLAN.start,.002));TOP.add(m);return m})()
+function showRoute(){plan.line=neat(plan.raw);routeMesh.geometry.dispose();const y=x=>.0022;routeMesh.geometry=ribbon(plan.line,.62,(x,z)=>onPaper(x,z,.0024),plan.line.length>1&&lengthOf(plan.line)>2.4);plan.metres=lengthOf(plan.line);const e=plan.raw[plan.raw.length-1];plan.done=!!e&&Math.hypot(e[0]-PLAN.goal[0],e[1]-PLAN.goal[1])<1.6;plan.changed=true}
 function startRoute(){plan.raw=[PLAN.start.slice()];plan.done=false;showRoute()}
-function drawTo(x,z){const last=plan.raw[plan.raw.length-1],d=Math.hypot(x-last[0],z-last[1]);if(d<.22)return false
+function drawTo(x,z){const last=plan.raw[plan.raw.length-1],d=Math.hypot(x-last[0],z-last[1]);if(d<.3)return false
  // going back over the line rubs it out
- for(let i=0;i<plan.raw.length-6;i++)if(Math.hypot(plan.raw[i][0]-x,plan.raw[i][1]-z)<.42&&lengthOf(plan.raw.slice(i))<14){plan.raw.length=i+1;showRoute();return true}
+ for(let i=0;i<plan.raw.length-6;i++)if(Math.hypot(plan.raw[i][0]-x,plan.raw[i][1]-z)<.62&&lengthOf(plan.raw.slice(i))<22){plan.raw.length=i+1;showRoute();return true}
  if(plan.done)return false;const c=openCell(x,z);if(c<0)return false;const t=spot(c),w=wayTo(last,t);if(!w||lengthOf(w)>d*2.2+3)return false;plan.raw.push(...w.slice(1));
  const seenAt=new Map;for(let i=0;i<plan.raw.length;i++){const k=cellOf(...plan.raw[i]);if(seenAt.has(k)){plan.raw.splice(seenAt.get(k),i-seenAt.get(k));i=seenAt.get(k)}seenAt.set(cellOf(...plan.raw[i]),i)}
  showRoute();return true}
 const ray=new THREE.Raycaster,mouse=new THREE.Vector2(.3,-.1),ground=new THREE.Plane(V(0,1,0),-.002),hitAt=V()
 const TABLECAM={pos:V(0,.95,.42),to:V(0,0,-.117),fov:50}
-function openTable(){TOP.visible=true;scene.children.forEach(o=>{if(o!==TOP)o.visible=false});lamps.length=0;lamps.push({pos:V(-.02,.66,-.20),to:V(0,0,.06),angle:1.12,reach:3.2,near:.10,busy:true},{pos:V(.10,.66,.75),to:V(0,.12,-.47),angle:.62,reach:3,near:.2});U.fill.value.set(-.3,.9,.35).normalize();camera.fov=TABLECAM.fov;camera.updateProjectionMatrix();if(!plan.raw.length)startRoute()}
+function openTable(){TOP.visible=true;scene.children.forEach(o=>{if(o!==TOP)o.visible=false});indoors(false);lamps.length=0;lamps.push({pos:V(-.02,.66,-.20),to:V(0,0,.06),angle:1.12,reach:3.2,near:.10,busy:true},{pos:V(.10,.66,.75),to:V(0,.12,-.47),angle:.62,reach:3,near:.2});U.fill.value.set(-.3,.9,.35).normalize();camera.fov=TABLECAM.fov;camera.updateProjectionMatrix();if(!plan.raw.length)startRoute()}
 function tableFrame(dt,t){const c=TABLECAM;camera.position.set(c.pos.x+mouse.x*.012,c.pos.y,c.pos.z-mouse.y*.01);camera.lookAt(c.to);camera.updateMatrixWorld();ray.setFromCamera(mouse,camera);const on=ray.ray.intersectPlane(ground,hitAt)
- if(on&&!plan.sealed){const g=plan.pen,old=g.clone();const tx=clamp(hitAt.x,-.62,.70),tz=clamp(hitAt.z,-.40,.42);g.x=near(g.x,tx,plan.down?38:22,dt);g.z=near(g.z,tz,plan.down?38:22,dt);g.y=near(g.y,plan.down?.0022:.016,24,dt);plan.go=near(plan.go||0,Math.hypot(g.x-old.x,g.z-old.z)/Math.max(dt,.001),10,dt);plan.lean=near(plan.lean||0,clamp((g.x-old.x)/Math.max(dt,.001),-1,1),8,dt);if(plan.down){const [x,z]=fromPaper(g);if(x>-.5&&z>-.8&&x<PLAN.w+.5&&z<PLAN.h+.5)plan.drew=drawTo(x,z)||plan.drew}}
+ if(on&&!plan.sealed){const g=plan.pen,old=g.clone();const tx=clamp(hitAt.x,-.62,.70),tz=clamp(hitAt.z,-.40,.42);g.x=near(g.x,tx,plan.down?38:22,dt);g.z=near(g.z,tz,plan.down?38:22,dt);g.y=near(g.y,plan.down?.0022:.016,24,dt);plan.go=near(plan.go||0,Math.hypot(g.x-old.x,g.z-old.z)/Math.max(dt,.001),10,dt);plan.lean=near(plan.lean||0,clamp((g.x-old.x)/Math.max(dt,.001),-1,1),8,dt);if(plan.down){const [x,z]=fromPaper(g);if(x>WORLD.x0&&z>WORLD.z0&&x<WORLD.x1&&z<WORLD.z1)plan.drew=drawTo(x,z)||plan.drew}}
  penHand.position.copy(plan.pen);penHand.rotation.set(0,.42-plan.pen.x*.35+(plan.lean||0)*.06,(plan.lean||0)*-.05);ringMark.visible=plan.raw.length<3;ringMark.scale.setScalar(1+.16*Math.sin(t*4.5));lampOver.rotation.z=Math.sin(t*.7)*.006}
 pic.onload=faces;if(pic.complete&&pic.naturalWidth){pic.onload=null;faces()}
