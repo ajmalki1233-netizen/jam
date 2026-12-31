@@ -13,5 +13,9 @@ const games = [
   { id: 'time-breaker', title: 'Time Breaker', genre: 'Pixel action', glow: '#2a3f7e', pixel: true, shift: .235,
     text: ['Freeze time, line up your hits, then let go and watch them all land at once.', 'Twelve waves of clockwork beasts stand between you and the end of the clock.'],
     keys: [['WASD', 'Move'], ['Mouse', 'Aim and fire'], ['Right click', 'Freeze, again to release'], ['Space', 'Dash']],
-    cover: 'time-breaker.png' }
+    cover: 'time-breaker.png' },
+  { id: 'off-plan', title: 'Off Plan', genre: 'Heist, early preview', glow: '#8a5a12',
+    text: ['Draw your way in on the floor plan, stamp it, then walk it for real. Sneak past the guards, or shoot your way to the vault.', 'This is an early preview: one bank room to show the look. The full job is still being built.'],
+    keys: [['WASD', 'Move'], ['Shift', 'Run'], ['C', 'Crouch'], ['Right mouse', 'Aim'], ['Left mouse', 'Draw the plan, shoot'], ['R', 'Reload'], ['E', 'Knock out, crack, take']],
+    cover: 'off-plan.webp', size: 5764650 }
 ]
