@@ -71,7 +71,7 @@ function sense(dt){G.time+=dt;showCard(dt);const L=layerNo(me.p.y);if(L&&under()
   for(const c of chunks.values())if(c.things)for(const o of c.things){if(o.dead)continue;if(o.kind==='pod'||o.box){if(!o.mesh)continue;const d=Math.hypot(o.x-me.p.x,o.y-me.p.y-.4,o.z-me.p.z);if(o.box&&d<2.3)touch={box:o,text:'open the strongbox'};else if(!o.box&&d<1.5)pop(o)}
    else if(range&&!o.decor&&ORE[o.kind].need<=power&&!gone.has(c.k+o.id)){const d=Math.hypot(o.x-me.p.x,o.y-me.p.y-1,o.z-me.p.z),v=ORE[o.kind].worth/(4+d);if(d<range&&v>best){best=v;target=o}}}
   if(has(3)&&!me.zone&&(chirp-=.25)<0)for(let i=0;i<ZONES;i++){const k=U.zoneKind.value[i],q=U.zone.value[i];if(k&&k<4&&k!==G.suit&&tmp.set(q.x,q.y,q.z).distanceTo(me.p)<q.w*1.4+7){chirp=1.6;sound('chirp',.8,rnd(1.1,.95));tell('bird','The canary does not like it here.');break}}
-  jobs();lead()}
+  jobs();lead();mendLadders()}
  if(G.jet)$('#jet u').style.setProperty('--h',clamp((me.fuel??1)/GEAR.jet.value[G.jet],0,1));if(target)$('#seek u').style.setProperty('--a',(bearing(target.x,target.z)*57.3+rnd(2,-2)).toFixed(0)+'deg');if(!leadTo)return;$('#lead i').style.transform='rotate('+(bearing(leadTo.x,leadTo.z)*57.3).toFixed(0)+'deg)'}
 let leadTo=null
 function lead(){$('#jet').classList.toggle('off',!G.jet);$('#seek').classList.toggle('off',!G.seek);if(G.seek){const d=target?target.y-me.p.y-1:0;setText($('#seek b'),!target?'nothing':d>1.5?'above':d<-1.5?'below':'level');$('#seek').classList.toggle('idle',!target)}

@@ -4,7 +4,7 @@ const LIGHTS=8,ZONES=4,SCARS=8
 const noiseTex=(()=>{const n=256,d=new Uint8Array(n*n*4),r=new Uint8Array(n*n);let s=77;for(let i=0;i<n*n;i++){s=Math.imul(s,1664525)+1013904223>>>0;r[i]=s>>>24}
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const o=(y*n+x)*4;d[o]=r[y*n+x];d[o+1]=r[(y+17&255)*n+(x+37&255)];d[o+2]=r[(y+91&255)*n+(x+53&255)];d[o+3]=255}
  const t=new THREE.DataTexture(d,n,n);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=t.minFilter=THREE.LinearFilter;t.needsUpdate=true;return t})()
-const U={mood:{value:new THREE.Color(.045,.038,.055)},scar:{value:[...Array(SCARS)].map(()=>new THREE.Vector4(0,0,0,-99))},scarSize:{value:1},ghost:{value:1},lampOn:{value:1},time:{value:0},noiseTex:{value:noiseTex},paint:{value:null},lamp:{value:new THREE.Vector3},lampDir:{value:new THREE.Vector3(0,0,-1)},lampColor:{value:new THREE.Color(1,.92,.80)},lampReach:{value:20},
+const U={mood:{value:new THREE.Color(.045,.038,.055)},scar:{value:[...Array(SCARS)].map(()=>new THREE.Vector4(0,0,0,-99))},scarSize:{value:1},scarN:{value:[...Array(SCARS)].map(()=>new THREE.Vector4(0,1,0,-1))},ghost:{value:1},lampOn:{value:1},time:{value:0},noiseTex:{value:noiseTex},paint:{value:null},lamp:{value:new THREE.Vector3},lampDir:{value:new THREE.Vector3(0,0,-1)},lampColor:{value:new THREE.Color(1,.92,.80)},lampReach:{value:20},
  day:{value:1},sun:{value:new THREE.Vector3(.55,.62,.35).normalize()},skyTone:{value:new THREE.Color(.93,.80,.62)},lightPos:{value:[...Array(LIGHTS)].map(()=>new THREE.Vector4(0,0,0,0))},lightColor:{value:[...Array(LIGHTS)].map(()=>new THREE.Color)},
  zone:{value:[...Array(ZONES)].map(()=>new THREE.Vector4(0,0,0,0))},zoneKind:{value:new Float32Array(ZONES)}}
 const glslShared=`
@@ -33,8 +33,14 @@ fragmentShader:glslShared+`in vec3 vp,vn;in vec2 vx;out vec4 o;uniform sampler2D
 // patches turned at random, so a painted stone is never seen twice in a row
 vec3 pic(vec2 q,float id,float turn){vec2 dx=dFdx(q),dy=dFdy(q);if(turn>.55){mat2 m=mat2(-.62,.785,-.785,-.62);q=m*q+.37;dx=m*dx;dy=m*dy;}else if(turn<.42){q=q.yx*vec2(-1.,1.)+.71;dx=dx.yx*vec2(-1.,1.);dy=dy.yx*vec2(-1.,1.);}return textureGrad(paint,vec3(q,id),dx,dy).rgb;}
 vec3 tri(float id,vec3 p,vec3 b,float t){vec3 c=vec3(0.);if(b.x>.02)c+=pic(p.zy,id,t)*b.x;if(b.y>.02)c+=pic(p.xz,id,t)*b.y;if(b.z>.02)c+=pic(p.xy,id,t)*b.z;return c;}
-// broken plates: distance to the nearest gap, the way to it, and a number for the plate
-float shatter(vec3 p,out vec3 way,out vec3 plate){vec3 i=floor(p),f=p-i,ra=vec3(9.),rb=vec3(9.);float a=99.,z=99.;for(int k=0;k<27;k++){vec3 g=vec3(k%3,k/3%3,k/9)-1.,h=textureLod(noiseTex,(i.xy+g.xy+vec2(37.,17.)*(i.z+g.z)+.5)/256.,0.).rgb,r=g+h*.9-f;float d=dot(r,r);if(d<a){z=a;rb=ra;a=d;ra=r;plate=h;}else if(d<z){z=d;rb=r;}}way=normalize(rb-ra);return dot(.5*(ra+rb),way);}
+#ifdef CRACKED
+uniform vec4 scarN[${SCARS}];
+// which broken face this spot belongs to: its middle, and a number for it
+vec3 face(vec3 p,out vec3 mid){vec3 i=floor(p),f=p-i,id=vec3(0.);float a=99.;for(int k=0;k<27;k++){vec3 g=vec3(k%3,k/3%3,k/9)-1.,h=textureLod(noiseTex,(i.xy+g.xy+vec2(37.,17.)*(i.z+g.z)+.5)/256.,0.).rgb,r=g+h*.9-f;float d=dot(r,r);if(d<a){a=d;mid=r;id=h;}}return id;}
+float h1(float x){return fract(sin(x*127.1)*43758.5);}
+// one crack along +x from 0 to len: straight pieces with hard kinks, thinning to nothing. how deep inside it we are, and which side
+float split(vec2 q,float len,float wide,float s,out float side){side=0.;if(q.x<0.||q.x>len)return 0.;float k=q.x/.15+s,o=mix(h1(floor(k)+s*3.),h1(floor(k)+1.+s*3.),fract(k))-.5,v=q.y-o*.13*min(1.,q.x*4.),t=1.-q.x/len,w=wide*t*(.55+.9*h1(floor(k*.5)+s));side=v/(w+.02);return clamp((w-abs(v))/(w*.6+.0015),0.,1.)*smoothstep(0.,.08,t);}
+#endif
 void main(){vec3 n=normalize(vn),b=pow(abs(n),vec3(8.));b/=b.x+b.y+b.z;float big=vnoise(vp*.35),mid=vnoise(vp*1.6),dist=length(cameraPosition-vp);
  // which rock: bands by depth, with a brushed edge; below the last one the deep paintings take turns (LAYERS and paintAt in gear.js)
  float dep=-vp.y+(big-.5)*5.+(mid-.5)*1.4,id=dep<6.?0.:dep<18.?1.:dep<40.?2.:dep<75.?3.:dep<120.?4.:dep<165.?5.:dep<215.?20.:dep<300.?19.:dep<400.?21.:22.;if(dep>460.){float k=mod(floor((dep-460.)/60.),4.);id=k<.5?20.:k<1.5?19.:k<2.5?21.:22.;}
@@ -47,13 +53,15 @@ void main(){vec3 n=normalize(vn),b=pow(abs(n),vec3(8.));b/=b.x+b.y+b.z;float big
  c*=.86+.3*vnoise(vp*.13+5.);if(id==1.)c=mix(vec3(dot(c,vec3(.4,.45,.15))),c,.62)*vec3(.86,.82,.84);
  // sun-bleached sand on top, brushed over the red soil
  float top=vx.y*smoothstep(.45,.8,normalize(vn).y+(mid-.5)*.5)*smoothstep(-2.2,-.5,vp.y);if(top>0.)c=mix(c,vec3(1.05,.80,.52)*(.42+.95*dot(c,vec3(.5,.4,.1))),top*.8*smoothstep(.3,.42,vnoise(vp*.5+3.)+top*.25));
- // fresh wounds: the wall is split into tilted plates with real gaps between them, wide at the blow and thin as hair at the rim
-
+ // fresh wounds: the rock breaks into flat, tilted faces, and a few sharp cracks run out from the blow
 #ifdef CRACKED
- {float hurt=0.;for(int i=0;i<${SCARS};i++){float age=time-scar[i].w;if(age>14.)continue;float d=length(vp-scar[i].xyz),R=scarSize*1.75*(.35+.65*smoothstep(0.,.14,age));if(d<R)hurt=max(hurt,fade(R,R*.3,d+(mid-.5)*.7)*fade(14.,9.,age));}
-  if(hurt>.01){vec3 way,plate,q=vp*2.5+(vec3(vnoise(vp*4.7),vnoise(vp*4.7+7.),vnoise(vp*4.7+13.))-.5)*.6;float e=shatter(q,way,plate),w=.012+.085*hurt*hurt,gap=fade(w,w*.3,e)*smoothstep(.02,.2,hurt),lip=fade(w*3.5,w,e)*hurt;
-   vec3 way2,p2;float e2=shatter(q*2.9+plate*5.,way2,p2),fine=fade(.055,.015,e2)*smoothstep(.45,.9,hurt+plate.x*.35-.1);
-   n=normalize(n+(plate-.5)*.95*hurt+way*lip*.55+(p2-.5)*.35*hurt);c*=mix(1.,.80+.42*plate.y,hurt);c=mix(c,c*1.22+.03,lip*.8);c*=1.-.6*fine;c=mix(c,c*vec3(.10,.07,.09),gap);}}
+ {vec3 mid,id=face(vp*3.1,mid),at=vp+mid/3.1;float hurt=0.,cut=0.,lip=0.,chalk=0.;vec3 lean=vec3(0.);
+  for(int i=0;i<${SCARS};i++){float age=time-scar[i].w;if(age>14.)continue;vec3 e=vp-scar[i].xyz;float d=length(e),R=scarSize;if(d>R*2.6)continue;
+   hurt=max(hurt,step(length(at-scar[i].xyz),R*(1.02+.3*id.x))*fade(14.,10.,age));chalk=max(chalk,fade(R*.5,0.,d+(vnoise(vp*5.)-.5)*.25)*fade(5.,1.,age));
+   float show=scarN[i].w>=0.?fade(6.,4.,age):0.;if(show<=0.)continue;vec3 N=scarN[i].xyz,X=normalize(cross(N,abs(N.y)<.8?vec3(0.,1.,0.):vec3(1.,0.,0.))),Y=cross(N,X);vec2 q=vec2(dot(e,X),dot(e,Y));if(abs(dot(e,N))>R*1.3)continue;float s0=scarN[i].w,grow=smoothstep(0.,.11,age);
+   for(int k=0;k<5;k++){float f=float(k),s=s0*7.+f*3.7,a=(f+.75*h1(s))*1.2566+s0*6.28,len=R*(.95+1.35*h1(s+1.)*h1(s+2.))*grow;vec2 u=vec2(cos(a),sin(a)),p=vec2(dot(q,u),u.x*q.y-u.y*q.x);float side,c1=split(p,len,.026,s,side);if(c1>cut)cut=c1;if(abs(side)<2.2&&abs(side)>1.&&c1<=0.){float l=fade(2.2,1.,abs(side))*(1.-p.x/len);lip=max(lip,l*step(0.,side));}
+    float z=len*(.35+.25*h1(s+4.)),t=(h1(s+5.)<.5?-1.:1.)*(.55+.35*h1(s+6.));vec2 g=p-vec2(z,(0.)),v=vec2(cos(t),sin(t));if(h1(s+8.)>.4)cut=max(cut,split(vec2(dot(g,v),v.x*g.y-v.y*g.x),len*.42,.013,s+9.,side));}}
+  n=normalize(mix(n,normalize(n+(id-.5)*1.5),hurt));c*=mix(1.,.84+.34*id.y,hurt);c=mix(c,c*1.2+.05,hurt*.35+chalk*.5);c=mix(c,c*1.35+.05,lip*.7);c=mix(c,c*vec3(.13,.09,.10),cut);}
 #endif
  vec3 col=inkLit(c,vp,n,vx.x,vx.y,dist,1.);
  if(id==7.){float a=abs(vnoise(vp*.75+vec3(0.,time*.02,0.))-.5)+abs(vnoise(vp*2.1)-.5)*.22,g=fade(.075,.0,a)*hot;col+=mix(vec3(.75,.11,.02),vec3(1.,.62,.16),smoothstep(.35,.9,g))*g*(.8+.2*sin(time*1.3+big*20.));col+=c*vec3(.55,.13,.03)*hot*.5;}
