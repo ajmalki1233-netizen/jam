@@ -6,16 +6,16 @@ const games = [
     text: ['You keep the last working light on a dark coast. By day you fish, cook, and patch up the tower. After sunset you guide ships home, and hold the beam on whatever climbs out of the sea.', 'There is no final night. See how many you can last.'],
     keys: [['WASD', 'Walk'], ['Shift', 'Sprint'], ['Mouse', 'Look and aim'], ['E', 'Use and pick up']],
     cover: 'lighthouse.webp', size: 17.9e6, saves: ['lastLighthouse'] },
-  { id: 'deep-delve', title: 'Deep Delve', genre: 'First-person mining', glow: '#7d3a24', updated: '2026-12-31g', news: 'Find a humming hagstone in the rock, bring it up, and Widow Wick wakes one of ten charms in your pick. Lightning, frost, explosions, gold.',
+  { id: 'deep-delve', title: 'Deep Delve', genre: 'First-person mining', glow: '#7d3a24', updated: '2026-12-31h', news: 'Find a humming hagstone in the rock, bring it up, and Widow Wick wakes one of ten charms in your pick. Lightning, frost, explosions, gold. Loads faster too.',
     text: ['You start in the middle of nowhere with a rusty pick. Dig down, fill your sack, haul it back up, and spend it on better gear.', 'It gets hotter and stranger the deeper you go, so keep an eye on your air.'],
     keys: [['WASD', 'Walk'], ['Shift', 'Run'], ['Mouse', 'Look, hold to dig'], ['Space', 'Jump'], ['C', 'Crouch']],
-    cover: 'deep-delve.webp', size: 15.5e6, saves: ['deepDelve'], db: ['deepDelve', 'ground'] },
+    cover: 'deep-delve.webp', size: 8.9e6, saves: ['deepDelve'], db: ['deepDelve', 'ground'] },
   { id: 'time-breaker', title: 'Time Breaker', genre: 'Pixel action', glow: '#2a3f7e', pixel: true, shift: .235,
     text: ['Freeze time, line up your hits, then let go and watch them all land at once.', 'Twelve waves of clockwork beasts stand between you and the end of the clock.'],
     keys: [['WASD', 'Move'], ['Mouse', 'Aim and fire'], ['Right click', 'Freeze, again to release'], ['Space', 'Dash']],
     cover: 'time-breaker.png' },
-  { id: 'off-plan', title: 'Off Plan', genre: 'Third-person heist', glow: '#8a5a12', updated: '2026-12-31b', news: 'Choose day or night and go in quiet, disguised or loud. New hand games, safes and paintings to rob, new faces, smoke tins, and a proper getaway.',
+  { id: 'off-plan', title: 'Off Plan', genre: 'Third-person heist', glow: '#8a5a12', updated: '2026-12-31c', news: 'Guards behave now: walk about the hall in peace, but go behind the counter and they ask you to leave. Safes show what is inside, and the game loads faster.',
     text: ['Plan the job at the big table and draw your way in. Then walk it for real: find the keys, crack the vault, fill the bags, and get them to the truck.', 'Spend the money on better gear, or on finding out what the guards do. Go in quietly, or be ready for the police.'],
     keys: [['WASD', 'Move'], ['Shift', 'Run'], ['C', 'Sneak'], ['Space', 'Take cover'], ['Q', 'Take down'], ['E', 'Use, grab, take'], ['Right mouse', 'Aim'], ['Left mouse', 'Draw the plan, shoot'], ['R', 'Reload'], ['F', 'Everybody down'], ['G', 'Drop a bag'], ['T', 'Throw a coin'], ['Z', 'Throw smoke']],
-    cover: 'off-plan.webp', size: 10752212 }
+    cover: 'off-plan.webp', size: 8408421 }
 ]
