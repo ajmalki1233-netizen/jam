@@ -118,14 +118,14 @@ function tags() { for (const j of jars) { j.p.querySelector('em')?.remove(); if 
 const j0 = () => Math.min(H * .59, W * .335) / J
 let turnNo = 0, frameNow = null
 async function show() {
-  const [id, play] = location.hash.slice(1).split('/'), j = jars.find(j => j.g.id === id), me = ++turnNo, before = open
+  const [id, play] = location.hash.slice(1).split('/'), j = jars.find(j => j.g.id === id), doc = [...document.querySelectorAll('template')].find(t => t.id === id), me = ++turnNo, before = open
   steps.forEach(clearTimeout)
-  document.title = j ? j.g.title + ' | Jam' : 'Jam'
+  document.title = j ? j.g.title + ' | Jam' : doc ? doc.content.querySelector('h1').textContent + ' | Jam' : 'Jam'
   if (inGame) leave()
-  open = j || null; if (j) { page = Math.floor(j.i / per); j.over = false }
-  if (j) info(j.g); $('#info').classList.remove('on'); $('#info').inert = true; tags(); aim(); dots()
-  if (!j) return void before?.a.focus({ preventScroll: true })
-  if (!play) { void $('#info').offsetWidth; $('#info').classList.add('on'); $('#info').inert = false; if (me > 1) $('#go').focus({ preventScroll: true }); return }
+  open = j || (doc ? { i: -1 } : null); if (j) { page = Math.floor(j.i / per); j.over = false }
+  if (j) info(j.g); $('#info').classList.toggle('sheet', !!doc); if (doc) { const a = document.createElement('article'); a.append(doc.content.cloneNode(true)); a.tabIndex = -1; $('#info').replaceChildren(a) } $('#info').classList.remove('on'); $('#info').inert = true; tags(); aim(); dots()
+  if (!open) return void before?.a?.focus({ preventScroll: true })
+  if (!play || doc) { void $('#info').offsetWidth; $('#info').classList.add('on'); $('#info').inert = false; if (me > 1) $('#go, #info article').focus({ preventScroll: true }); return }
   inGame = true
   // into the game: the jar braces, the lid pops, and the camera goes through the glass
   const z = $('#zoom'), pic = z.firstElementChild; pic.src = j.g.cover; pic.style.imageRendering = j.g.pixel ? 'pixelated' : ''
@@ -135,6 +135,7 @@ async function show() {
   z.animate([{ opacity: 0 }, { opacity: 1 }], { ...far, duration: calm ? 1 : 420 })
   pic.animate([{ transform: `scale(1.75) translateX(${-(j.g.shift || 0) * 60}%)` }, { transform: 'scale(1.02)' }], far); await wait(920); if (me !== turnNo) return
   z.classList.add('wait'); body.className = 'playing'; $('#now').textContent = j.g.title; played(j.g); tags()
+  await cloud.before(j.g); if (me !== turnNo) return; cloud.start(j.g)
   const f = document.createElement('iframe'); f.title = j.g.title; f.allow = 'fullscreen *; autoplay *; gamepad *'; f.src = `./${j.g.id}/index.html`
   f.onload = async () => { f.onload = null; await wait(350); if (me !== turnNo) return; z.classList.remove('wait'); $('#stage').classList.add('on'); pic.animate([{ transform: 'scale(1.02)' }, { transform: 'scale(1.12)' }], { duration: 800, fill: 'forwards', easing: 'ease-in' }); f.focus(); await wait(900); if (me === turnNo) body.classList.add('in') }
   $('#stage').hidden = false; $('#stage').append(frameNow = f)
@@ -142,7 +143,7 @@ async function show() {
 function leave() {
   body.className = ''; inGame = false; const s = $('#stage'), z = $('#zoom'); s.classList.remove('on'); s.hidden = true
   // leave like a normal page would, so the game still gets its chance to save
-  const f = frameNow; frameNow = null; if (f) { try { f.contentWindow.location.replace('about:blank') } catch {} setTimeout(() => f.remove(), 800) }
+  const f = frameNow; frameNow = null; if (f) { try { f.contentWindow.location.replace('about:blank') } catch {} setTimeout(() => f.remove(), 800); cloud.after() }
   z.classList.remove('wait')
   z.getAnimations().forEach(a => a.cancel()); z.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500 }); z.style.opacity = 0
   for (const j of jars) { Object.assign(j.x, { k: 95, d: 15 }); Object.assign(j.y, { k: 150, d: 17 }); Object.assign(j.s, { k: 110, d: 17 }); j.l.k = 210 }
