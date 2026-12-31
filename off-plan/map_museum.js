@@ -1,41 +1,45 @@
 'use strict'
-// The City Museum: dinosaurs, mummies and knights below, pictures and the crown above, the treasury behind it
-MAPS.museum=()=>{const W=100,H=64,DESKS=[[0,39.4,62.4,2,1.1],[0,60.6,59.2,0,1.1],[1,45,49.4,2,1.1],[1,47.4,49.4,2,1.1]],row=(x0,x1,z,w,y0,y1,n,...k)=>[...Array(n)].map((_,i)=>[x0+(i+.5)*(x1-x0)/n,z,w,y0,y1,...k])
-return build({price:2.5,seed:31,even:1,
+// The City Museum: four wings in a cross with gardens between them, and in the very middle, under the dome, the crown on its trembling plate. Nothing here is locked away: it all stands in the light
+MAPS.museum=()=>{const W=104,H=88,DESKS=[[35.4,86,2,1.1],[68.6,79.6,0,1.1],[36,70.6,2,1.1]],row=(x0,x1,z,w,y0,y1,n,...k)=>[...Array(n)].map((_,i)=>[x0+(i+.5)*(x1-x0)/n,z,w,y0,y1,...k]),col=(x,z0,z1,w,y0,y1,n)=>row(z0,z1,x,w,y0,y1,n).map(([z,q,...r])=>[q,z,...r]),GRILLE={lock:'steel',elec:true,dayopen:true}
+return build({price:2.2,rate:1,seed:31,even:1,goalName:'the crown',
+ways:{front:['Front steps'],side:['Rose garden','A gardener with debts','The garden door is unlocked. Start among the roses'],back:['Bone store','A crate addressed to nobody','Start in the bone store, by the mammoth'],roof:['Through the dome','A pane of the dome lifts out','Start on the gallery under the dome, right above the crown']},
 levels:[
 {name:'Ground floor',w:W,h:H,rooms:{
- boiler:['Boiler room','brick',3.5,[0,0,9,10]],loading:['Loading bay','brick',3.5,[9,0,25,10]],packing:['Packing room','brick',3.5,[25,0,40,10]],restore:['Restoration','plain',3.5,[40,0,54,10]],staff:['Staff room','plain',3.5,[54,0,64,10]],bones:['Bone store','brick',3.5,[64,0,80,10]],guards:['Guard room','plain',3.5,[80,0,91,10]],shaft:['Porter','brick',3.5,[91,0,100,10]],
- north:['Staff corridor','plain',3.5,[0,10,100,12.6]],records:['Records','plain',3.5,[3.2,12.6,16,18.2]],ladies:['Ladies','tile',3.5,[16,12.6,22,18.2]],gents:['Gents','tile',3.5,[22,12.6,28,18.2]],stock:['Shop stock','brick',3.5,[28,12.6,37,18.2]],phones:['Telephones','plain',3.5,[40.2,12.6,50,18.2]],secretary:['Secretary','office',3.5,[50,12.6,59.8,18.2]],manager:['The director','office',3.5,[63,12.6,75,18.2]],study:['Library','office',3.5,[75,12.6,88,18.2]],plans:['Map room','office',3.5,[88,12.6,100,18.2]],
- hall:['Great hall','office',4.8,[34,18.2,66,56]],porch:['Entrance','office',4.8,[45,56,55,64]],shop:['Museum shop','office',3.8,[34,56,45,64]],cloak:['Cloakroom','office',3.8,[55,56,66,64]],
- egypt:['Ancient Egypt','office',4.4,[0,18.2,34,41]],greece:['Greece and Rome','office',4.4,[0,41,34,64]],nature:['Natural history','office',4.8,[66,18.2,100,42]],arms:['Arms and armour','office',4.4,[66,42,100,64]]},
- doors:[D(50,64,2.2,'glass',{swing:-1,lock:'night'}),D(50,56,2.2,'glass',{swing:-1}),D(39.5,56,3,'open'),D(60.5,56,3,'open'),D(34,30,4,'open'),D(34,49,4,'open'),D(66,30,4,'open'),D(66,49,4,'open'),D(17,41,4,'open'),D(83,42,4,'open'),
-  D(1.6,12.6,2.4,'open'),D(38.6,18.2,2.9,'open'),D(61.4,18.2,2.9,'open'),D(19,18.2,1,'door',{swing:-1}),D(25,18.2,1,'door',{swing:-1}),D(55,12.6,1,'door',{swing:1,lock:'staff'}),D(81,18.2,1,'door',{swing:-1}),D(94,18.2,1,'door',{swing:-1}),D(88,15.4,1.9,'open'),
-  D(9.5,12.6,1,'door',{swing:1}),D(32.5,12.6,1,'door',{swing:1}),D(45,12.6,1,'door',{swing:1,lock:'staff'}),D(69,12.6,1,'door',{swing:1,lock:'staff'}),D(82,12.6,1,'door',{swing:1,lock:'staff'}),
-  D(0,11.3,1,'steel',{swing:1,lock:'staff'}),D(100,11.3,1,'steel',{swing:-1,lock:'staff'}),D(18,0,3,'roller',{lock:'bar'}),D(33,18.2,1,'door',{swing:-1,lock:'staff'}),
-  D(4.5,10,1,'door',{swing:-1}),D(17,10,1.9,'double',{swing:-1}),D(25,5,1.9,'double',{swing:1}),D(32.5,10,1.9,'double',{swing:-1}),D(40,5,1.9,'double',{swing:1}),D(47,10,1,'door',{swing:-1}),D(59,10,1,'door',{swing:-1}),D(72,10,1.9,'double',{swing:-1}),D(85.5,10,1,'door',{swing:-1}),D(95.5,10,1,'door',{swing:-1})],
- windows:[...row(1,33,64,2.6,1.045,3.5,6),[45.6,64,.8,1.045,3.9],[54.4,64,.8,1.045,3.9],...row(35,44,64,2.6,1.045,3.3,2),...row(56,65,64,2.6,1.045,3.3,2),...row(67,99,64,2.6,1.045,3.5,6),...[24,29,34,46,52,58].map(z=>[0,z,2.2,1.6,3.4]),...[24,30,36,47,53,59].map(z=>[100,z,2.2,1.6,3.4]),[32,0,1.8,1.6,2.6,'bars'],[47,0,1.8,1.6,2.6,'bars'],[59,0,1.8,1.6,2.6,'bars'],[85,0,1.8,1.6,2.6,'bars']],
- cameras:[[34.15,52.6,0],[65.85,24,2],[.3,39.6,0],[99.7,19.6,2],[33.85,62.6,2],[99.7,62.6,2],[24.6,9.6,3],[.3,12.2,0,2.95],[99.7,10.4,2,2.95],[21.4,-.3,3]],
- things({T}){T('rex',50,32.6,0);T('infodesk',50,48.6,0);for(const [n,x,z,q,y] of DESKS.slice(0,2))T('counter',x,z,q)
-  for(const [x,z] of [[46.4,30.6],[48.6,30.6],[50.8,30.6],[53,30.6],[46.4,34.8],[48.6,34.8],[50.8,34.8],[53,34.8]])T('ropes',x,z,0);for(const x of [37.6,62.4])for(const z of [23,36,44,54])T('column',x,z)
-  T('sphinx',29.6,26.4,1);T('sphinx',29.6,33.6,1);T('obelisk',17,29.6,0);T('maskcase',17,34.6,0);T('tomb',17,24.2,0);for(const x of [8,26])for(const z of [23.4,36])T('lotus',x,z,0)
-  T('mammoth',84,27.4,0);T('jouster',83,53,0);for(const [x,z] of [[81.6,50.8],[84,50.8],[81.6,55.2],[84,55.2]])T('ropes',x,z,0)
-  for(const x of [11,23])for(const z of [47,58])T('column',x,z);T('muse',17,52.4,0);T('athlete',8.4,52.4,0);T('athlete',25.6,52.4,0);T('meteor',42.2,24.4,0);T('moai',57.8,23.6,0)},
- fill:{boiler:'boiler',loading:'dock',packing:'packing',restore:'restore',staff:'staff',bones:'bones',guards:'guards',shaft:'store',north:'corridor',records:'records',ladies:'wc',gents:'wc',stock:'shopstock',phones:'exchange',secretary:'secretary',manager:'manager',study:'study',plans:'plans',hall:'great',shop:'giftshop',cloak:'cloak',egypt:'egypt',greece:'greece',nature:'nature',arms:'arms'}},
-{name:'First floor',w:W,h:52,rooms:{
- picstore:['Picture store','brick',3.5,[0,0,14,10]],framing:['Framing','plain',3.5,[14,0,28,10]],accounts:['Accounts','plain',3.5,[28,0,42,10]],coins:['Coin room','plain',3.5,[42,0,54,10]],security:['Security','plain',3.5,[54,0,64,10]],count:['Counting room','plain',3.5,[64,0,74,10]],vault:['Treasury','plate',3.5,[74,0,88,10]],deposit:['Jewel safe','plate',3.5,[88,0,100,10]],
- offices:['Office corridor','plain',3.5,[0,10,66,12.6]],curators:['Curators','plain',3.5,[3.2,12.6,20,18.2]],prints:['Print room','plain',3.5,[20,12.6,37,18.2]],board:['Board room','office',3.5,[40.2,12.6,59.8,18.2]],lobby:['Crown room','office',4.2,[66,10,100,22]],
- masters:['Old masters','office',4.4,[0,18.2,34,36]],modern:['Modern art','office',4.4,[0,36,34,52]],gallery:['Sculpture gallery','office',4.4,[34,18.2,66,36],[63,12.6,66,18.2]],cafe:['Café','office',3.8,[34,36,58,52]],kitchen:['Kitchen','tile',3.5,[58,36,66,52]],east:['The Far East','office',4.2,[66,22,100,37]],stars:['Astronomy','office',4.2,[66,37,100,52]]},
- doors:[D(1.6,12.6,2.4,'open'),D(38.6,18.2,2.9,'open'),D(61.4,18.2,2.9,'open'),D(50,18.2,1.9,'double',{swing:-1,lock:'staff'}),D(50,12.6,1,'door',{swing:1}),D(12,12.6,1,'door',{swing:1}),D(28,12.6,1,'door',{swing:1}),
-  D(7,10,1.9,'double',{swing:-1}),D(21,10,1,'door',{swing:-1}),D(35,10,1,'door',{swing:-1}),D(48,10,1,'door',{swing:-1,lock:'staff'}),D(59,10,1,'door',{swing:-1,lock:'staff'}),D(66,11.3,1.9,'steel2',{swing:1,lock:'steel'}),D(83,22,1.9,'steel2',{swing:-1,lock:'steel'}),D(81,10,2.38,'vault',{swing:1,lock:'vault'}),D(94,10,1,'steel',{swing:1,lock:'steel'}),D(69,10,1,'steel',{swing:-1,lock:'steel'}),
-  D(34,27,4,'open'),D(66,29.5,4,'open'),D(17,36,4,'open'),D(34,44,3,'open'),D(46,36,3.4,'open'),D(83,37,4,'open'),D(58,46,1,'door',{swing:1}),D(66,41.5,1,'door',{swing:-1,lock:'staff'})],
- windows:[...row(1,33,52,2.4,1.045,3.4,6),...row(35,57,52,2.6,1.045,3.3,5),...row(59,65,52,1.8,1.045,2.6,2),...row(67,99,52,2.4,1.045,3.4,6),...[23,29,41,47].map(z=>[0,z,2.2,1.6,3.4]),...[26,32,42,47.5].map(z=>[100,z,2.2,1.6,3.4]),[21,0,2.2,1.045,2.6],[35,0,1.8,1.6,2.6,'bars'],[59,0,1.8,1.6,2.6,'bars']],
- cameras:[[34.15,34.4,0],[65.85,20,2],[99.7,12,2],[66.15,20.4,0],[33.85,37.6,2],[.3,12.2,0,2.95],[87.7,8,2],[99.7,38.4,2]],
- things({T}){for(const [,x,z,q] of DESKS.slice(2))T('counter',x,z,q);T('crowncase',83,16,0);for(const [x,z,q] of [[83,14.5,0],[83,17.5,0]])T('ropes',x,z,q);T('ladder',30.2,10.35,0);T('stabile',17,44,0);T('orrery',83,44.6,0);T('muse',50,27,0);T('foodog',80.2,23.4,0);T('foodog',85.8,23.4,0);for(const x of [42,58])for(const z of [23,31.4])T('column',x,z)},
- fill:{picstore:'picstore',framing:'restore',accounts:'accounts',coins:'coins',security:'watch',count:'count',vault:'strongroom',deposit:'deposit',offices:'corridor',curators:'curators',prints:'prints',board:'council',lobby:'crown',masters:'masters',modern:'modern',gallery:'marbles',cafe:'cafe',kitchen:'kitchen',east:'orient',stars:'stars'}}],
-foot:{screen1:[3.04,.54,2.66],screen2:[3.04,.54,2.66],lotus:[1.26,1.26,4.32],totem:[1.1,1.1,3.9],rex:[7.3,2.1,4.2],stabile:[2.05,1.3,2.8],pierced:[.8,.8,2.05],mammoth:[4.55,2.05,3.4],bear:[1.16,.96,2.7],fossils:[1.86,.82,1.1],bugs:[1.62,.8,1.25],mummycase:[1.06,.86,2.5],tomb:[2.56,1.25,1.2],obelisk:[1.1,1.1,3.7],sphinx:[.98,2.36,1.9],maskcase:[.82,.82,1.95],muse:[.8,.8,2.5],athlete:[.86,.8,2.4],bust:[.52,.52,1.95],amphora:[.68,.68,1.8],potcase:[1.78,.48,2.14],bigvase:[.64,.64,1.6],foodog:[.78,1.02,1.75],gong:[2.02,.62,2],moai:[1.26,1.2,2.6],armour:[.86,.78,2.4],jouster:[3.25,1.26,3.2],swordwall:[1.94,.4,2.28],cannon:[1,2.3,1.2],orrery:[2.2,2.2,1.75],telescope:[1.2,1.2,2.1],globe:[1.36,1.36,1.55],meteor:[1.06,.9,1.35],infodesk:[2.96,2.96,1.3],shopshelf:[1.7,.48,2.2],crowncase:[.94,.94,1.65],artcrate:[1.3,1.1,1.1],easel:[1,.72,1.9],ropes:[2.1,.32,1]},
+ rotunda:['Under the dome','office',4.8,[38,32,66,56]],hall:['Great hall','office',4.8,[45.2,56,58.8,63.6],[42,63.6,62,88]],nature:['Natural history','office',4.8,[42,0,62,32]],egypt:['Ancient Egypt','office',4.6,[0,34,38,54]],arms:['Arms and armour','office',4.6,[66,34,104,54]],
+ shop:['Museum shop','office',3.8,[30,72,42,88]],tearoom:['Tea room','office',3.8,[30,60,42,72]],cloak:['Cloakroom','office',3.8,[62,72,74,88]],manager:['The director','office',3.5,[62,60,74,72]],
+ study:['Library','office',3.8,[24,0,42,16]],ladies:['Ladies','tile',3.5,[24,16,33,24]],gents:['Gents','tile',3.5,[33,16,42,24]],guards:['Guard room','plain',3.5,[24,24,33,32]],security:['Security','plain',3.5,[33,24,42,32]],
+ bones:['Bone store','brick',3.5,[62,0,80,16]],restore:['Restoration','plain',3.5,[62,16,80,32]],
+ roses:['Rose garden','out',99,[0,54,30,88],[30,54,38,60],[38,56,42,60]],statues:['Statue garden','out',99,[74,54,104,88],[66,54,74,60],[62,56,66,60]],wild:['Wild garden','out',99,[0,0,24,34],[24,32,38,34]],stones:['Stone garden','out',99,[80,0,104,34],[66,32,80,34]]},
+ doors:[D(52,88,2.4,'glass',{swing:-1,lock:'night'}),D(47,88,2.4,'glass',{swing:-1,lock:'night'}),D(57,88,2.4,'glass',{swing:-1,lock:'night'}),
+  D(52,56,1.9,'steel2',{swing:-1,...GRILLE}),D(52,32,1.9,'steel2',{swing:1,...GRILLE}),D(38,44,1.9,'steel2',{swing:1,...GRILLE}),D(66,44,1.9,'steel2',{swing:-1,...GRILLE}),
+  D(43.6,63.6,2.4,'open'),D(60.4,63.6,2.4,'open'),D(42,80,3,'open'),D(42,67.6,3,'open'),D(62,80,3,'open'),D(62,67.6,1,'door',{swing:1,lock:'staff'}),
+  D(42,8,3,'open'),D(42,20,1,'door',{swing:-1}),D(33,20,1,'door',{swing:1}),D(42,28,1,'door',{swing:-1,lock:'staff'}),D(33,28,1,'door',{swing:-1}),D(62,8,1.9,'double',{swing:1,lock:'staff'}),D(62,24,1,'door',{swing:1,lock:'staff'}),D(71,16,1.9,'double',{swing:1}),
+  D(16,54,2.4,'glass',{swing:1,lock:'night',way:'side'}),D(88,54,2.4,'glass',{swing:1,lock:'night'}),D(16,34,2.4,'glass',{swing:-1,lock:'night'}),D(88,34,2.4,'glass',{swing:-1,lock:'night'}),D(80,8,3,'roller',{lock:'bar',way:'back'}),D(24,28,1,'steel',{swing:1,lock:'staff'}),D(24,6,1.9,'double',{swing:1,lock:'staff'})],
+ windows:[...col(0,35,53,2.4,1.045,3.4,3),...row(1,14,54,2.4,1.045,3.4,3),...row(18,37,54,2.4,1.045,3.4,3),...row(1,14,34,2.4,1.045,3.4,3),...row(18,37,34,2.4,1.045,3.4,3),...col(104,35,53,2.4,1.045,3.4,3),...row(67,86,54,2.4,1.045,3.4,3),...row(90,103,54,2.4,1.045,3.4,3),...row(67,86,34,2.4,1.045,3.4,3),...row(90,103,34,2.4,1.045,3.4,3),...row(43,61,0,2.6,1.045,3.4,4),...row(31,41,88,2.6,1.045,3.2,2),...row(63,73,88,2.6,1.045,3.2,2),...col(30,61,87,2.2,1.045,3,5),...col(74,61,87,2.2,1.045,3,5),[24,13,1.8,1.045,2.6],[30,0,2.2,1.045,3],[37,0,2.2,1.045,3],[71,0,1.8,1.6,2.6,'bars'],[80,24,1.8,1.6,2.6,'bars']],
+ cameras:[[38.3,33,0],[65.7,55,2],[42.3,86.6,0],[.3,35,0],[103.7,53,2],[61.7,1.4,2],[25.4,33.7,1]],
+ things({T}){for(const [x,z,q] of DESKS)T('counter',x,z,q);T('crownstand',52,44,0);for(const [x,z,q] of [[50.9,41.4,0],[53.1,41.4,0],[49.9,46.6,0],[54.1,46.6,0],[49.4,42.9,1],[49.4,45.1,1],[54.6,42.9,1],[54.6,45.1,1]])T('ropes',x,z,q);for(const x of [42.4,61.6])for(const z of [36,52])T('column',x,z);for(const [x,z,q] of [[45.4,33.4,0],[58.6,33.4,0],[45.4,54.6,2],[58.6,54.6,2],[39.4,38.4,1],[39.4,49.6,1],[64.6,38.4,3],[64.6,49.6,3]])T(x<45||x>60?'bigvase':'muse',x,z,q)
+  T('rex',52,74.6,1);T('infodesk',52,82.8,0);T('mammoth',52,16,1);T('sphinx',33.6,40.8,1);T('sphinx',33.6,47.2,1);T('obelisk',16,44,0);T('maskcase',21,44,0);T('tomb',9.4,44,1);for(const x of [6,26])for(const z of [38,50])T('lotus',x,z,0);T('jouster',84,44,0);for(const [x,z] of [[82.6,41.8],[85,41.8],[82.6,46.2],[85,46.2]])T('ropes',x,z,0);T('ladder',78.6,31.6,2)
+  for(const [n,x,z,q] of [['moai',88,8,0],['moai',93,12,0],['moai',98,7,0],['moai',90,20,0],['totem',98,22,0],['meteor',86,27,0],['athlete',82,62,0],['muse',90,62,0],['athlete',98,62,0],['muse',82,74,0],['athlete',90,74.4,0],['muse',98,74,0],['bust',82,68,0],['bust',98,68,0],['bust',82,80,0],['bust',98,80,0],['athlete',90,81.6,0],['pierced',12,6,0],['stabile',12,14,0]])T(n,x,z,q)
+  const H=(x0,z0,x1,z1,gap)=>{const flat=z0===z1,L=flat?x1-x0:z1-z0,n=Math.floor(L/2.5);for(let i=0;i<n;i++){const u=(i+.5)*L/n;if(gap&&Math.abs(u-L*gap)<1.7)continue;T('hedge',flat?x0+u:x0,flat?z0:z0+u,flat?0:1)}}
+  // the rose garden: hedges round four squares of roses. The statue garden: an avenue. The wild ones: trees where they like
+  for(const [x0,x1] of [[3,13],[19,28]])for(const [z0,z1] of [[59,69.4],[73.6,86]]){H(x0,z0,x1,z0,.5);H(x0,z1,x1,z1,.5);H(x0,z0,x0,z1,.5);H(x1,z0,x1,z1,.5);const mx=(x0+x1)/2,mz=(z0+z1)/2;for(const [u,v] of [[-2.4,-2.6],[2.4,-2.6],[-2.4,2.6],[2.4,2.6]])T('rosebed',mx+u,mz+v,0)}
+  for(const [x,z] of [[78,59],[102,59],[78,85],[102,85],[78,72],[102,64],[78,79]])T('ball_tree',x,z,0);H(80.4,58,99.6,58,.5);H(80.4,86,99.6,86);for(const z of [65,71,77])for(const x of [86,94])T('rosebed',x,z,0)
+  for(const [x,z] of [[4,5],[9,2.4],[17,4],[21,9],[3,14],[19,17],[6,20],[2.6,27],[9,29],[20,26],[27,33],[33.4,33]])T('ball_tree',x,z,0);H(6,10,18,10,.5);H(4,24,16,24,.4);for(const [x,z] of [[15,8],[8,16.4],[16,20]])T('rosebed',x,z,0)
+  for(const [x,z] of [[82.6,3],[86,14],[101.6,3.6],[100,15.6],[84,22],[95,28.6],[102,29],[72,33]])T('ball_tree',x,z,0);H(88,16,98,16,.5);H(86,31,100,31,.5);T('rosebed',94.4,22,0);T('rosebed',88.4,24.6,0)
+  for(const [x,z,q] of [[16,63.4,1],[16,79.4,1],[90,68.2,0],[11,20,0],[91,9.8,0]])T('bench',x,z,q)},
+ fill:{rotunda:'dome',hall:'great',nature:'nature',egypt:'egypt',arms:'arms',shop:'giftshop',tearoom:'cafe',cloak:'cloak',manager:'manager',study:'study',ladies:'wc',gents:'wc',guards:'guards',security:'watch',bones:'bones',restore:'restore'}},
+{name:'Gallery floor',w:W,h:H,rooms:{
+ walk:['Dome gallery','office',4.4,[38,32,66,56]],masters:['Old masters','office',4.4,[45.2,56,58.8,63.6],[42,63.6,62,88]],modern:['Modern art','office',4.4,[62,60,88,88]],east:['The Far East','office',4.4,[16,60,42,88]]},
+ doors:[D(52,56,4,'open'),D(43.6,63.6,2.4,'open'),D(60.4,63.6,2.4,'open'),D(62,76,4,'open'),D(42,76,4,'open')],
+ windows:[...row(43,61,88,2.6,1.045,3.4,4),...row(63,87,88,2.6,1.045,3.4,5),...row(17,41,88,2.6,1.045,3.4,5),...row(39,65,32,2.6,1.045,3.4,5),...col(38,33,55,2.4,1.045,3.4,4),...col(66,33,55,2.4,1.045,3.4,4)],
+ cameras:[[42.3,65,0],[87.7,87,2],[16.3,61,0]],
+ things({T}){for(const [x,z] of [[48,40],[56,40],[48,48],[56,48]])T('column',x,z);T('stabile',75,74,0);T('foodog',39.4,72.6,1);T('foodog',39.4,79.4,1);T('orrery',52,44,0)},
+ fill:{walk:'stars',masters:'masters',modern:'modern',east:'orient'}}],
+wells:[{at:[[42,58],[42,58]],dir:-1},{at:[[58.8,58],[58.8,58]],dir:-1}],
+foot:{screen1:[3.04,.54,2.66],screen2:[3.04,.54,2.66],lotus:[1.26,1.26,4.32],totem:[1.1,1.1,3.9],rex:[7.3,2.1,4.2],stabile:[2.05,1.3,2.8],pierced:[.8,.8,2.05],mammoth:[4.55,2.05,3.4],bear:[1.16,.96,2.7],fossils:[1.86,.82,1.1],bugs:[1.62,.8,1.25],mummycase:[1.06,.86,2.5],tomb:[2.56,1.25,1.2],obelisk:[1.1,1.1,3.7],sphinx:[.98,2.36,1.9],maskcase:[.82,.82,1.95],muse:[.8,.8,2.5],athlete:[.86,.8,2.4],bust:[.52,.52,1.95],amphora:[.68,.68,1.8],potcase:[1.78,.48,2.14],bigvase:[.64,.64,1.6],foodog:[.78,1.02,1.75],gong:[2.02,.62,2],moai:[1.26,1.2,2.6],armour:[.86,.78,2.4],jouster:[3.25,1.26,3.2],swordwall:[1.94,.4,2.28],cannon:[1,2.3,1.2],orrery:[2.2,2.2,1.75],telescope:[1.2,1.2,2.1],globe:[1.36,1.36,1.55],meteor:[1.06,.9,1.35],infodesk:[2.96,2.96,1.3],shopshelf:[1.7,.48,2.2],crowncase:[.94,.94,1.65],artcrate:[1.3,1.1,1.1],easel:[1,.72,1.9],ropes:[2.1,.32,1],crownstand:[1.5,1.5,1],hedge:[2.44,.7,1.15],ball_tree:[1.3,1.3,4.6],rosebed:[2.14,2.14,.7]},
 sets:{cafe:[2.7,1.9,(P,x,z)=>{P.T('table',x,z,0);for(const s of [-.4,.4]){P.seat(x+s,z-.75,0);P.seat(x+s,z+.75,2)}P.T('mug',x-.3,z-.1,1,.76,{small:1});P.T('mug',x+.35,z+.12,2,.76,{small:1})}],pair:[1.66,1.5,(P,x,z)=>{P.T('bench',x,z-.3,2);P.T('bench',x,z+.3,0)}]},
-wells:[{at:[[0,12.6],[0,12.6]]},{at:[[37,12.6],[37,12.6]],dir:-1},{at:[[59.8,12.6],[59.8,12.6]],dir:-1}],
 fillers:{
+ dome:F=>{F.wall('bust',8);F.wall('plant',4);F.wall('bench',4)},
  strongroom:F=>{F.wall('boxes',22,{sides:'nwe'});F.mid('goldstack',30,{gap:2,edge:1.7});F.mid('crowncase',60);F.wall('artcrate',2);F.wall('cash',6)},
  exchange:F=>{const m=F.wall('switchboard',1);if(m){F.M.board=F.front(m,.9);F.M.boardFace=[m.x,m.z]}F.wall('rack',2);F.wall('cabinet',3,{run:1});F.mid('desk',22);F.wall('coats');F.wall('plant')},
  council:F=>{F.mid('conference',99);F.wall('bookcase',4);F.wall('bust',4);F.wall('sofa',2);F.wall('globe',1);F.wall('plant',4)},
@@ -69,39 +73,37 @@ cast:{pete:['round','crop',{dye:'ginger',extra:'tache'}],lyle:['gaunt','crop',{t
  director:['elder','bald',{body:'portly',suit:'sea',dye:'white',extra:'glasses'}],curator1:['gaunt','slick',{suit:'mustard',extra:'glasses'}],curator2:['matron','bun',{body:'dress',suit:'charcoal',dye:'grey'}],shopgirl1:['lady','bob',{body:'dress',suit:'charcoal',dye:'blond'}],shopgirl2:['model','bun',{body:'dress',suit:'charcoal',tone:'brown'}],shopman1:['young','part',{suit:'charcoal',dye:'brown'}],
  lady1:['lady','curl',{body:'dress',suit:'mustard',extra:'pillbox',dye:'brown'}],lady2:['model','bob',{body:'dress',suit:'sea',dye:'ginger'}],lady3:['matron','bun',{body:'dress',suit:'red',extra:'pillbox',dye:'grey'}],gent1:['boxer','part',{suit:'mustard',hat:'fedora'}],gent2:['elder','bald',{suit:'sea',extra:'glasses',dye:'grey'}]},
 night:[
- ['guard',{name:'Walt',who:'walt',keys:'staff',path:[[44,40],[44,52.6],[56,52.6],[56,40]]}],
- ['guard',{name:'Ray',who:'ray',keys:'staff',path:[[2,11.3],[31,11.3],[64,11.3],[31,11.3]]}],
- ['guard',{name:'Bert',who:'bert',keys:'staff',path:[[67,11.3],[97,11.3]]}],
- ['guard',{name:'Gus',who:'gus',path:[[32,30],[12,21.4],[12,38.4],[32,38.4]]}],
- ['guard',{name:'Earl',who:'earl',path:[[32,49],[17,43.6],[5,55.4],[20.4,61.6]]}],
- ['guard',{name:'Vic',who:'vic',path:[[68.4,30],[88,38.6],[78,45],[68.6,49]]}],
- ['guard',{name:'Clyde',who:'clyde',path:[[-4,58],[-4,-4],[24,-5],[-4,-4]]}],
- ['guard',{name:'Otis',who:'otis',keys:'steel',on:1,path:[[69,12.4],[79,13],[97,13],[90,19.8]]}],
- ['guard',{name:'Hank',who:'hank',keys:'steel',desk:true,on:1,path:[[59,4,Math.PI]]}],
- ['guard',{name:'Pete',who:'pete',keys:'staff',on:1,path:[[38.6,20.4],[50,33.8],[61.4,20.4],[50,21]]}],
- ['guard',{name:'Lyle',who:'lyle',keys:'staff',on:1,path:[[2,11.3],[30,11.6],[62,11.3],[30,11.6]]}],
- ['guard',{name:'Moss',who:'moss',on:1,path:[[31.6,27],[17,33.6],[8,41],[31,44]]}],
- ['guard',{name:'Dale',who:'clyde',on:1,path:[[68,29.5],[83,34.8],[90,40],[70,48.6]]}],
- ['civ',{name:'the night clerk',who:'clerk',on:1,staff:1,path:[[69,7.4,Math.PI]]}]],
+ ['guard',{name:'Walt',who:'walt',keys:'staff',path:[[46.4,84.6],[46.4,66],[52,61],[57.6,66],[57.6,84.6]]}],
+ ['guard',{name:'Otis',who:'otis',keys:'steel',path:[[46.6,38.4],[57.4,38.4],[57.4,49.6],[46.6,49.6]]}],
+ ['guard',{name:'Gus',who:'gus',path:[[35,44],[24,38.4],[4,41],[4,48],[24,49.6]]}],
+ ['guard',{name:'Vic',who:'vic',path:[[69,44],[78,38.4],[100,41],[100,48],[78,49.6]]}],
+ ['guard',{name:'Ray',who:'ray',keys:'staff',path:[[46.6,28],[46.6,5],[57.4,5],[57.4,28]]}],
+ ['guard',{name:'Clyde',who:'clyde',path:[[-4,80],[-4,-4],[106,-4],[-4,-4]]}],
+ ['guard',{name:'Bert',who:'bert',path:[[16,58],[16,84],[8,71.4],[26,71.4]]}],
+ ['guard',{name:'Dale',who:'clyde',path:[[90,57],[90,66.4],[76,71],[96,71]]}],
+ ['guard',{name:'Hank',who:'hank',keys:'steel',desk:true,path:[[37.4,28.6,Math.PI]]}],
+ ['guard',{name:'Moss',who:'moss',on:1,path:[[52,60],[52,52.4],[43,44],[52,35.6]]}],
+ ['guard',{name:'Pete',who:'pete',on:1,path:[[52,78],[66,76],[52,70],[37,76]]}]],
 day:[
- ['guard',{name:'Walt',who:'walt',keys:'staff',path:[[47,53,Math.PI],[44,40],[56,40]]}],
- ['guard',{name:'Otis',who:'otis',keys:'steel',on:1,path:[[69,12.4],[79,13],[97,13],[90,19.8]]}],
- ['guard',{name:'Hank',who:'hank',keys:'steel',desk:true,on:1,path:[[59,4,Math.PI]]}],
- ['guard',{name:'Gus',who:'gus',keys:'staff',path:[[32,30,-Q,10],[12,38.4]]}],
- ['guard',{name:'Vic',who:'vic',path:[[68.4,30,Q,9],[78,45]]}],
- ['guard',{name:'Pete',who:'pete',keys:'staff',on:1,path:[[38.6,20.4],[50,33.8],[61.4,20.4]]}],
- ['guard',{name:'Dale',who:'clyde',keys:'staff',on:1,path:[[68,29.5],[83,34.8],[70,48.6]]}],
- ...DESKS.map(([l,x,z,q],i)=>['civ',{name:l?'a waitress':i?'the cloakroom man':'a shop assistant',who:['shopgirl1','shopman1','shopgirl2','shopgirl2'][i],on:l,staff:1,path:[[x-[0,1,0,-1][q]*.8,z-[1,0,-1,0][q]*.8,[0,Q,Math.PI,-Q][q]]]}]),
- ['civ',{name:'the director',who:'director',staff:1,path:[[67.4,17.2,0,20],[73.6,14,0,8]]}],['civ',{name:'a curator',who:'curator1',staff:1,path:[[20,38.4,Math.PI,14],[7,31,-Q,12]]}],['civ',{name:'a curator',who:'curator2',on:1,staff:1,path:[[12,33.6,Math.PI,12],[29,20.4,Math.PI,10]]}],['civ',{name:'the vault clerk',who:'clerk',on:1,staff:1,path:[[78.4,8.4,Math.PI]]}],
- ['civ',{name:'a visitor',who:'lady1',path:[[45,36.6,Math.PI,12],[55,36.6,Math.PI,9]]}],['civ',{name:'a visitor',who:'gent1',path:[[17,37.4,Math.PI,10],[24,22,-Q,9]]}],['civ',{name:'a visitor',who:'lady3',path:[[17,55,Math.PI,11],[17,43.6]]}],['civ',{name:'a visitor',who:'student',path:[[84,31,Math.PI,12],[74,23]]}],['civ',{name:'a visitor',who:'gent2',path:[[78.6,53,Q,12],[83,44.6]]}],
- ['civ',{name:'a visitor',who:'lady2',on:1,path:[[17,48,Math.PI,12],[27,39]]}],['civ',{name:'a visitor',who:'widow',on:1,path:[[10,22,Math.PI,14],[25,33.6,0,9]]}],['civ',{name:'a visitor',who:'banker',on:1,path:[[83,48,Math.PI,12],[74,40]]}],['civ',{name:'a visitor',who:'doctor',on:1,path:[[52.6,33.8,Math.PI,9],[46,38]]}],
- ['civ',{name:'a passer-by',who:'gent1',path:[[-6,65.6],[102,65.6]]}],['civ',{name:'a passer-by',who:'singer',path:[[94,66.2],[2,66.2]]}]],
-public:['street','alley','court','porch','hall','shop','cloak','egypt','greece','nature','arms','study','plans','ladies','gents','masters','modern','gallery','cafe','east','stars','well1_0','well1_1','well2_0','well2_1'],
-plates:['hall','egypt','greece','nature','arms','gallery','east'],guarded:['vault','lobby','deposit','count','coins','security','guards'],alarms:['egypt','east'],keyRoom:'manager',
-floors:{hall:'floor',porch:'floor',egypt:'paving',greece:'floor',nature:'boards',arms:'paving',lobby:'carpet',manager:'carpet',secretary:'boards',study:'boards',plans:'boards',masters:'boards',modern:'lino',gallery:'floor',cafe:'lino',east:'carpet',stars:'boards',shop:'boards',cloak:'lino',security:'boards',guards:'boards',board:'carpet',curators:'boards'},
-sun:['street','hall','porch','egypt','greece','nature','arms','cafe','modern'],
-dress(){stand('whale',83,36.4,0,1,3.3);
- signAt('City Museum',50,64.32,0,3.6,7,1.15,{bg:'red',lit:1});archSigns(['hall','shop','cloak','egypt','greece','nature','arms','masters','modern','gallery','cafe','east','stars'])},
-say:{alarm:'Somebody has pressed the silent alarm',boxes:'The director keeps the key. A bullet opens it too',steel:'Steel. Otis or the desk guard has the key',night:'Thirteen guards on two floors, fuller vault, 15% more in every bag',day:'Seven guards, a full house, the front doors open'},
-late(at){const v=at(1,81,10);return{entry:{side:[-3.2,30],back:[20.6,-3.4],roof:[...at(1,30.2,11.7),Math.PI],cellar:[4.5,5.5,Math.PI]},vault:{x:v[0],z:v[1],room:'lobby'},phones:[[45,17],[66,17],[82,17]],publicPhone:[43,54.6],tills:[...DESKS.map(([l,x,z,q,y])=>at(l,x+[.1,0,-.1,0][q],z+[0,-.1,0,.1][q],(q+2)%4,y))],
- marks:{ask:[[17,30],[50,40],[83,34],[83,53],at(1,83,17),at(1,17,27),at(1,83,44)],keys:[['steel key: Otis, Hank',...at(1,83,19)],['box keys',69,15.4],['phones',45,15.4],['screens',...at(1,59,5)]]},hangIn:['hall','egypt','greece','nature','masters','modern','gallery','cafe','east','stars','lobby','manager','secretary','board','offices','north','shop','cloak']}}})}
+ ['guard',{name:'Walt',who:'walt',keys:'staff',path:[[47,79,Math.PI],[57.6,66]]}],
+ ['guard',{name:'Otis',who:'otis',keys:'steel',path:[[46.6,38.4,.9,12],[57.4,49.6,-2.3,12]]}],
+ ['guard',{name:'Gus',who:'gus',keys:'staff',path:[[35,44,-Q,9],[4,48]]}],
+ ['guard',{name:'Vic',who:'vic',path:[[69,44,Q,9],[100,41]]}],
+ ['guard',{name:'Hank',who:'hank',keys:'steel',desk:true,path:[[37.4,28.6,Math.PI]]}],
+ ['guard',{name:'Pete',who:'pete',keys:'staff',on:1,path:[[52,78],[66,76],[37,76]]}],
+ ...DESKS.map(([x,z,q],i)=>['civ',{name:i===2?'a waitress':i?'the cloakroom man':'a shop assistant',who:['shopgirl1','shopman1','shopgirl2'][i],staff:1,path:[[x-[0,1,0,-1][q]*.8,z-[1,0,-1,0][q]*.8,[0,Q,Math.PI,-Q][q]]]}]),
+ ['civ',{name:'the director',who:'director',staff:1,path:[[66,69.6,0,20],[71.6,63,0,8]]}],['civ',{name:'a curator',who:'curator1',staff:1,path:[[24,40,Math.PI,14],[12,47.4,-Q,12]]}],['civ',{name:'a curator',who:'curator2',on:1,staff:1,path:[[52,40.4,0,12],[43,48,0,10]]}],
+ ['civ',{name:'a visitor',who:'lady1',path:[[52,48.4,Math.PI,14],[48,69,Q,9]]}],['civ',{name:'a visitor',who:'gent1',path:[[56.4,44,-Q,12],[69,40]]}],['civ',{name:'a visitor',who:'lady3',path:[[47.6,44,Q,11],[30,44]]}],['civ',{name:'a visitor',who:'student',path:[[48.6,18,Q,12],[55.4,12,-Q,9]]}],['civ',{name:'a visitor',who:'gent2',path:[[84,48.4,Math.PI,12],[96,44]]}],
+ ['civ',{name:'a visitor',who:'lady2',on:1,path:[[72,70,0,12],[82,80]]}],['civ',{name:'a visitor',who:'widow',on:1,path:[[48,82,Math.PI,14],[56,72,0,9]]}],['civ',{name:'a visitor',who:'banker',on:1,path:[[30,74,0,12],[22,80]]}],['civ',{name:'a visitor',who:'doctor',path:[[16,60,0,9],[16,75]]}],
+ ['civ',{name:'a passer-by',who:'gent1',path:[[-6,89.8],[106,89.8]]}],['civ',{name:'a passer-by',who:'singer',path:[[98,90.4],[2,90.4]]}]],
+plan:{start:[52,90.6],truck:[48.4,93.4],posts:[[4,93.4],[26,90.2],[66,90.2],[84,90.2],[102,90.2],[16,71.4],[16,57],[90,60],[90,84],[12,18.4],[21,31],[90,5.4],[92,18.6],[-4,44],[30,-6],[74,-6]]},
+public:['street','alley','court','hall','rotunda','nature','egypt','arms','shop','tearoom','cloak','study','ladies','gents','roses','statues','wild','stones','walk','masters','modern','east','well0_0','well0_1','well1_0','well1_1'],
+plates:['hall','egypt','nature','arms'],guarded:['security','guards'],alarms:['rotunda'],keyRoom:'manager',
+floors:{rotunda:'floor',hall:'floor',egypt:'paving',nature:'boards',arms:'paving',manager:'carpet',study:'boards',shop:'boards',tearoom:'lino',cloak:'lino',security:'boards',guards:'boards',masters:'boards',modern:'lino',east:'carpet',walk:'floor',roses:'leaf',statues:'leaf',wild:'leaf',stones:'leaf'},
+sun:['street','hall','roses','statues','shop','cloak'],
+dress(){for(const [id,l] of Object.entries({roses:[[14.4,54.4,17.6,88],[0,70,29.6,73]],statues:[[88.6,54.4,91.4,88],[74.4,69.6,104,72.4]],wild:[[10.6,0,13.4,33.6],[0,11,24,13]],stones:[[90.6,0,93.4,33.6],[80.4,9,104,11]]})){const f=new Faces;for(const [x0,z0,x1,z1] of l)f.quad('paving',[x0,.012,z1],[x1,.012,z1],[x1,.012,z0],[x0,.012,z0],[0,1,0]);ROOM[id].add(f.mesh())}stand('whale',52,7.4,1,.9,3.3);signAt('City Museum',52,88.32,0,3.75,7.2,1.1,{bg:'red',lit:1});archSigns(['hall','nature','egypt','arms','shop','tearoom','cloak','study','masters','modern','walk','east']);for(const [t,x,z,q] of [['The Crown',52,56.18,0],['Natural history',52,31.82,2],['Ancient Egypt',37.82,44,3],['Arms and armour',66.18,44,1]])signAt(t,x,z,q,3.0,3.4,.6,{bg:'red',lit:1});for(const [t,x,z,q] of [['Natural history',52,32.18,0],['Ancient Egypt',38.18,44,1],['Arms and armour',65.82,44,3],['Way out',52,55.82,2]])signAt(t,x,z,q,3.0,3.4,.6,{lit:1})},
+say:{alarm:'The crown has moved! The museum bell is ringing',boxes:'The director keeps the key. A bullet opens it too',steel:'A steel door with an electric lock. Otis or the desk guard has the key. Or cut the power',night:'Eleven guards, and four locked doors round the crown',day:'Six guards, a full house, every door open, the crown in plain sight'},
+late(at){return{entry:{side:[24,84,Math.PI],back:[78.6,13.4,Math.PI],roof:[...at(1,45,35.4),Math.PI]},vault:{x:52,z:44.2,room:'rotunda'},phones:[[65,70],[26,14]],publicPhone:[43,86],tills:DESKS.map(([x,z,q,y])=>[x+[.1,0,-.1,0][q],z+[0,-.1,0,.1][q],(q+2)%4,y]),
+ fuses:[[24.16,30.8,1,['rotunda','security','guards'],'the dome'],[79.84,18,3,['nature','arms','study'],'the north and east wings'],[30.16,64,1,['egypt','hall','shop','tearoom','cloak'],'the south and west wings']],
+ join:[['roses','alley',0,54,0,88],['statues','court',104,54,104,88],['wild','alley',0,0,0,34],['wild','yard',0,0,24,0],['stones','court',104,0,104,34],['stones','yard',80,0,104,0]],
+ marks:{ask:[[52,38],[16,40],[84,38],[52,24],[52,70],at(1,52,38),at(1,75,70),at(1,28,72)],keys:[['steel key: Otis, Hank',52,50],['box keys',68,66],['screens',37.4,29.6]]},hangIn:['hall','egypt','nature','masters','modern','walk','east','rotunda','manager','shop','tearoom','cloak','study']}}})}
