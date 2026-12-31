@@ -117,6 +117,8 @@ function showThing(o,c){if(o.mesh||o.dead)return;if(!o.n){slope(o.x,o.y,o.z,n);o
  m.position.set(o.x,o.y,o.z);m.scale.setScalar(o.decor?o.grow:1.15+(Math.abs(h*13)%1)*.35);m.updateMatrix();m.matrixAutoUpdate=false;o.mesh=m;o.chunk=c;scene.add(m);if(o.kind==='roots'||o.kind==='vine0'||o.kind==='vine1')hanging.add(o);if(!o.decor){o.hp=ORE[o.kind].hard;oreList.add(o)}}
 function hideThing(o){if(o.mesh){scene.remove(o.mesh);o.mesh=null}oreList.delete(o);hanging.delete(o)}
 function checkThings(c,fresh){for(const o of c.things){if(o.dead||o.kind==='roost')continue;if((!o.decor||o.box)&&(gone.has(c.k+o.id)||loose.some(l=>l.id===c.k+o.id))){o.dead=true;continue}
+  // a box over a hollow sinks to the floor, and one with no floor left (a passage runs under it) is not there; else it would open by itself
+  if(o.box&&!o.mesh){for(let i=0;i<60&&solid(o.x,o.y-.22,o.z)<0;i++)o.y-=.05;if(solid(o.x,o.y-.22,o.z)<0){o.dead=true;continue}}
   if(o.mesh||fresh&&o.n){const root=solid(o.x-o.n[0]*.22,o.y-o.n[1]*.22,o.z-o.n[2]*.22);if(root<-.04){if(o.box){o.chunk=c;openBox(o)}else if(o.mesh){if(o.decor){chips(o.mesh.position,8,Y,layerAt(o.y,0));sound('digrock',.4,1.3)}else dropOre(o)}else if(!o.decor){o.chunk=c;dropOre(o)}hideThing(o);o.dead=true;continue}}
   if(!o.mesh&&solid(o.x,o.y,o.z)<.3){showThing(o,c);if(fresh&&!o.decor&&solid(o.x-o.n[0]*.22,o.y-o.n[1]*.22,o.z-o.n[2]*.22)<-.04)dropOre(o)}}}
 onChunk=c=>checkThings(c,true);onDrop=c=>{for(const o of c.things||[])hideThing(o)}
