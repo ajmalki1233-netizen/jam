@@ -1,39 +1,46 @@
 'use strict'
-// Harlow's, the department store: the sales floors below, gowns, furs, tea and the money above
-// till counters: floor, x, z, quarter turns
-MAPS.store=()=>{const W=64,K='#',CASH=[[0,22.2,33.2,1],[0,41.8,33.4,3],[0,4.2,24.6,1],[0,12.8,31.2,0],[0,57,12.95,0],[0,61.8,28.4,3],[0,48.6,42.2,2],[1,18.6,27.2,3],[1,38,38.4,2],[1,60.8,19.2,3],[1,60.6,36.4,3]],cash=l=>CASH.filter(c=>c[0]===l),row4=(x0,x1,z,w,y0,y1,n)=>[...Array(n)].map((_,i)=>[x0+(i+.5)*(x1-x0)/n,z,w,y0,y1])
-return build({price:1.5,seed:11,even:1,
+// Harlow's, the department store: a ring of departments round an open court with a fountain. Upstairs is what they sell; the takings of every counter go down the tubes to the cash office in the cellar
+// till counters: x, z, quarter turns
+MAPS.store=()=>{const W=60,H=52,CASH=[[16.4,29,1],[24.6,46.6,2],[33.6,38.4,0],[44.4,42.6,1],[53.6,29.6,0],[44.4,10.6,1],[30,3.4,0],[9.4,9.4,0],[13.4,47.4,2]],row=(x0,x1,z,w,y0,y1,n)=>[...Array(n)].map((_,i)=>[x0+(i+.5)*(x1-x0)/n,z,w,y0,y1]),col=(x,z0,z1,w,y0,y1,n)=>row(z0,z1,x,w,y0,y1,n).map(([z,q,...r])=>[q,z,...r])
+return build({price:.8,rate:.85,loads:3,seed:11,even:1,goalName:'the cash office',glass:['jewels'],
+ways:{front:['Front doors'],side:['Staff entrance',"A shop girl's key",'Alley door unlocked. Start there'],back:['Coal hole','A cover nobody screwed down','Slide straight into the boiler room, in the cellar'],roof:['Over the roof, into the court','A rope and a quiet night','Start by the fountain, in the middle of everything']},
 levels:[
-{name:'Ground floor',w:W,h:44,rooms:{
- boiler:['Boiler room','brick',3.5,[0,0,8,9]],shaft:['Porter','brick',3.5,[8,0,13,9]],loading:['Loading bay','brick',3.5,[13,0,25,9]],stock:['Stockroom','brick',3.5,[25,0,38,9]],wrap:['Parcels','plain',3.5,[38,0,46,9]],staff:['Staff room','plain',3.5,[46,0,56,9]],ladies:['Ladies','tile',3.5,[56,0,60,9]],gents:['Gents','tile',3.5,[60,0,64,9]],
- north:['Staff corridor','plain',3.5,[0,9,64,11.4]],
- hall:['Perfume hall','office',4.8,[20,11.4,30.4,17],[33.6,11.4,44,17],[20,17,44,40],[20,40,29,44],[35,40,44,44]],porch:['Entrance','office',4.8,[29,40,35,44]],
- mens:["Men's wear",'office',3.8,[3.2,11.4,20,17],[0,17,20,29]],toys:['Toys','office',3.8,[0,29,20,44]],jewels:['Jewellery','office',3.8,[44,11.4,64,24]],radio:['Radio and records','office',3.8,[44,24,64,34]],books:['Books','office',3.8,[44,34,64,44]]},
- doors:[D(32,44,2.2,'glass',{swing:-1,lock:'night'}),D(32,40,2.2,'glass',{swing:-1}),D(1.6,11.4,2.4,'open'),D(32,17,2.9,'open'),D(12,11.4,1,'door',{swing:1,lock:'staff'}),D(26,11.4,1,'door',{swing:1,lock:'staff'}),D(38.5,11.4,1,'door',{swing:1,lock:'staff'}),D(54,11.4,1,'door',{swing:1,lock:'staff'}),
-  D(20,14.2,2.6,'open'),D(20,23,3,'open'),D(20,36.5,3,'open'),D(44,17.5,3,'open'),D(44,29,3,'open'),D(44,38,3,'open'),D(10,29,2.4,'open'),D(54,24,2.4,'open'),D(54,34,2.4,'open'),
-  D(0,10.2,1,'steel',{swing:1,lock:'staff'}),D(18,0,3,'roller',{lock:'bar'}),D(4,9,1,'door',{swing:-1}),D(10.5,9,1,'door',{swing:-1}),D(19,9,1.9,'double',{swing:-1}),D(31,9,1.9,'double',{swing:-1}),D(25,4.5,1.9,'double',{swing:1}),D(42,9,1,'door',{swing:-1}),D(51,9,1,'door',{swing:-1}),D(58,9,1,'door',{swing:-1}),D(62,9,1,'door',{swing:-1})],
- windows:[...row4(1,19,44,3,.6,3.2,4),...row4(20.4,28.6,44,3,.6,3.9,2),...row4(35.4,43.6,44,3,.6,3.9,2),...row4(45,63,44,3,.6,3.2,4),[64,29,1.8,1.045,2.6],[64,15,1.8,1.6,2.6,'bars'],[64,20.5,1.8,1.6,2.6,'bars'],[64,39,1.8,1.045,2.6],[0,21,1.8,1.045,2.6],[0,25.5,1.8,1.045,2.6],[0,33,1.8,1.045,2.6],[0,39,1.8,1.045,2.6],[28.5,0,1.8,1.6,2.6,'bars'],[51,0,1.8,1.6,2.6,'bars']],
- cameras:[[20.15,31,0],[43.85,24,2],[63.7,12.6,2],[44.15,22.5,0],[13.3,8.6,0],[.3,10.2,0,2.95],[21.4,-.3,3]],
- things({T}){for(const [,x,z,q] of cash(0))T('cashdesk',x,z,q);for(const [x,z] of [[26,22],[38,22],[26,30],[38,30]])T('perfumery',x,z);for(const x of [29,35])for(const z of [20.5,34])T('column',x,z);T('floorboard',30.2,38.4,0);T('floorboard',33.8,38.4,0)
-  // the windows on the street
-  T('gown',22.4,42.9,0);T('daydress',26.6,43,0);T('mansuit',37.4,43,0);T('gown',41.6,42.9,0);T('rockhorse',3.3,42.7,1);T('gifts',7.8,43,0);T('traintable',12.3,42.7,0);T('rockhorse',16.8,42.7,3);T('mansuit',47.2,43,0);T('booktable',51.8,42.6,0);T('daydress',56.2,43,0);T('furcoat',60.8,42.9,0)},
- fill:{boiler:'boiler',shaft:'store',loading:'loading',stock:'stock',wrap:'parcels',staff:'staff',ladies:'wc',gents:'wc',north:'corridor',hall:'perfume',mens:'mens',toys:'toys',jewels:'jewels',radio:'radio',books:'books'}},
-{name:'First floor',w:W,h:40,rooms:{
- furstore:['Cold store','brick',3.5,[0,0,10,9]],work:['Workroom','plain',3.5,[10,0,22,9]],records:['Records','plain',3.5,[22,0,30,9]],accounts:['Accounts','plain',3.5,[30,0,40,9]],count:['Counting room','plain',3.5,[40,0,50,9]],vault:['Vault','plate',3.5,[50,0,60,9]],deposit:['Jewel safe','plate',3.5,[60,0,64,9]],
- offices:['Office corridor','plain',3.5,[0,9,46,11.4]],lobby:['Vault hall','office',3.5,[46,9,64,17]],security:['Security','plain',3.5,[3.2,11.4,12,17]],guards:['Guard room','plain',3.5,[12,11.4,20,17]],phones:['Telephones','plain',3.5,[20,11.4,30.4,17]],secretary:['Secretary','office',3.5,[33.6,11.4,39,17]],manager:['Mr Harlow','office',3.5,[39,11.4,46,17]],
- gallery:['Gallery','office',3.8,[22,17,42,31]],gowns:['Gowns','office',3.8,[0,17,22,40]],fitting:['Fitting rooms','office',3.5,[22,31,31,40]],hats:['Hats','office',3.5,[31,31,42,40]],furs:['Furs','office',3.8,[42,17,64,27]],tea:['Tea room','office',3.8,[42,27,54,40],[54,32.5,64,40]],kitchen:['Kitchen','tile',3.5,[54,27,64,32.5]]},
- join:[],
- doors:[D(1.6,11.4,2.4,'open'),D(32,17,2.9,'open'),D(26,17,1,'door',{swing:1,lock:'staff'}),D(36.5,17,1,'door',{swing:1,lock:'staff'}),D(36.5,11.4,1,'door',{swing:-1}),D(39,14.4,1,'door',{swing:1}),D(25,11.4,1,'door',{swing:1}),D(7.5,11.4,1,'door',{swing:1,lock:'staff'}),D(16,11.4,1,'door',{swing:1}),
-  D(5,9,1.9,'double',{swing:-1,lock:'staff'}),D(16,9,1,'door',{swing:-1}),D(26,9,1,'door',{swing:-1}),D(35,9,1,'door',{swing:-1}),D(43.5,9,1,'steel',{swing:-1,lock:'steel'}),D(46,10.2,1.9,'steel2',{swing:1,lock:'steel'}),D(55,9,2.38,'vault',{swing:1,lock:'vault'}),D(62,9,1,'steel',{swing:1,lock:'steel'}),
-  D(22,22,3,'open'),D(42,22,3,'open'),D(26.5,31,2,'open'),D(36.5,31,2.4,'open'),D(42,36,3,'open'),D(48,27,2.4,'open'),D(54,30,1,'door',{swing:1}),D(22,35.5,2,'open')],
- windows:[...row4(1,21,40,2.2,1.045,3,4),...row4(22.5,41.5,40,2.2,1.045,3,4),...row4(43,63,40,2.2,1.045,3,4),[0,21,1.8,1.045,2.6],[0,27,1.8,1.045,2.6],[0,33,1.8,1.045,2.6],[64,36,1.8,1.045,2.6],[64,22,1.8,1.045,2.6],[16,0,2.2,1.045,2.6],[35,0,1.8,1.6,2.6,'bars'],[45,0,1.8,1.6,2.6,'bars']],
- cameras:[[22.15,29,0],[63.7,11,2],[46.15,16,0],[.3,10.2,0,2.95],[42.15,18.5,0],[59.7,8,2]],
- things({T}){for(const [,x,z,q] of cash(1))T('cashdesk',x,z,q);T('floorboard',29.2,19,0);T('ladder',30.2,9.3,0);T('gown',32,29.4,0);T('gown',26,28.6,0);T('daydress',38,28.6,0);for(const x of [51,59])T('column',x,15.4)},
- fill:{furstore:'furstore',work:'workshop',records:'records',accounts:'accounts',count:'count',vault:'strongroom',deposit:'deposit',offices:'corridor',lobby:'lobby',security:'security',guards:'guards',phones:'phones',secretary:'secretary',manager:'manager',gallery:'gallery',gowns:'gowns',fitting:'fitting',hats:'hats',furs:'furs',tea:'tea',kitchen:'kitchen'}}],
-foot:{gown:[.86,.86,1.82],daydress:[.62,.5,1.85],mansuit:[.62,.5,1.88],furcoat:[.76,.62,1.67],perfumery:[1.92,1.92,1.6],showcase:[1.82,.62,1.0],hatcase:[1.82,.62,1.25],cashdesk:[1.62,.68,1.03],shirtwall:[1.57,.43,2.2],shoestand:[1.64,.76,.95],toyshelf:[1.46,.44,2.1],rockhorse:[.46,1.36,1.17],traintable:[1.94,1.14,.95],televisor:[.9,.5,1.4],radiogram:[1.42,.56,1.3],recordbin:[1.24,.76,1.0],booktable:[1.54,1.54,1.3],teatable:[.96,.96,1.1],teachair:[.42,.46,.9],cakecase:[1.94,.68,1.55],fitroom:[1.22,1.16,2.28],gifts:[1.0,.76,.65],floorboard:[.64,.5,1.83]},
+{name:'Shop floor',w:W,h:H,rooms:{
+ toys:['Toys','office',4.2,[3.2,0,20,16],[0,5.6,3.2,16]],radio:['Radio and records','office',4.2,[20,0,40,16]],gowns:['Gowns','office',4.2,[40,0,60,16]],mens:["Men's wear",'office',4.2,[0,16,20,34]],jewels:['Jewellery','office',4.2,[40,16,60,34]],books:['Books','office',4.2,[0,34,20,52]],hall:['Perfume hall','office',4.6,[20,34,40,52]],tea:['Tea room','office',4.2,[40,34,56.8,52],[56.8,34,60,46.4]],
+ patio:['Fountain court','out',99,[20,16,40,34]]},
+ doors:[D(33.4,52,2.4,'glass',{swing:-1,lock:'night'}),D(26.6,52,2.4,'glass',{swing:-1,lock:'night'}),D(60,40,2.2,'glass',{swing:-1,lock:'night'}),D(1.6,5.6,2.4,'open'),D(58.4,46.4,2.4,'open'),
+  D(20,8,4,'open'),D(40,8,4,'open'),D(10,16,4,'open'),D(50,16,4,'open'),D(10,34,4,'open'),D(50,34,4,'open'),D(20,43,4,'open'),D(40,43,4,'open'),
+  D(30,34,2.4,'glass',{swing:-1}),D(30,16,2.4,'glass',{swing:1}),D(20,25,2.4,'glass',{swing:1}),D(40,25,2.4,'glass',{swing:-1}),D(0,25,1,'steel',{swing:1,lock:'staff',way:'side'})],
+ windows:[...row(1,19,52,3.4,.6,3.4,4),[22.4,52,2.6,.6,3.4],[37.6,52,2.6,.6,3.4],...row(41,56,52,3.2,.6,3.4,3),...row(20.6,28.6,34,3,.6,3.3,2),...row(31.4,39.4,34,3,.6,3.3,2),...row(20.6,28.6,16,3,.6,3.3,2),...row(31.4,39.4,16,3,.6,3.3,2),...col(20,16.6,23.6,2.8,.6,3.3,2),...col(20,26.4,33.4,2.8,.6,3.3,2),...col(40,16.6,23.6,2.8,.6,3.3,2),...col(40,26.4,33.4,2.8,.6,3.3,2),...col(60,17,33,2.2,1.045,3,4),...col(60,2,15,2.2,1.045,3,3),...col(0,36,51,2.2,1.045,3,3),...row(22,38,0,2.2,1.6,3,4),...row(42,58,0,2.2,1.6,3,4)],
+ cameras:[[39.7,46.6,2],[59.7,19.4,2],[40.3,31.6,0],[.3,31.6,0],[20.3,2,0],[59.7,2.4,2]],
+ things({T}){for(const [x,z,q] of CASH)T('cashdesk',x,z,q);T('fountain',30,25,0);for(const [x,z,q] of [[24,20.4,0],[36,20.4,0],[24,29.6,2],[36,29.6,2]])T('bench',x,z,q);for(const [x,z] of [[21.4,17.4],[38.6,17.4],[21.4,32.6],[38.6,32.6],[26,25],[34,25]])T('plant',x,z);
+  for(const [x,z] of [[25,40],[35,43.6],[30,46.8]])T('perfumery',x,z);for(const x of [23.4,36.6])for(const z of [37.4,48.6])T('column',x,z)
+  // a square of glass counters with the assistant inside, and the great case in the middle of the room
+  for(const [x,z,q] of [[45.6,21.4,2],[47.5,21.4,2],[45.6,24.6,0],[47.5,24.6,0],[53,21.4,2],[54.9,21.4,2],[53,24.6,0],[54.9,24.6,0]])T('showcase',x,z,q)
+  T('gown',4.4,50.9,0);T('booktable',9.8,50.6,0);T('mansuit',22.4,50.9,0);T('gown',37.6,50.9,0);T('rockhorse',15.6,50.8,3);T('gifts',45,51,0);T('teatable',50,50.6,0)},
+ fill:{toys:'toys',radio:'radio',gowns:'gowns',mens:'mens',jewels:'jewelry',books:'books',hall:'scent',tea:'tea'}},
+{name:'Cellar',w:W,h:H,rooms:{
+ landing:['Goods landing','plain',3.5,[3.2,0,18,14],[0,5.6,3.2,14]],xmas:['Christmas store','brick',3.5,[18,0,42,14]],furstore:['Cold store','brick',3.5,[42,0,60,14]],
+ display:['Window dressers','plain',3.5,[0,14,18,36]],wrap:['Parcels','plain',3.5,[42,14,60,36]],
+ ring:['Cellar passage','plain',3.5,[18,14,42,17.4],[18,32.6,42,36],[18,17.4,21.4,32.6],[38.6,17.4,42,32.6]],cash:['Cash office','plate',3.5,[21.4,21.4,38.6,32.6]],count:['Counting room','plain',3.5,[21.4,17.4,38.6,21.4]],
+ boiler:['Boiler room','brick',3.5,[0,36,18,52]],staff:['Staff canteen','plain',3.5,[18,36,42,46]],guards:['Watch room','plain',3.5,[18,46,30,52]],security:['Security','plain',3.5,[30,46,42,52]],lockers:['Cloakroom','plain',3.5,[42,36,56.8,52],[56.8,36,60,46.4]]},
+ doors:[D(1.6,5.6,2.4,'open'),D(58.4,46.4,2.4,'open'),D(18,8,1.9,'double',{swing:1}),D(42,8,1,'door',{swing:1,lock:'staff'}),D(9,14,1.9,'double',{swing:1}),D(51,14,1,'door',{swing:1,lock:'staff'}),D(18,25,1.9,'double',{swing:-1}),D(42,25,1.9,'double',{swing:1}),D(30,14,1,'door',{swing:-1}),D(9,36,1,'door',{swing:1}),D(51,36,1.9,'double',{swing:1}),D(30,36,1.9,'double',{swing:1}),D(18,42,1,'door',{swing:-1}),D(42,42,1,'door',{swing:1}),D(24,46,1,'door',{swing:1}),D(36,46,1,'door',{swing:1,lock:'staff'}),
+  D(30,32.6,1.9,'steel2',{swing:-1,lock:'steel',elec:true}),D(25,21.4,1,'steel',{swing:-1,lock:'steel',elec:true}),D(38.6,19.4,1,'door',{swing:-1,lock:'staff'})],
+ windows:[],cameras:[[21.7,32,0],[38.3,22,2],[18.3,35.4,0],[41.7,14.6,2]],
+ things({T}){T('tubewall',30,22.1,0);for(const x of [24,36])T('counting',x,29,0)},
+ fill:{landing:'goods',xmas:'christmas',furstore:'furstore',display:'dressers',wrap:'parcels',ring:'corridor',cash:'cashoffice',count:'counters',boiler:'boiler',staff:'staff',guards:'guards',security:'security',lockers:'cloaks'}}],
+wells:[{at:[[0,0],[0,0]],on:[1,0],dir:-1},{at:[[56.8,46.4],[56.8,46.4]],on:[1,0]}],
+foot:{gown:[.86,.86,1.82],daydress:[.62,.5,1.85],mansuit:[.62,.5,1.88],furcoat:[.76,.62,1.67],perfumery:[1.92,1.92,1.6],showcase:[1.82,.62,1.0],hatcase:[1.82,.62,1.25],cashdesk:[1.62,.68,1.03],shirtwall:[1.57,.43,2.2],shoestand:[1.64,.76,.95],toyshelf:[1.46,.44,2.1],rockhorse:[.46,1.36,1.17],traintable:[1.94,1.14,.95],televisor:[.9,.5,1.4],radiogram:[1.42,.56,1.3],recordbin:[1.24,.76,1.0],booktable:[1.54,1.54,1.3],teatable:[.96,.96,1.1],teachair:[.42,.46,.9],cakecase:[1.94,.68,1.55],fitroom:[1.22,1.16,2.28],gifts:[1.0,.76,.65],floorboard:[.64,.5,1.83],tubewall:[3,.82,2.5],fountain:[3.5,3.5,2.4]},
 sets:{tea:[2.1,2.1,(P,x,z,q,i)=>{P.T('teatable',x,z,i%4);const t=i%3;for(const [a,b,r] of [[-.76,0,1],[.76,0,3],[0,.76,2],[0,-.76,0]].slice(0,t===1?2:4))P.T('teachair',x+a,z+b,r)}]},
-wells:[{at:[[0,11.4],[0,11.4]]},{at:[[30.4,11.4],[30.4,11.4]],dir:-1}],
 fillers:{
+ jewelry:F=>{F.wall('showcase',4);F.wall('mirror',3);F.wall('sofa',3);F.wall('plant',4);F.wall('hatcase',2);F.mid('sofas',130);F.wall('bench',1)},
+ scent:F=>{F.wall('hatcase',4);F.wall('showcase',3);F.mid('shoestand',90,{gap:3});F.wall('plant',4);F.wall('gifts',2);F.wall('bench',2)},
+ goods:F=>{F.wall('crates',5);F.wall('shelf',4);F.wall('gifts',3);F.mid('crates',26,{gap:1.8});F.wall('cash',1)},
+ christmas:F=>{F.wall('toyshelf',4);F.wall('rockhorse',3);F.mid('gifts',14,{gap:1.4});F.wall('crates',4);F.mid('rockhorse',60);F.wall('traintable',1);F.wall('shelf',3)},
+ dressers:F=>{F.wall('worktable',3);F.mid('gown',34,{gap:2});F.mid('dummy',40);F.wall('dummy',5);F.wall('bolts',3);F.wall('sewing',2);F.wall('daydress',3);F.wall('mansuit',2);F.wall('rail',3);F.wall('mirror',1)},
+ cashoffice:F=>{F.wall('cabinet',4,{run:1,sides:'ew'});F.wall('safe',3,{sides:'ew'});F.wall('cash',2,{sides:'s'});F.wall('stool',2);F.mid('desk',70)},
+ counters:F=>{F.mid('desk',14);F.wall('cabinet',5,{run:1});F.wall('coats')},
+ cloaks:F=>{F.wall('locker',8,{run:1});F.wall('coats',3);F.mid('rail',30,{gap:1.6});F.wall('bench',4);F.wall('basins',2);F.wall('mirror',2);F.wall('sofa')},
  strongroom:F=>{F.wall('boxes',18,{sides:'nwe'});F.mid('goldstack',26,{gap:2,edge:1.7});F.wall('cash',4)},
  perfume:F=>{F.wall('hatcase',F.first?2:F.len/9);F.wall('showcase',F.len/9);F.wall('shoestand',F.area>200?2:0);if(F.area>200){F.mid('hatcase',90,{gap:4,edge:2.2});F.mid('shoestand',110,{gap:4.4,edge:3})}F.wall('plant',2);F.wall('bench',F.len>12?2:0)},
  mens:F=>{F.wall('shirtwall',4);F.wall('mansuit',2);F.mid('rail',22,{gap:1.9});F.mid('hatcase',60,{gap:2.2});F.wall('shoestand',2);F.wall('mirror',2);F.wall('sofa',1);F.wall('fitroom',1)},
@@ -51,38 +58,38 @@ fillers:{
  parcels:F=>{F.wall('worktable',1);F.wall('sorter',2);F.wall('gifts',4);F.mid('worktable',16);F.wall('gifts',2)},
  stock:F=>{F.wall('shelf',5);F.wall('gifts',3);F.aisles('shelf',2.6);F.wall('crates',2);F.wall('dummy',2);F.wall('mansuit',1)},
  lobby:F=>{F.wall('cabinet',3,{run:1});F.wall('plant',3);F.wall('bench',2);F.wall('sofa',1);F.mid('desk',70);F.mid('showcase',34,{gap:1.6});F.mid('sofas',90)}},
+
 cast:{pete:['round','crop',{dye:'ginger',extra:'tache'}],lyle:['gaunt','crop',{tone:'brown'}],moss:['boxer','crop',{dye:'grey'}],
  harlow:['elder','slick',{body:'portly',suit:'cream',dye:'white',extra:'tache'}],shopgirl1:['lady','bob',{body:'dress',suit:'charcoal',dye:'blond'}],shopgirl2:['model','bun',{body:'dress',suit:'charcoal',tone:'brown'}],shopgirl3:['matron','curl',{body:'dress',suit:'charcoal',dye:'ginger'}],shopman1:['young','part',{suit:'charcoal',dye:'brown'}],shopman2:['gaunt','slick',{suit:'charcoal',extra:'glasses'}],
  lady1:['lady','curl',{body:'dress',suit:'mustard',extra:'pillbox',dye:'brown'}],lady2:['model','bob',{body:'dress',suit:'sea',dye:'ginger'}],lady3:['matron','bun',{body:'dress',suit:'red',extra:'pillbox',dye:'grey'}],gent1:['boxer','part',{suit:'mustard',hat:'fedora'}],gent2:['elder','bald',{suit:'sea',extra:'glasses',dye:'grey'}]},
 night:[
- ['guard',{name:'Walt',who:'walt',keys:'staff',path:[[23.4,37.6],[32,31],[41,26.5],[32,18.6]]}],
- ['guard',{name:'Ray',who:'ray',keys:'staff',path:[[2,10.2],[31,10.2],[62,10.2],[31,10.2]]}],
- ['guard',{name:'Gus',who:'gus',keys:'staff',path:[[10,27],[10,34],[17.8,40],[21.4,27]]}],
- ['guard',{name:'Earl',who:'earl',path:[[54,22.4],[54,32.6],[46,38],[45.8,18]]}],
- ['guard',{name:'Clyde',who:'clyde',path:[[-4,38],[-4,-4],[24,-5],[-4,-4]]}],
- ['guard',{name:'Otis',who:'otis',keys:'steel',on:1,path:[[48,10.4],[55,14],[62,11.5],[55,11]]}],
- ['guard',{name:'Hank',who:'hank',keys:'steel',desk:true,on:1,path:[[7.5,13.5,Math.PI]]}],
- ['guard',{name:'Pete',who:'pete',keys:'staff',on:1,path:[[24,22],[34.5,28],[45,22],[32,18.6]]}],
- ['guard',{name:'Lyle',who:'lyle',keys:'staff',on:1,path:[[2,10.2],[23,10.2],[44,10.2],[23,10.2]]}],
- ['guard',{name:'Moss',who:'moss',on:1,path:[[20.8,22],[10,30],[24.4,35.5],[43.4,35.8]]}],
- ['civ',{name:'the night clerk',who:'clerk',on:1,staff:1,path:[[45,7.6,Math.PI]]}]],
+ ['guard',{name:'Walt',who:'walt',keys:'staff',path:[[28,37],[22.4,43],[10,41.4],[10,30],[22.4,43],[38,39]]}],
+ ['guard',{name:'Earl',who:'earl',path:[[50,37.6],[50,28],[50,12.4],[38,8],[50,12.4],[50,28]]}],
+ ['guard',{name:'Gus',who:'gus',keys:'staff',path:[[33,19],[33,31],[27,31],[27,19]]}],
+ ['guard',{name:'Pete',who:'pete',keys:'staff',path:[[22.4,8],[10,12.4],[10,18.6],[17,8]]}],
+ ['guard',{name:'Clyde',who:'clyde',path:[[-4,48],[-4,-4],[63,-4],[-4,-4]]}],
+ ['guard',{name:'Otis',who:'otis',keys:'steel',on:1,path:[[19.7,15.7],[40.3,15.7],[40.3,34.3],[19.7,34.3]]}],
+ ['guard',{name:'Hank',who:'hank',keys:'steel',desk:true,on:1,path:[[36,50,0]]}],
+ ['guard',{name:'Moss',who:'moss',on:1,path:[[9,17],[9,33.6],[9,40],[9,33.6]]}],
+ ['civ',{name:'the night cashier',who:'clerk',on:1,staff:1,path:[[32.4,30.4,Math.PI]]}]],
 day:[
- ['guard',{name:'Walt',who:'walt',keys:'staff',path:[[31,37.2,Math.PI],[41,26.5],[23.4,27]]}],
- ['guard',{name:'Otis',who:'otis',keys:'steel',on:1,path:[[48,10.4],[55,14],[62,11.5],[55,11]]}],
- ['guard',{name:'Hank',who:'hank',keys:'steel',desk:true,on:1,path:[[7.5,13.5,Math.PI]]}],
- ['guard',{name:'Ray',who:'ray',keys:'staff',path:[[45.8,18,Q,10],[54,22.4]]}],
- ['guard',{name:'Pete',who:'pete',keys:'staff',on:1,path:[[32,18.6,0,8],[45,22,Q,6],[24,22]]}],
- ...CASH.map(([l,x,z,q],i)=>['civ',{name:'a shop assistant',who:['shopgirl1','shopman1','shopgirl2','shopgirl3','shopman2'][i%5],on:l,staff:1,path:[[x-[0,1,0,-1][q]*.85,z-[1,0,-1,0][q]*.85,[0,Q,Math.PI,-Q][q]]]}]),
- ['civ',{name:'Mr Harlow',who:'harlow',on:1,staff:1,path:[[42.5,16.2,0,20],[44.8,13.2,0,8]]}],['civ',{name:'the vault clerk',who:'clerk',on:1,staff:1,path:[[57.4,7.6,Math.PI]]}],
- ['civ',{name:'a customer',who:'lady1',path:[[24.2,20.4,Q,8],[27.8,28.4,-Q,9],[41,26.5]]}],['civ',{name:'a customer',who:'gent1',path:[[10,27,0,9],[18.6,19.4,0,8]]}],['civ',{name:'a customer',who:'lady3',path:[[54,22.4,0,9],[45.8,20.4,Q,10]]}],['civ',{name:'a customer',who:'student',path:[[53.6,32.8,Math.PI,9],[46,36.2,Q,12]]}],['civ',{name:'a customer',who:'gent2',path:[[10,34,0,12],[18,34,-Q,8]]}],
- ['civ',{name:'a customer',who:'lady2',on:1,path:[[10,30,0,10],[20.6,34.6,0,8],[20.6,22]]}],['civ',{name:'a customer',who:'widow',on:1,path:[[45,25.6,0,10],[52,25.4,Math.PI,9]]}],['civ',{name:'a customer',who:'banker',on:1,path:[[43.2,28.2,0,10],[48,28.2]]}],
- ['civ',{name:'a passer-by',who:'doctor',path:[[-6,45.6],[66,45.6]]}],['civ',{name:'a passer-by',who:'singer',path:[[58,46.2],[2,46.2]]}]],
-public:['street','alley','court','porch','hall','mens','toys','jewels','radio','books','gallery','gowns','hats','furs','tea','fitting','ladies','gents','well1_0','well1_1'],
-plates:['hall','mens','jewels','gallery','kitchen'],guarded:['vault','lobby','deposit','count','security','guards'],alarms:['jewels'],keyRoom:'manager',
-floors:{hall:'floor',porch:'floor',jewels:'carpet',gowns:'carpet',furs:'carpet',manager:'carpet',tea:'lino',lobby:'floor',security:'boards',guards:'boards',staff:'lino'},
-sun:['street','hall','porch','toys','mens','books','radio'],
-dress(){const [X,Z]=this.levels[1].at,sign=(t,x,z,q,y,w,h,o)=>signAt(t,x,z,q,y,w,h,o);stand('chandelier',32,27,0,1.15,4.78);stand('chandelier',X+32,Z+24,0,.8,3.78)
- signAt("Harlow's",32,44.32,0,3.55,5.6,1.15,{bg:'red',lit:1});archSigns(['hall','mens','toys','jewels','radio','books','gallery','gowns','hats','furs','tea','fitting'])
- const f=new Faces,aw=(x0,x1,y)=>{const n=Math.round((x1-x0)/.36);for(let i=0;i<n;i++){const a=x0+(x1-x0)*i/n,b=x0+(x1-x0)*(i+1)/n,k=i%2?'cream':'red';f.quad(k,[a,y,44.32],[b,y,44.32],[b,y-.55,45.42],[a,y-.55,45.42],[0,.89,.45]);f.quad(k,[a,y-.02,44.32],[b,y-.02,44.32],[b,y-.57,45.42],[a,y-.57,45.42],[0,-.89,-.45]);f.quad(k,[a,y-.55,45.42],[b,y-.55,45.42],[b,y-.78,45.42],[a,y-.78,45.42],[0,0,1]);f.quad(k,[a,y-.55,45.41],[b,y-.55,45.41],[b,y-.78,45.41],[a,y-.78,45.41],[0,0,-1])}};aw(1.2,18.8,3.86);aw(45.2,62.8,3.86);aw(20.6,28.4,4.36);aw(35.6,43.4,4.36);ROOM.street.add(f.mesh())},
-say:{alarm:'A clerk has pressed the silent alarm',boxes:'The manager keeps the key. A bullet opens it too',steel:'Steel. Otis or the desk guard has the key',night:'Ten guards on two floors, fuller vault, 15% more in every bag',day:'Five guards, a full shop, the front doors open'},
-late(at){const v=at(1,55,9);return{entry:{side:[-3.2,20],back:[20.6,-3.4],roof:[...at(1,30.2,10.3),Math.PI],cellar:[4,5,Math.PI]},marks:{ask:[[10,23],[54,17],[32,27],at(1,55,13),at(1,32,26)],keys:[['steel key: Otis, Hank',...at(1,55,14.8)],['box keys',...at(1,42.5,15)],['phones',...at(1,25.5,14.2)],['screens',...at(1,7.6,14.8)]]},vault:{x:v[0],z:v[1],room:'lobby'},phones:[[40.5,7.6],[24,14]].map((p,i)=>at(i,...p)),publicPhone:at(0,24,14),tills:CASH.map(([l,x,z,q])=>at(l,x+[.1,0,-.1,0][q],z+[0,-.1,0,.1][q],(q+2)%4,1.03)),hang:[[0,23.2,17-5.6+.16],[0,41.4,11.56],[1,23.2,17.16],[1,40.4,17.16]].map(([l,x,z])=>['lift',...at(l,x,z),0,.01]),hangIn:['hall','mens','jewels','gallery','gowns','furs','tea','manager','lobby','offices','north']}}})}
+ ['guard',{name:'Walt',who:'walt',keys:'staff',path:[[30,49.6,Math.PI],[22.4,43]]}],
+ ['guard',{name:'Earl',who:'earl',path:[[50,28,0,12],[50,18.6,Math.PI,9]]}],
+ ['guard',{name:'Otis',who:'otis',keys:'steel',on:1,path:[[19.7,15.7],[40.3,15.7],[40.3,34.3],[19.7,34.3]]}],
+ ['guard',{name:'Hank',who:'hank',keys:'steel',desk:true,on:1,path:[[36,50,0]]}],
+ ...CASH.map(([x,z,q],i)=>['civ',{name:'a shop assistant',who:['shopgirl1','shopman1','shopgirl2','shopgirl3','shopman2'][i%5],staff:1,path:[[x-[0,1,0,-1][q]*.85,z-[1,0,-1,0][q]*.85,[0,Q,Math.PI,-Q][q]]]}]),
+ ['civ',{name:'the jeweller',who:'shopman2',staff:1,path:[[46.5,23,0,12],[46.5,22.6,Math.PI,9]]}],['civ',{name:'Mr Harlow',who:'harlow',staff:1,path:[[33,36.6,0,20],[27,36.6,0,14]]}],['civ',{name:'the cashier',who:'clerk',on:1,staff:1,path:[[32.4,30.4,Math.PI]]}],
+ ['civ',{name:'a customer',who:'lady1',path:[[28,41.4,Q,8],[33,39.6,Q,9]]}],['civ',{name:'a customer',who:'gent1',path:[[10,22.4,0,9],[10,30,0,8]]}],['civ',{name:'a customer',who:'lady3',path:[[50,26.4,-Q,11],[50,19.4,Q,10]]}],['civ',{name:'a customer',who:'student',path:[[22.4,8,Q,9],[36,12.6,0,12]]}],['civ',{name:'a customer',who:'gent2',path:[[10,41.4,0,12],[17.6,43,-Q,8]]}],
+ ['civ',{name:'a customer',who:'lady2',path:[[50,12.4,0,10],[42.4,8,0,8]]}],['civ',{name:'a customer',who:'widow',path:[[30,29.4,Math.PI,12],[30,20.6,0,9]]}],['civ',{name:'a customer',who:'banker',path:[[50,37.6,0,10],[42.4,43]]}],
+ ['civ',{name:'a passer-by',who:'doctor',path:[[-6,53.6],[62,53.6]]}],['civ',{name:'a passer-by',who:'singer',path:[[58,54.6],[2,54.6]]}]],
+plan:{start:[33.4,54.6],truck:[29.8,57.4],posts:[[4,57.4],[17,54.2],[46,54.2],[56,54.2],[24.2,25],[35.8,25],[-4,26],[10,-6],[40,-6],[62,40]]},
+public:['street','alley','hall','toys','radio','gowns','mens','jewels','books','tea','court','patio','well0_1','well1_1'],
+plates:['hall','mens','jewels','ring'],guarded:['cash','count','security','guards'],alarms:['jewels'],keyRoom:'security',
+floors:{hall:'floor',jewels:'carpet',gowns:'carpet',mens:'boards',books:'boards',radio:'lino',toys:'lino',tea:'lino',patio:'paving',security:'boards',guards:'boards',staff:'lino',cash:'lino',count:'boards',landing:'concrete',display:'boards'},
+sun:['street','hall','books','tea','patio'],
+dress(){stand('chandelier',30,42.4,0,1.1,4.58);signAt("Harlow's",30,52.32,0,3.95,6.4,1.15,{bg:'red',lit:1});archSigns(['hall','mens','toys','jewels','radio','books','gowns','tea'])
+ const f=new Faces,aw=(x0,x1,y)=>{const n=Math.round((x1-x0)/.36);for(let i=0;i<n;i++){const a=x0+(x1-x0)*i/n,b=x0+(x1-x0)*(i+1)/n,k=i%2?'cream':'red',z=52.32;f.quad(k,[a,y,z],[b,y,z],[b,y-.55,z+1.1],[a,y-.55,z+1.1],[0,.89,.45]);f.quad(k,[a,y-.02,z],[b,y-.02,z],[b,y-.57,z+1.1],[a,y-.57,z+1.1],[0,-.89,-.45]);f.quad(k,[a,y-.55,z+1.1],[b,y-.55,z+1.1],[b,y-.78,z+1.1],[a,y-.78,z+1.1],[0,0,1]);f.quad(k,[a,y-.55,z+1.09],[b,y-.55,z+1.09],[b,y-.78,z+1.09],[a,y-.78,z+1.09],[0,0,-1])}};aw(1.2,18.8,3.96);aw(41.2,55.8,3.96);ROOM.street.add(f.mesh())},
+say:{alarm:'The jeweller has pressed the silent alarm',boxes:'',steel:'Steel, with an electric lock. Otis or the desk guard has the key. Or cut the power',night:'Eight guards round one court, the takings of the day still in the cellar',day:'Four guards, a full shop, every door open'},
+late(at){const v=at(1,30,24);return{entry:{side:[-3.2,25],back:[...at(1,4,45),0],roof:[30,28.4,0]},vault:{x:v[0],z:v[1]-.2,room:'ring'},phones:[[45.4,9],at(1,21,48)],publicPhone:[38.4,35.4],tills:CASH.map(([x,z,q])=>[x+[.1,0,-.1,0][q],z+[0,-.1,0,.1][q],(q+2)%4,1.03]),
+ fuses:[[.16,14.6,1,['toys','radio','gowns','mens'],'the north side'],[59.84,35.4,3,['jewels','tea','hall','books'],'the street side'],[...at(1,.16,50),1,['ring','cash','count','security','guards','staff'],'the cash office']],
+ marks:{ask:[[30,43],[50,25],[10,25],[30,21],at(1,30,15.8),at(1,30,27)],keys:[['steel key: Otis, Hank',...at(1,30,34.4)],['screens',...at(1,36,48)]]},hangIn:['hall','mens','jewels','gowns','tea','radio','books','ring','staff']}}})}
