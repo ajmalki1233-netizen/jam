@@ -34,7 +34,7 @@ function picture(name){if(pics[name])return pics[name];const N=160,rt=new THREE.
 
 // ---- gauges
 let beltKey='',promptT=''
-function hud(){const o=BELT[held]==='tool'&&aimOre(3),T=TOOLS[G.tool];if(BELT[held]==='tool'){const t=strike(camera.position,dir,3),y=camera.position.y+dir.y*t;reticle(o&&(t<0||o[1]<t+.35)?ORE[o[0].kind].need>T.power?'no':'ore':t>0&&T.power<rockAt(y)?'no':t>0?'near':'')}else reticle('');setText($('#money'),cashText(G.money-(sale?.due||0)));setText($('#load'),G.load.length+'/'+GEAR.sack.value[G.sack]);setText($('#feet'),Math.round(depthOf(me.p.y)*FEET)+' FT')
+function hud(){const o=BELT[held]==='tool'&&aimOre(3),T=TOOLS[G.tool];if(BELT[held]==='tool'){const t=strike(camera.position,dir,3),y=camera.position.y+dir.y*t;reticle(o&&(t<0||o[1]<t+.35)?ORE[o[0].kind].need>T.power?'no':'ore':t>0&&T.power<rockAt(y)?'no':t>0?'near':'')}else reticle('');setText($('#money'),cashText(G.money-(sale?.due||0)));setText($('#load'),G.load.length+'/'+GEAR.sack.value[G.sack]);marks();setText($('#feet'),Math.round(depthOf(me.p.y)*FEET)+' FT')
  const a=G.air/GEAR.tank.value[G.tank];$('#air').style.setProperty('--a',(-104+208*a+(a<.22?rnd(3,-3):0)).toFixed(1)+'deg');$('#air').classList.toggle('low',a<.22)
  rayKick*=.86;const near3=U.zoneKind.value.some((k,i)=>k===3&&tmp.set(U.zone.value[i].x,U.zone.value[i].y,U.zone.value[i].z).distanceTo(me.p)<U.zone.value[i].w*2.6);$('#ray').classList.toggle('off',!near3);if(near3)$('#ray').style.setProperty('--a',(-78+rayKick*(me.zone===3?130:45)+rnd(4,-4)).toFixed(1)+'deg')
  const h=me.zone===1?.06:me.zone===2?.97:.38;$('#heat').classList.toggle('off',me.zone!==1&&me.zone!==2);$('#heat').style.setProperty('--h',h)
@@ -110,6 +110,15 @@ let pending=null
 function openSign(o){pending=o;setMode('sign');$('#words').value='';setTimeout(()=>$('#words').focus(),30)}
 $('#writing').onsubmit=e=>{e.preventDefault();const t=$('#words').value.trim();if(t&&pending){pending.text=t;keep(build(pending));tally('sign');sound('plant');pending=null}else dropSign();resume()}
 function dropSign(){if(pending){G.stock.sign++;pending=null}}
+
+// every sign flies a little flag you can see through the rock; off screen it waits on a ring round the middle, on the side to turn to
+function marks(){const box=$('#marks'),w=innerWidth/2,h=innerHeight/2,put=[];camera.updateMatrixWorld()
+ const list=props.filter(o=>o.t==='sign').map(o=>({o,far:Math.hypot(o.x-me.p.x,o.y-me.p.y,o.z-me.p.z)})).filter(s=>s.far>3.5).sort((a,b)=>a.far-b.far)
+ while(box.children.length<list.length)box.insertAdjacentHTML('beforeend','<div><svg viewBox="0 0 20 24"><path d="M4 23V2"/><path d="M4 3h14l-5 5 5 5H4z"/></svg><b></b></div>')
+ ;[...box.children].forEach((e,i)=>{const s=list[i];e.hidden=!s;if(!s)return;const v=tmp.set(s.o.x,s.o.y+1.2,s.o.z).applyMatrix4(camera.matrixWorldInverse),m=camera.projectionMatrix.elements
+  let x=v.z<0?v.x/-v.z*m[0]*w:1e9,y=v.z<0?-v.y/-v.z*m[5]*h:0;if(Math.abs(x)>w*.66||y>h*.42||y<-h*.6){const dx=v.x,dy=Math.abs(v.x)+Math.abs(v.y)<.01?-1:v.y,k=1/Math.hypot(dx/(w*.66),dy/(h*(dy<0?.42:.6)));x=dx*k;y=-dy*k}
+  while(put.some(q=>Math.abs(q[0]-x)<h*.3&&Math.abs(q[1]-y)<h*.13))y-=h*.15
+  put.push([x,y]);e.style.transform='translate('+(w+x|0)+'px,'+(h+y|0)+'px)';e.style.opacity=Math.hypot(x,y)<h*.14?.35:1;setText(e.lastChild,s.o.text+' '+Math.round(s.far*FEET)+' FT')})}
 
 // ---- keys and mouse
 function lock(){const r=renderer.domElement.requestPointerLock?.();r?.catch?.(()=>{})}
