@@ -5,7 +5,7 @@ const noiseTex=(()=>{const n=256,d=new Uint8Array(n*n*4),r=new Uint8Array(n*n);l
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const o=(y*n+x)*4;d[o]=r[y*n+x];d[o+1]=r[(y+17&255)*n+(x+37&255)];d[o+2]=r[(y+91&255)*n+(x+53&255)];d[o+3]=255}
  const t=new THREE.DataTexture(d,n,n);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=t.minFilter=THREE.LinearFilter;t.needsUpdate=true;return t})()
 const U={mood:{value:new THREE.Color(.045,.038,.055)},scar:{value:[...Array(SCARS)].map(()=>new THREE.Vector4(0,0,0,-99))},scarSize:{value:1},scarN:{value:[...Array(SCARS)].map(()=>new THREE.Vector4(0,1,0,-1))},ghost:{value:1},lampOn:{value:1},time:{value:0},fine:{value:1},noiseTex:{value:noiseTex},paint:{value:null},lamp:{value:new THREE.Vector3},lampDir:{value:new THREE.Vector3(0,0,-1)},lampColor:{value:new THREE.Color(1,.92,.80)},lampReach:{value:20},
- day:{value:1},sun:{value:new THREE.Vector3(.55,.62,.35).normalize()},skyTone:{value:new THREE.Color(.93,.80,.62)},lightPos:{value:[...Array(LIGHTS)].map(()=>new THREE.Vector4(0,0,0,0))},lightColor:{value:[...Array(LIGHTS)].map(()=>new THREE.Color)},
+ day:{value:1},dusk:{value:1},sun:{value:new THREE.Vector3(.55,.62,.35).normalize()},skyTone:{value:new THREE.Color(.93,.80,.62)},lightPos:{value:[...Array(LIGHTS)].map(()=>new THREE.Vector4(0,0,0,0))},lightColor:{value:[...Array(LIGHTS)].map(()=>new THREE.Color)},
  zone:{value:[...Array(ZONES)].map(()=>new THREE.Vector4(0,0,0,0))},zoneKind:{value:new Float32Array(ZONES)}}
 const glslShared=`
 // smoothstep that runs downwards: with reversed edges the built-in one is undefined
