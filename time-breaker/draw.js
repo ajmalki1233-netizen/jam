@@ -234,14 +234,35 @@ function effects(){
   }
   c.globalAlpha=1
 }
+// The title has a clock of its own on the moon. Every few seconds time stops, everything hangs in the air, and then it snaps loose.
+const titleTime={at:0,last:0,rate:1,cold:0,wave:9,hold:0,back:0,next:5,
+  stop(){this.hold=9;this.wave=0},rewind(){this.back=1;this.wave=0;this.hold=0;this.next=6},
+  step(t){
+    const dt=min(.05,max(0,t-this.last));this.last=t;this.wave+=dt
+    if(matchMedia('(prefers-reduced-motion:reduce)').matches){this.at+=dt;return}
+    if(this.back>0){this.back-=dt;this.rate=-16*min(1,this.back*2)}
+    else if(this.hold>0){this.hold-=dt;this.rate=0;if(this.hold<=0){this.rate=11;this.wave=0;this.next=7}}
+    else{this.rate+=(1-this.rate)*(1-Math.exp(-5*dt));if((this.next-=dt)<=0){this.hold=1.7;this.wave=0}}
+    this.cold+=((this.hold>0?1:0)-this.cold)*(1-Math.exp(-14*dt));this.at+=dt*this.rate
+  }}
+function moonClock(t){
+  const x=1306,y=281,r=176,a=.22+.78*titleTime.cold,face=titleTime.cold>.5?ice:gold
+  for(let i=0;i<12;i++){const q=i*TAU/12,k=i%3?6:12;box(Math.round((x+cos(q)*r)/4)*4-k/2,Math.round((y+sin(q)*r)/4)*4-k/2,k,k,face)}
+  // Hands in steps of a pixel, the long one ticking like a real clock
+  const hand=(q,l,k)=>{for(let d=0;d<l;d+=k)box(Math.round((x+sin(q)*d)/4)*4-k/2,Math.round((y-cos(q)*d)/4)*4-k/2,k,k,d>l-k*3?white:face)}
+  const s=Math.floor(t)+min(1,(t%1+1)%1*7);hand(s*TAU/60+t*.9,140,8);hand(t*.075+4.1,88,12);box(x-10,y-10,20,20,white)
+  glow(x,y,250,titleTime.cold>.5?ice:'#72ceff',.25+.4*a)
+}
 function draw(t){
   c.setTransform(canvas.width/1672,0,0,canvas.height/941,0,0)
   c.imageSmoothingEnabled=false;c.clearRect(0,0,1672,941)
-  const titleView=!cover.hidden,time=titleView?t:clock
+  const titleView=!cover.hidden
+  if(titleView)titleTime.step(t)
+  const time=titleView?titleTime.at+40:clock
   if(titleView){
-    c.save();c.translate(1254,496)
+    moonClock(time);c.save();c.translate(1254,496)
     c.fillStyle='#070a1b';c.beginPath();c.ellipse(0,87,99,9,0,0,TAU);c.fill()
-    sprite(0,Math.floor(t*6),8,-1)
+    sprite(0,Math.floor(time*6),8,-1)
     glow(-38,-49,92,ice,.46);c.restore()
   }else{
     box(0,0,1672,941,'#04081a35')
@@ -255,7 +276,12 @@ function draw(t){
     else box(x,y,4,4,i%2?ice:gold)
   }
   c.globalAlpha=1
-  if(titleView)return
+  if(titleView){
+    if(titleTime.cold>.02&&!prefs.dim){c.globalAlpha=titleTime.cold*.2;box(0,0,1672,941,'#1c8fb4');c.globalAlpha=1}
+    // the wave that leaves the runner when time stops, and again when it breaks loose
+    if(titleTime.wave<.7){const k=titleTime.wave/.7;c.globalAlpha=(1-k)*(prefs.dim?.4:1);for(const [q,w] of [[1,10],[.93,4]])circle(1254,470,40+1500*k*q,titleTime.hold>0?ice:white,w);c.globalAlpha=1}
+    return
+  }
   c.translate(835,441);c.save()
   if(!prefs.low){
     const a=clock*.26

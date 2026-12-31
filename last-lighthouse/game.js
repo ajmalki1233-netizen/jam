@@ -1,5 +1,5 @@
 'use strict'
-const menu=document.querySelector('#menu'),hud=document.querySelector('#hud'),touch=document.querySelector('#touch')
+const menu=document.querySelector('#menu'),flare=document.querySelector('#flare'),hud=document.querySelector('#hud'),touch=document.querySelector('#touch')
 const strip=document.querySelector('#strip'),scope=document.querySelector('#scope'),notice=document.querySelector('#notice'),prompt=document.querySelector('#prompt'),lookHint=document.querySelector('#look'),guide=document.querySelector('#guide')
 let device=matchMedia('(pointer:coarse)').matches?'touch':'mouse'
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),mix=(a,b,t)=>a+(b-a)*t,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
@@ -140,19 +140,53 @@ function button(name,action,primary=false){
  const b=document.createElement('button');b.textContent=name;b.className=primary?'go':''
  b.onclick=()=>{unlock();sound('start');action()};menu.firstChild.append(b);return b
 }
-function title(){
+function title(back){
  state='title';clearMotion();for(const o of [...vessels,...beasts.flat()])o.visible=false
- show('title','<h1><img src="title.webp" alt="The Last Lighthouse"></h1>','<span class="lead">Stock the keeper’s cottage by day. Guide ships and guard the coast by night. Last as many nights as you can.'+(best?' <b>Your best: '+best+(best>1?' nights':' night')+'.</b>':'')+'</span>')
+ const nights=n=>n+(n>1?' nights':' night'),old=stored&&!data.ended
+ show('title','<h1><img src="title.webp" alt="The Last Lighthouse"></h1>','<span class="lead">'+(old?(data.phase==='night'?'Night ':'Day ')+data.day+', and the lamp is waiting.':'Keep the last light on a dark coast.')+(best?'<br>Your best: '+nights(best)+'.':'')+'</span>')
+ if(back!==true)menu.classList.add('fresh')
  if(!graphics){menu.firstChild.insertAdjacentHTML('beforeend','<p>WebGL is unavailable. Enable hardware acceleration or try another browser.</p>');return}
- if(stored&&!data.ended)button('Continue',()=>start(false),true)
- button('New watch',()=>stored?confirmNew():start(true),!stored)
- button('Settings',()=>options(title))
+ let first;if(old)first=button('Continue',()=>start(false),true)
+ const anew=button('New watch',()=>old?confirmNew():start(true),!old);first??=anew
+ button('Settings',()=>options(()=>title(true)))
+ if(stored||best)button('Erase data',confirmErase)
+ menu.querySelectorAll('button').forEach((b,i)=>b.style.setProperty('--n',i));first.focus({preventScroll:true})
+}
+function confirmErase(){
+ show('confirm','<h2>Put out the light for good?</h2>',(stored&&!data.ended?'Your watch on '+(data.phase==='night'?'night ':'day ')+data.day+', everything you built':'Everything you built')+(best?' and your best of '+best+(best>1?' nights':' night'):'')+' will be erased. There is no way to get it back.')
+ const keep=button('Keep everything',()=>title(true),true);button('Erase it all',eraseAll);keep.focus()
+}
+// An empty record is written over the old one, not just taken away: a signed-in player's account would put a missing save back.
+function eraseAll(){
+ try{localStorage.lastLighthouse=JSON.stringify({settings,best:0,data:null})}catch{}
+ let left=null;try{left=JSON.parse(localStorage.lastLighthouse||'null')}catch{}
+ if(left?.data||left?.best){show('confirm','<h2>Nothing was erased</h2>','This browser did not let the game change its save.');button('Back',()=>title(true),true);return}
+ data=fresh();best=0;stored=carry=tool=false;dusk=null
+ // The lamp dies, the coast goes black, and after a breath it is lit again for a new keeper.
+ show('confirm','');menu.className='out';sound('unfocus');lampOut=calm()?.6:3.2
+}
+let lampOut=0,titleTurn=2.2
+// The light itself, seen in the night air. Only the title shows it: in play the player stands behind it.
+const shaft=graphics&&(()=>{const m=new T.Mesh(new T.CylinderGeometry(13,.75,110,48,1,true).translate(0,55,0).rotateX(-Math.PI/2),new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{power:{value:0}},
+ vertexShader:'varying vec3 n,v;varying float d;void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-p.xyz;d=uv.y;gl_Position=projectionMatrix*p;}',
+ fragmentShader:'varying vec3 n,v;varying float d;uniform float power;void main(){float soft=abs(dot(normalize(n),normalize(v)));gl_FragColor=vec4(vec3(1.,.82,.5)*soft*soft*pow(max(0.,1.-d),2.2)*.55*power,1.);}'}));m.frustumCulled=false;m.visible=false;beam.add(m);return m})()
+// The title is a clear night. The great lamp turns, and every time it looks this way the picture and the letters catch it.
+function titleStep(dt){
+ night=.9;tight=0
+ if(lampOut>0){lampOut-=dt;flame*=Math.exp(-7*dt);if(lampOut<=0){lampOut=0;title()}}
+ else flame=mix(flame,1,1-Math.exp(-2.2*dt))
+ if(!calm())titleTurn-=dt*.46;beamYaw=wrap(titleTurn);beamTip=-.045
+ const here=Math.atan2(-camera.position.x,-camera.position.z),k=Math.max(0,Math.cos(wrap(beamYaw-here)))
+ shaft.visible=true;shaft.material.uniforms.power.value=flame
+ const on=lampHead.clone().project(camera);menu.style.setProperty('--lx',(50+50*on.x).toFixed(1)+'%');menu.style.setProperty('--ly',(50-50*on.y).toFixed(1)+'%')
+ menu.style.setProperty('--ray',(flame*(k**60+.18*k**6)).toFixed(3))
 }
 function confirmNew(){
  show('confirm','<h2>Start a new watch?</h2>','This replaces your saved run.')
- button('Start over',()=>start(true),true);button('Keep my watch',title)
+ button('Start over',()=>start(true),true);button('Keep my watch',()=>title(true)).focus()
 }
 function start(reset){
+ if(shaft)shaft.visible=false;menu.style.removeProperty('--ray');flare.className='';void flare.offsetWidth;flare.className='on';sound('ignite')
  if(carry&&!reset)data.crates++ // back to the dock, or going to the title would lose it
  carry=tool=false;if(reset){
    data=fresh();data.fast=settings.fast;data.left=duration().day;tide()
@@ -942,8 +976,8 @@ function input(dt){
 function frame(ms){
  keepUp(ms-last);const dt=Math.min(.05,(ms-last)/1000);last=ms
  input(dt);update(dt);frameTime=screen==='play'?dt:0
- if(screen==='title')clock+=dt
- if(screen==='play'||screen==='title'){stepMotion(dt,clock,night);stepWeather(dt)}
+ if(state==='title'&&graphics){if(screen!=='play')clock+=dt;titleStep(dt)}
+ if(screen==='play'||state==='title'){stepMotion(dt,clock,night);stepWeather(dt)}
  if(audio){bus.gain.setTargetAtTime(1.65*settings.master/100*(screen==='play'?1:.4),audio.currentTime,.08)}
  if(audio&&ms-ambienceAt>90){ambienceAt=ms;stepAmbience()}
  if(screen==='play'&&aim)compass()

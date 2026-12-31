@@ -101,7 +101,7 @@ void main(){vec3 n=normalize(vn);if(!gl_FrontFacing)n=-n;float dist=length(camer
  o=vec4(col,1.);}`.replace('U_SKY','smoothstep(-5.,-.2,vp.y)')})
 // where a thing would go: a pen sketch, cream when it fits and red when it does not
 const ghostMaterial=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,uniforms:U,transparent:true,depthWrite:false,side:THREE.DoubleSide,vertexShader:'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position/4000.,1.);}',fragmentShader:'precision highp float;uniform float ghost;out vec4 o;void main(){if(fract((gl_FragCoord.x+gl_FragCoord.y)/7.)>.42)discard;o=vec4(ghost<1.5?vec3(.97,.89,.72):vec3(.80,.24,.16),1.);}'})
-const makeInk=()=>{const cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1),mat=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,depthTest:false,depthWrite:false,uniforms:{pic:{value:null},deep:{value:null},noiseTex:U.noiseTex,px:{value:new THREE.Vector2},near:{value:.05},far:{value:400},tick:{value:0},faint:{value:0},feel:{value:new THREE.Vector4}},
+const makeInk=()=>{const cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1),mat=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,depthTest:false,depthWrite:false,uniforms:{pic:{value:null},deep:{value:null},noiseTex:U.noiseTex,px:{value:new THREE.Vector2},near:{value:.05},far:{value:400},tick:{value:0},faint:{value:0},feel:{value:new THREE.Vector4(0,0,0,0)}},
 vertexShader:`out vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}`,
 fragmentShader:`precision highp float;in vec2 u;out vec4 o;uniform sampler2D pic,deep,noiseTex;uniform vec2 px;uniform float near,far,tick;uniform vec4 feel;
 float z(vec2 p){float d=texture(deep,p).r;if(d<.1)d*=10.;return near*far/(far-d*(far-near));} // the first tenth of the depth belongs to the hands

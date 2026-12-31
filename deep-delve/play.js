@@ -125,7 +125,7 @@ function marks(){const box=$('#marks'),w=innerWidth/2,h=innerHeight/2,put=[];cam
 // ---- keys and mouse
 function lock(){const r=renderer.domElement.requestPointerLock?.();r?.catch?.(()=>{})}
 function resume(){unlock();setMode('play');lock();document.activeElement?.blur?.();hud()}
-function pause(){if(mode!=='play')return;setMode('pause');$('#go').textContent='Back to work';$('#fresh').hidden=false;$('#note').textContent='Your mine is saved. Deepest: '+G.best+' ft. '+clock()+' played.';save()}
+function pause(){if(mode!=='play')return;setMode('pause');$('#go').textContent='Back to work';$('#note').textContent='Your mine is saved. Deepest: '+G.best+' ft. '+clock()+' played.';save()}
 addEventListener('keydown',e=>{if(mode==='sign'){if(e.code==='Escape'){dropSign();resume()}return}if(mode==='spell'){if(/^(Escape|KeyE|Space|Enter)$/.test(e.code)&&!e.repeat){e.preventDefault();hurry()}return}if(e.code==='Escape'){if(/^(shop|sell|bag|page|magic)$/.test(mode))resume();return}
  if(mode==='bag'){if(/^(Tab|KeyB)$/.test(e.code)){e.preventDefault();if(!e.repeat)resume()}return}
  if(/^(shop|sell|page|magic)$/.test(mode)){if(e.code==='KeyE'&&!e.repeat)resume();return}if(mode!=='play')return;if(/^(Arrow|Space|Digit|Tab)/.test(e.code)||e.ctrlKey)e.preventDefault();keys[e.code]=true;if(e.repeat)return
@@ -140,7 +140,6 @@ addEventListener('mouseup',e=>{if(e.button===0)holding=false});addEventListener(
 addEventListener('mousemove',e=>{if(mode!=='play'||!document.pointerLockElement)return;const k=.0021*settings.mouse,x=clamp(e.movementX,-300,300),y=clamp(e.movementY,-300,300);me.yaw-=x*k;me.pitch=clamp(me.pitch-y*k*(shared.invert?-1:1),-1.54,1.54);turned.x+=x;turned.y+=y})
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&mode==='play')pause()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();save()}});addEventListener('pagehide',()=>save())
-// kept apart from the other settings: it belongs to this computer
 function showLook(){$('#sharp').value=pretty;fill($('#sharp'))}
 $('#sharp').oninput=e=>{pretty=chosen=+e.target.value;fill(e.target);window.jamSettings?.set('deep-delve','graphics',pretty*2);resize()}
 const fill=e=>e.style.setProperty('--v',(e.value-e.min)/(e.max-e.min));for(const e of document.querySelectorAll('#set input'))e.addEventListener('input',()=>fill(e))
@@ -162,12 +161,23 @@ function mend(o){const f=FRESH(),num=a=>Array.isArray(a)&&a.length>2&&a.every(Nu
  f.placed=f.placed.filter(q=>q&&STOCK[q.t]&&q.t!=='pipe'&&num([q.x,q.y,q.z]));for(const q of f.placed)if(q.path&&!(Array.isArray(q.path)&&q.path.length>4&&q.path.length<22&&q.path.every(v=>Number.isFinite(v)&&Math.abs(v)<7)))delete q.path;f.pipe=f.pipe.filter(num);f.stations=f.stations.filter(num);if(!num(f.at)||f.at.length<4)f.at=null;return f}
 let sure=0
 function world(ground){endSale();clearMagic();gone=new Set(G.gone);for(const o of props)toss(o.g,o.path);props.length=0;for(const o of loose)scene.remove(o.m);loose.length=0;dirty.clear();for(const b of bombs)scene.remove(b.m);bombs.length=cards.length=0;flash=null;me.fuel=null;me.climb=over=null;rise=0;rigSum=0;G.sites??=planSites(G.seed,ground);G.caves??=planCaves(G.seed,ground,G.sites);startGround(G.seed,ground,G.sites,G.caves);startWild();buildSites();chute.n=wick.n=0;buildCamp();buildFar();for(const s of G.placed)build({...s}).src=s;drawPipe();wield();handWear(G.suit);me.harm=0;me.yaw=.0;me.pitch=-.12;goTo(0,null,1);touch=null;jobs()}
-$('#go').onclick=()=>{const first=mode==='title';if(first){unlock();if(G.at)goTo(...G.at.slice(0,3)),me.yaw=G.at[3];else goTo(0,null,1);$('#logo').style.width='calc(var(--u)*44)'}sound('click');resume()
- if(first)setTimeout(()=>tell('hello','Aim at the ground and hold the mouse button. There is copper down there. Your jobs are in the top left corner.'),900)}
-$('#fresh').onclick=async()=>{if(Date.now()>sure){sure=Date.now()+4000;$('#fresh').textContent='Really lose this mine?';setTimeout(()=>$('#fresh').textContent='New mine',4000);return}sure=0;setMode('title');await wipe();G=FRESH();world();$('#fresh').hidden=true;$('#note').textContent='';$('#go').textContent='Dig in'}
+$('#go').onclick=()=>{const first=mode==='title';if(first){unlock();iris();if(G.at)goTo(...G.at.slice(0,3)),me.yaw=G.at[3];else goTo(0,null,1)}sound('click');resume()
+ if(first)setTimeout(()=>mode==='play'&&tell('hello','Aim at the ground and hold the mouse button. There is copper down there. Your jobs are in the top left corner.'),900)}
+// ---- the title card. The film opens in a circle, on the title and again on the mine
+function iris(){const c=document.body.classList;c.add('closed','cut');void $('#iris').offsetWidth;c.remove('cut');const t=setInterval(()=>{if(!me.ready&&mode!=='title')return;clearInterval(t);c.remove('closed')},120)}
+function titleCard(){const old=!!G.at;ink.mat.uniforms.feel.value.w=0;setMode('title');document.body.classList.remove('opts');$('#go').textContent=old?'Back to work':'Dig in';$('#fresh').hidden=!old;$('#note').textContent=old?'Deepest: '+G.best+' ft. '+cashText(G.money)+' in the purse.':'';iris();const l=$('#logo');l.style.animation='none';void l.offsetWidth;l.style.animation=''
+ setTimeout(()=>{if(mode!=='title')return;const b=l.getBoundingClientRect();for(const [x,y,k] of [[.12,.92,1.5],[.5,1,1.9],[.88,.92,1.5]])pop(b.left+b.width*x,b.top+b.height*y,1,k);sound('land',.8);sound('thud',.6)},760);$('#go').focus({preventScroll:true})}
+$('#leave').onclick=()=>{save();me.climb=null;goTo(0,null,1);sound('click');titleCard()}
+const opts=on=>{document.body.classList.toggle('opts',on);sound('page');$(on?'#sharp':'#opts').focus()},ask=on=>{if(blowing)return;$('#ask').inert=!on;$('#menu').inert=on;sound('page');$(on?'#keep':'#fresh').focus()}
+$('#opts').onclick=()=>opts(true);$('#done').onclick=()=>opts(false);$('#fresh').onclick=()=>ask(true);$('#keep').onclick=()=>ask(false)
+addEventListener('keydown',e=>{if(mode!=='title'||blowing)return;const step=e.code==='ArrowDown'||e.code==='ArrowRight'?1:e.code==='ArrowUp'||e.code==='ArrowLeft'?-1:0;if(e.code==='Escape'){if(!$('#ask').inert)ask(false);else if(document.body.classList.contains('opts'))opts(false)}else if(step&&document.activeElement.type!=='range'){const l=[...document.querySelectorAll(($('#ask').inert?'#menu':'#ask')+' button')].filter(b=>b.offsetParent),i=l.indexOf(document.activeElement);l[(i+step+l.length)%l.length]?.focus()}})
+// a fresh save is written over the old one, not only taken away: a signed-in player's account would put a missing save back
+let blowing=false
+$('#blow').onclick=async()=>{if(blowing)return;if(!stash('deepDelve',recall('deepDelve'))){$('#ask p').textContent='This browser does not let the game change its save. Nothing was erased.';return}blowing=true;const w=ms=>new Promise(r=>setTimeout(r,ms));$('#ask').classList.add('lit');sound('fuse');await w(700);$('#ask').classList.remove('lit');$('#ask').classList.add('gone');sound('boom');for(let i=0;i<9;i++)pop(innerWidth*rnd(.75,.25),innerHeight*rnd(.75,.25),i%3,rnd(4,2));await w(260);document.body.classList.add('closed');await w(720)
+ await wipe();G=FRESH();stash('deepDelve',G);world();$('#ask').classList.remove('gone');$('#ask').inert=true;$('#menu').inert=false;blowing=false;titleCard()}
 async function start(){await Promise.all([unpackReady,...[['Chango',art.big],['Boogaloo',art.text]].map(([n,u])=>new FontFace(n,'url('+u+')').load().then(f=>document.fonts.add(f))),loadPaint(groundPaint,stuffPaint,deepPaint)]);document.documentElement.style.setProperty('--nugget','url('+picture('gold')+')')
  const old=recall('deepDelve')
- if(old)G=mend(old);$('#fresh').hidden=!old;if(old){$('#go').textContent='Back to work';$('#note').textContent='Deepest: '+G.best+' ft'}
+ if(old)G=mend(old)
  world(old?await loadGround():undefined);{const s=new THREE.Scene;// kept on purpose: throwing one away would throw its program away too
-  for(const m of [cracked,hexMat,auraHand,auraRough,fxMat([1,1,1],[1,1,1]),xray(0)])s.add(new THREE.Mesh(new THREE.BoxGeometry,m));renderer.compile(s,camera)}renderer.setAnimationLoop(t=>frame(t))}
+  for(const m of [cracked,hexMat,auraHand,auraRough,fxMat([1,1,1],[1,1,1]),xray(0)])s.add(new THREE.Mesh(new THREE.BoxGeometry,m));renderer.compile(s,camera)}renderer.setAnimationLoop(t=>frame(t));document.body.classList.remove('load');titleCard()}
 start()

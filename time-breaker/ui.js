@@ -26,11 +26,11 @@ function unlock(){
 }
 function screen(id,html=''){
   mode=id;keys={};pointer={};input.fire=false;input.x=input.y=0
-  menu.innerHTML=html;menu.className=id==='title'?'title':['intro','pause','settings','result'].includes(id)?'panel':''
+  menu.innerHTML=html;menu.className=id==='title'?'title':['intro','pause','settings','result','erase'].includes(id)?'panel':''
   menu.querySelectorAll('h1,h2').forEach(heading)
   canvas.parentElement.classList.toggle('crt',prefs.crt)
   menu.hidden=id==='play';touch.hidden=!menu.hidden||!usingTouch
-  cover.hidden=id!=='title'&&!(id==='settings'&&back===title)
+  cover.hidden=!['title','erase'].includes(id)&&!(id==='settings'&&back!==pauseMenu)
   canvas.style.cursor='default'
 }
 function button(name,fn,primary=false,parent=menu){
@@ -39,9 +39,27 @@ function button(name,fn,primary=false,parent=menu){
   b.onclick=()=>{unlock();sound('ui');fn()}
   parent.append(b);return b
 }
-function title(){
-  screen('title','<h1>Time Breaker</h1>')
-  button('Play',intro,true);button('Settings',()=>settings(title))
+const clockText=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')
+const keep=()=>{try{localStorage.timeBreaker=JSON.stringify(prefs);return true}catch{return false}}
+function title(again){
+  const b=prefs.best
+  screen('title','<h1>Time Breaker</h1>'+(b?'<small>'+(b.won?'Clock restored in '+clockText(b.time):'Best: wave '+b.wave+' of '+waves.length)+'</small>':''))
+  if(!again)menu.classList.add('fresh')
+  const play=button('Play',leaveTitle,true);button('Settings',()=>settings(()=>title(true)))
+  if(b)button('Erase data',confirmErase)
+  ;[...menu.children].forEach((e,i)=>e.style.setProperty('--n',i));play.focus({preventScroll:true})
+}
+// Play stops the clock on the moon first, then the menu shatters.
+function leaveTitle(){
+  mode='leave';menu.className='title gone';sound('freeze');titleTime.stop(performance.now()/1000)
+  setTimeout(()=>{if(mode==='leave')intro()},prefs.dim?120:460)
+}
+function confirmErase(){
+  const b=prefs.best
+  screen('erase','<small>No way back</small><h2>Erase data</h2><div>Your record, '+(b.won?'the clock restored in '+clockText(b.time):'wave '+b.wave+' of '+waves.length)+', is erased for good.<br>Your settings stay as they are.</div>')
+  const row=document.createElement('div');row.className='actions';menu.append(row)
+  button('Keep it',()=>title(true),true,row).focus()
+  button('Erase it',()=>{delete prefs.best;if(!keep()){prefs.best=b;menu.querySelector('div').textContent='This browser does not let the game change its save. Nothing was erased.';return}sound('release');titleTime.rewind(performance.now()/1000);title(true)},false,row)
 }
 function controls(){
   const names=usingTouch?['Drag left half','Drag right half','Dash','Freeze • tap again','Swap','Pause']:pad.length?['Left stick','Right stick','A','X','RB','Start']:['W A S D','Mouse + left click','Space','Right click • again to release','Q or 1 / 2 / 3','Esc']
@@ -73,7 +91,7 @@ function settings(from){
       prefs[k]=slider?+el.value:el.checked
       fill();if(k==='graphics'){prefs.low=prefs.graphics<30;resize()}
       canvas.parentElement.classList.toggle('crt',prefs.crt)
-      try{localStorage.timeBreaker=JSON.stringify(prefs)}catch{}
+      keep()
       const [name,v]={graphics:['graphics',prefs.graphics/100],master:['volume',prefs.master/100],steady:['shake',prefs.steady?0:1]}[k]||[]
       if(name)window.jamSettings?.set('time-breaker',name,v)
     }
@@ -97,14 +115,17 @@ function choose(){
   sound('win')
 }
 function end(won){
+  const b=prefs.best,worth=o=>o?o.won?1e6-o.time:o.wave:0,run={won,wave:level+1,time:elapsed}
+  if(worth(run)>worth(b)){prefs.best=run;keep()}
   sound(won?'win':'lose')
-  screen('result','<small>Wave '+waveNumber()+' / '+waves.length+'</small><h2>'+(won?'Time restored':'Time fractured')+'</h2><p>Active time<b>'+Math.floor(elapsed/60)+':'+String(Math.floor(elapsed%60)).padStart(2,'0')+'</b></p><p>Constructs defeated<b>'+kills+'</b></p><p>Best queue<b>'+best+' / 8</b></p>')
+  screen('result','<small>Wave '+waveNumber()+' / '+waves.length+'</small><h2>'+(won?'Time restored':'Time fractured')+'</h2><p>Active time<b>'+clockText(elapsed)+'</b></p><p>Constructs defeated<b>'+kills+'</b></p><p>Best queue<b>'+best+' / 8</b></p>')
   button('Retry',restart,true);button('Title',title)
 }
 function escape(){
   if(mode==='play')pause()
   else if(mode==='pause')resume()
   else if(mode==='settings')back()
+  else if(mode==='erase')title(true)
   else if(mode==='intro')title()
 }
 onkeydown=e=>{
