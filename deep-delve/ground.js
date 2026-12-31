@@ -1,7 +1,7 @@
 'use strict'
 // The ground is a density field in metres (above 0 is solid) cut into chunks. The world is made from the seed; only chunks that were dug are saved.
 // groundCore also runs inside a worker, so it may use nothing from outside.
-function groundCore(seed){
+function groundCore(seed,sites=[]){
 const N=20,V=.4,S=N*V,PAD=3,P=N+PAD*2,P2=P*P,P3=P*P*P
 // noise
 const perm=new Uint8Array(512);{let s=seed>>>0||1;const r=()=>((s=Math.imul(s^s>>>15,1|s)+0x6D2B79F5|0,(s^s>>>14)>>>0)/4294967296),a=[...Array(256).keys()];for(let i=255;i>0;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}for(let i=0;i<512;i++)perm[i]=a[i&255]}
@@ -13,11 +13,13 @@ const hash=(x,y,z,k)=>{let h=seed;for(const q of [x,y,z,k]){h=Math.imul(h^q,2654
 const smooth=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)}
 // surface: a flat camp in the middle, dunes and low ridges around it
 function height(x,z){const far=smooth(9,45,Math.hypot(x,z));return noise(x*.021,7.3,z*.021)*5*far+noise(x*.07,1.7,z*.07)*(.35+far*.9)}
-// caverns sit on a coarse jittered grid, so two special ones never share a wall. kind: 0 plain, 1 cold, 2 hot, 3 radioactive
+// caverns sit on a coarse jittered grid, so two special ones never share a wall. kind: 0 plain, 1 cold, 2 hot, 3 radioactive, 4 mushrooms, 5 crystals
 const GX=44,GY=30
-function room(i,j,k){const depth=(j+.5)*GY;if(j>=0||hash(i,j,k,1)>.62)return null;const r=5+hash(i,j,k,2)*5.5,q=hash(i,j,k,3),kind=q<.17&&depth<-28?1:q<.32&&depth<-58?2:q<.45&&depth<-88?3:0
+function room(i,j,k){const depth=(j+.5)*GY;if(j>=0||hash(i,j,k,1)>.62)return null;const r=5+hash(i,j,k,2)*5.5,q=hash(i,j,k,3),kind=q<.17&&depth<-28?1:q<.32&&depth<-58?2:q<.45&&depth<-88?3:q>.84&&depth<-20?4:q>.7&&q<.84&&depth<-70?5:0
  return{id:i+','+j+','+k,x:(i+.3+hash(i,j,k,4)*.4)*GX,y:(j+.36+hash(i,j,k,5)*.28)*GY,z:(k+.3+hash(i,j,k,6)*.4)*GX,r,flat:.5+hash(i,j,k,7)*.25,turn:hash(i,j,k,8)*3.14,kind}}
-function rooms(x0,y0,z0,x1,y1,z1,reach){const out=[];for(let i=Math.floor((x0-20)/GX);i<=Math.floor((x1+20)/GX);i++)for(let j=Math.floor((y0-20)/GY);j<=Math.floor((y1+20)/GY);j++)for(let k=Math.floor((z0-20)/GX);k<=Math.floor((z1+20)/GX);k++){const r=room(i,j,k);if(r){const R=r.r*1.5+reach;if(r.x+R>x0&&r.x-R<x1&&r.y+R>y0&&r.y-R<y1&&r.z+R>z0&&r.z-R<z1)out.push(r)}}return out}
+// the lost camps and the Heart have rooms of their own
+const own=sites.map(([x,y,z],n)=>({id:'s'+n,x,y,z,r:n>7?9:4.8,flat:n>7?.75:.62,turn:hash(n,9,9,9)*3,kind:0,site:1}))
+function rooms(x0,y0,z0,x1,y1,z1,reach){const out=own.filter(r=>{const R=r.r*1.5+reach;return r.x+R>x0&&r.x-R<x1&&r.y+R>y0&&r.y-R<y1&&r.z+R>z0&&r.z-R<z1});for(let i=Math.floor((x0-20)/GX);i<=Math.floor((x1+20)/GX);i++)for(let j=Math.floor((y0-20)/GY);j<=Math.floor((y1+20)/GY);j++)for(let k=Math.floor((z0-20)/GX);k<=Math.floor((z1+20)/GX);k++){const r=room(i,j,k);if(r){const R=r.r*1.5+reach;if(r.x+R>x0&&r.x-R<x1&&r.y+R>y0&&r.y-R<y1&&r.z+R>z0&&r.z-R<z1)out.push(r)}}return out}
 function density(x,y,z,h,list){let d=h-y
  if(d<-1.3)return d
  d+=noise(x*.9,y*.9,z*.9)*.16
@@ -28,7 +30,7 @@ function density(x,y,z,h,list){let d=h-y
   if(wide>.04){const a=noise(x*.043,y*.062,z*.043),b=noise(x*.043+31.4,y*.062-17.7,z*.043+5.2),w=.115*smooth(.04,.2,wide)*smooth(7,14,deep);d=Math.min(d,(Math.sqrt(a*a+b*b)-w)*13+noise(x*.45,y*.45,z*.45)*.55)}}
  for(const r of list){const c=Math.cos(r.turn),s=Math.sin(r.turn),dx=x-r.x,dy=y-r.y,dz=z-r.z,u=(dx*c+dz*s)/1.35,w=dz*c-dx*s,q=Math.sqrt(u*u+w*w+(dy/r.flat)*(dy/r.flat))
   if(q>r.r*1.5+2)continue;const lump=noise(x*.16,y*.2,z*.16)*3.2+noise(x*.42,y*.42,z*.42)*.8
-  d=Math.min(d,Math.max((q-r.r+lump)*.75,(r.y-r.r*r.flat*.55+noise(x*.2,3,z*.2)*1.6-y)))}
+  d=Math.min(d,Math.max((q-r.r+lump)*.75,(r.y-r.r*r.flat*.55+noise(x*.2,3,z*.2)*(r.site?.3:1.6)-y)))}
  if(d<2.5&&deep>5){const s=y*1.15+x*.22+noise(x*.12,y*.1,z*.12)*3,f=s-Math.floor(s);d+=(f<.75?f/.75:(1-f)/.25)*.42-.2;d+=Math.abs(noise(x*.55+3,y*.55,z*.55))*.7-.2}// ledges and blunt broken faces
  return d}
 const at=(x,y,z)=>density(x,y,z,height(x,z),rooms(x,y,z,x,y,z,3))
@@ -48,10 +50,11 @@ function mesh(v,cx,cy,cz){const pos=[],nrm=[],aux=[],idx=[],ox=(cx*N-PAD)*V,oy=(
  for(let k=PAD;k<hi;k++)for(let j=PAD;j<hi;j++)for(let i=PAD;i<hi;i++){const o=i+j*P+k*P2,a=v[o]>0;for(const [s,p,q] of [[1,P,P2],[P,P2,1],[P2,1,P]]){if(a===(v[o+s]>0))continue;const A=cellOf[o],B=cellOf[o-p],C=cellOf[o-p-q],D=cellOf[o-q];a?idx.push(A,B,C,A,C,D):idx.push(A,C,B,A,D,C)}}
  return idx.length?{pos:new Float32Array(pos),nrm:new Int8Array(nrm),aux:new Uint8Array(aux),idx:pos.length/3<65536?new Uint16Array(idx):new Uint32Array(idx)}:null}
 // what is hidden in a chunk: ore veins in the rock, ore and growths on cave walls. Always taken from the untouched world, so digging never moves them
-const ORES=[['copper',-5,45],['amethyst',12,75],['silver',26,115],['gold',50,1e9],['emerald',78,1e9],['ruby',112,1e9],['diamond',155,1e9],['starstone',225,1e9]]
-function pick(depth,h){let sum=0;const w=ORES.map(([n,a,b],i)=>{const v=depth<a?0:Math.min(1,.25+(depth-a)/30)*(depth>b?Math.max(0,1-(depth-b)/30):1)*(i>2?Math.max(.12,1-Math.max(0,depth-a-60)/160):1)*(i>6?.3:i>5?.5:1);sum+=v;return v});h*=sum;for(let i=0;i<w.length;i++)if((h-=w[i])<0)return ORES[i][0];return'copper'}
+// name, from, to, how common
+const ORES=[['copper',-5,45,1],['amethyst',12,75,1],['silver',26,115,1],['opal',36,110,.7],['gold',50,200,.8],['emerald',78,250,.8],['sapphire',98,310,.6],['ruby',112,400,.7],['diamond',155,1e9,.5],['ammonite',165,225,.9],['starstone',222,1e9,.4],['nightglass',300,1e9,.35],['heartstone',400,1e9,.25]]
+function pick(depth,h){let sum=0;const w=ORES.map(([n,a,b,w])=>{const v=depth<a?0:Math.min(1,.25+(depth-a)/30)*(depth>b?Math.max(0,1-(depth-b)/30):1)*w;sum+=v;return v});h*=sum;for(let i=0;i<w.length;i++)if((h-=w[i])<0)return ORES[i][0];return'copper'}
 const zoneOf=(x,y,z,list)=>{let k=0,b=1;for(const r of list)if(r.kind){const q=Math.hypot((x-r.x)*.8,(y-r.y)*1.3,(z-r.z)*.8)/(r.r*1.35+1.5);if(q<b){b=q;k=r.kind}}return k}
-const SPECIAL=[0,'frostite','emberstone','glowstone']
+const SPECIAL=[0,'frostite','emberstone','glowstone','moonpearl','roselite']
 function hidden(cx,cy,cz){const out=[],ox=cx*S,oy=cy*S,oz=cz*S,list=rooms(ox,oy,oz,ox+S,oy+S,oz+S,6),H=(i,k)=>hash(cx*7+i,cy*13+k,cz*11+i*3,40+k),D=(x,y,z)=>density(x,y,z,height(x,z),list)
  const camp=cy===-1&&Math.abs(cx+.5)<2&&Math.abs(cz+.5)<2,veins=camp?6:3;let n=0
  for(let i=0;i<veins;i++){let x=ox+H(i,1)*S,y=oy+H(i,2)*S,z=oz+H(i,3)*S;const a=H(i,4)*6.28,t=(H(i,5)-.5)*1.6,dx=Math.cos(a)*Math.cos(t),dy=Math.sin(t),dz=Math.sin(a)*Math.cos(t),len=2+H(i,6)*4|0,zone=zoneOf(x,y,z,list),kind=zone&&H(i,8)<.6?SPECIAL[zone]:pick(height(x,z)-y,H(i,7))
@@ -59,16 +62,18 @@ function hidden(cx,cy,cz){const out=[],ox=cx*S,oy=cy*S,oz=cz*S,list=rooms(ox,oy,
  for(let i=0;i<64;i++){const x=ox+H(i,21)*S,y=oy+H(i,22)*S,z=oz+H(i,23)*S;if(height(x,z)-y<5||D(x,y,z)>-.2)continue;const way=H(i,24),dir=way<.42?[0,-1,0]:way<.72?[0,1,0]:[Math.cos(H(i,25)*6.28),0,Math.sin(H(i,25)*6.28)];let t=0;while(t<5&&D(x+dir[0]*t,y+dir[1]*t,z+dir[2]*t)<0)t+=.2;if(t>=5)continue
   const X=x+dir[0]*t,Y=y+dir[1]*t,Z=z+dir[2]*t,e=.3,g=[D(X-e,Y,Z)-D(X+e,Y,Z),D(X,Y-e,Z)-D(X,Y+e,Z),D(X,Y,Z-e)-D(X,Y,Z+e)],l=Math.hypot(...g)||1,m=g.map(v=>v/l),zone=zoneOf(X,Y,Z,list),r=H(i,26),deep=height(X,Z)-Y;let kind,grow=.7+H(i,27)*.8
   if(r<.3){out.push({id:'w'+n++,kind:zone?SPECIAL[zone]:pick(deep,H(i,28)),x:X,y:Y,z:Z,n:m});continue}
-  if(m[1]<-.6)kind=zone===1?'icicle':zone?null:deep>30?'stalactite':null;else if(m[1]>.6)kind=zone===1?'icecluster':zone===2?(r<.6?'vent':null):zone===3?'sicklump':r<.38?'bones':r<.68?'mushrooms':deep>30?'stalagmite':null;else kind=zone===3?'sicklump':zone===1?'icecluster':null
+  const glass=deep>300&&deep<400,bone=deep>165&&deep<215,up=m[1]>.6;if(zone===4)kind=up?r<.45?'toadstool':r<.56?'pod':'mushrooms':m[1]>-.6&&r<.5?'mushrooms':null;else if(zone===5)kind=r<(up?.75:.5)?'spear':null;else if(m[1]<-.6)kind=zone===1?'icicle':zone?null:deep>30?'stalactite':null;else if(up)kind=zone===1?'icecluster':zone===2?(r<.6?'vent':null):zone===3?'sicklump':glass?r<.7?'shard':null:bone&&r<.6?'ribs':r<.38?'bones':r<.68?'mushrooms':deep>30?'stalagmite':null;else kind=zone===3?'sicklump':zone===1?'icecluster':glass&&r<.4?'shard':null
   if(kind)out.push({id:'d'+n++,kind,x:X,y:Y,z:Z,n:m,grow,decor:true})}
+ // a strongbox stands on the floor of many a cavern
+ for(const r of list)if(!r.site&&(!r.kind||r.kind>3)&&hash(r.x*7|0,r.y*7|0,r.z*7|0,77)<.42){const x=r.x+1.3,z=r.z-.9;if(x<ox||x>=ox+S||z<oz||z>=oz+S)continue;let y=r.y;if(D(x,y,z)>-.3)continue;while(y>oy&&D(x,y,z)<0)y-=.1;if(y>=oy&&y<oy+S)out.push({id:'c'+Math.round(r.x)+','+Math.round(r.z),kind:'chest',x,y:y+.04,z,n:[0,1,0],grow:1,decor:true,box:true})}
  return out}
-return{N,V,S,PAD,P,P2,P3,noise,hash,height,rooms,room,at,fill,mesh,hidden,zoneOf}}
+return{N,V,S,PAD,P,P2,P3,noise,hash,height,rooms,room,at,fill,mesh,hidden,zoneOf,ORES}}
 
 // chunk streaming on the main thread
 let core,digger,chunks=new Map,dug=new Map,asked=0
 const CK=(x,y,z)=>x+','+y+','+z,ground=new THREE.Group
-function startGround(seed,saved){core=groundCore(seed);dug=saved||new Map;for(const c of chunks.values()){dropMesh(c);onDrop?.(c)}chunks.clear();digger?.terminate();asked=0
- const src=`const core=(${groundCore})(${seed});onmessage=({data:{k,x,y,z,v}})=>{let mixed=true;if(!v)({v,mixed}=core.fill(x,y,z));const m=mixed?core.mesh(v,x,y,z):null;postMessage({k,v,m,things:core.hidden(x,y,z)},[v.buffer,...m?[m.pos.buffer,m.nrm.buffer,m.aux.buffer,m.idx.buffer]:[]])}`
+function startGround(seed,saved,sites=[]){core=groundCore(seed,sites);dug=saved||new Map;for(const c of chunks.values()){dropMesh(c);onDrop?.(c)}chunks.clear();digger?.terminate();asked=0
+ const src=`const core=(${groundCore})(${seed},${JSON.stringify(sites)});onmessage=({data:{k,x,y,z,v}})=>{let mixed=true;if(!v)({v,mixed}=core.fill(x,y,z));const m=mixed?core.mesh(v,x,y,z):null;postMessage({k,v,m,things:core.hidden(x,y,z)},[v.buffer,...m?[m.pos.buffer,m.nrm.buffer,m.aux.buffer,m.idx.buffer]:[]])}`
  const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));digger=new Worker(url);digger.onmessage=({data:{k,v,m,things}})=>{URL.revokeObjectURL(url);asked--;const c=chunks.get(k);if(!c)return;c.v=v;c.things=things;setMesh(c,m);onChunk?.(c)}}
 let onChunk=null,onDrop=null
 function dropMesh(c){if(c.mesh){ground.remove(c.mesh);c.mesh.geometry.dispose();c.mesh=null}}

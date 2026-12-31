@@ -1,8 +1,8 @@
 'use strict'
 // what the player sees and presses: gauges, belt, catalogue, menus, keys. Then the start.
-document.documentElement.style.setProperty('--icons','url('+art.icons+')');document.documentElement.style.setProperty('--needle','url('+art.needle+')');document.documentElement.style.setProperty('--paper','url('+art.paper+')');document.documentElement.style.setProperty('--mark','url('+art.mark+')');document.documentElement.style.setProperty('--glove','url('+art.glove+') 11 3, pointer');document.documentElement.style.setProperty('--bag','url('+art.bag+')');$('#logo').src=art.title
+document.documentElement.style.setProperty('--icons','url('+art.icons+')');document.documentElement.style.setProperty('--needle','url('+art.needle+')');document.documentElement.style.setProperty('--paper','url('+art.paper+')');document.documentElement.style.setProperty('--mark','url('+art.mark+')');document.documentElement.style.setProperty('--glove','url('+art.glove+') 11 3, pointer');document.documentElement.style.setProperty('--bag','url('+art.bag+')');document.documentElement.style.setProperty('--note','url('+art.note+')');document.documentElement.style.setProperty('--arrow','url('+art.arrow+')');$('#logo').src=art.title
 const setText=(e,t)=>{if(e.textContent!==t)e.textContent=t},cashText=n=>'$'+Math.round(n).toLocaleString('en-US')
-function setMode(m){mode=m;for(const k of ['title','play','pause','shop','sign','bag'])document.body.classList.toggle(k,k===m);if(m!=='play'){holding=false;for(const k in keys)keys[k]=false;if(document.pointerLockElement)document.exitPointerLock()}}
+function setMode(m){mode=m;for(const k of ['title','play','pause','shop','sign','bag','page'])document.body.classList.toggle(k,k===m);if(m!=='play'){holding=false;for(const k in keys)keys[k]=false;if(document.pointerLockElement)document.exitPointerLock()}}
 let sayT=0
 function say(t){setText($('#say'),t);$('#say').classList.add('on');clearTimeout(sayT);sayT=setTimeout(()=>$('#say').classList.remove('on'),2200+t.length*45)}
 function tell(id,t){if(G.told[id])return;G.told[id]=1;say(t)}
@@ -13,7 +13,7 @@ let rayKick=0
 function bump(id){if(id==='ray'){rayKick=1;return}const e=$('#'+id);e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump')}
 // small pictures of the real models, inked like the icons
 const pics={}
-function picture(name){if(pics[name])return pics[name];const N=160,rt=new THREE.WebGLRenderTarget(N,N),s=new THREE.Scene,m=thing(name,ORE[name]?oreMat:roughMat),box=new THREE.Box3,T=TOOLS.find(t=>t.model===name);s.add(m);if(T?.bit){const b=thing(T.bit);b.position.y={bit5:.3,bit6:.33,bore:.27}[T.bit];s.add(b)}
+function picture(name){if(pics[name])return pics[name];const N=160,rt=new THREE.WebGLRenderTarget(N,N),s=new THREE.Scene,m=thing(name,ORE[name]?oreMat:roughMat),box=new THREE.Box3,T=TOOLS.find(t=>t.model===name);s.add(m);if(T?.bit){const b=thing(T.bit);b.position.y={bit5:.3,bit6:.33,bore:.27,cone:.265}[T.bit];s.add(b)}
  for(const q of s.children){const p=q.geometry.attributes.position;for(let i=0;i<p.count;i+=3)box.expandByPoint(tmp.set(p.getX(i),p.getY(i),p.getZ(i)).multiplyScalar(1/4000).add(q.position))}
  const c=box.getCenter(new V3),R=box.getSize(tmp).length()*.52;s.position.set(0,-200,0);const cam=new THREE.OrthographicCamera(-R,R,R,-R,.01,20);cam.position.set(R*2,R*1.2-200,R*2.4);if(T)cam.up.set(-.6,1,.3);cam.lookAt(0,-200,0);for(const q of s.children)q.position.sub(c);s.updateMatrixWorld()
  const keep=[U.lamp.value.clone(),U.lampDir.value.clone(),U.lampReach.value,U.lampOn.value];U.lamp.value.copy(cam.position).add(tmp.set(-1,1.5,0));U.lampDir.value.set(0,-200,0).sub(U.lamp.value).normalize();U.lampReach.value=22;U.lampOn.value=1.15
@@ -28,31 +28,32 @@ function hud(){const o=BELT[held]==='tool'&&aimOre(3),T=TOOLS[G.tool];if(BELT[he
  const h=me.zone===1?.06:me.zone===2?.97:.38;$('#heat').classList.toggle('off',me.zone!==1&&me.zone!==2);$('#heat').style.setProperty('--h',h)
  $('#wear').classList.toggle('off',!G.suit);if(G.suit)$('#wear i').style.setProperty('--i',SUITS[G.suit].icon)
  const key=held+'|'+G.tool+JSON.stringify(G.stock);if(key!==beltKey){beltKey=key;$('#belt').innerHTML=BELT.map((t,i)=>'<div class="'+(i===held?'on ':'')+(i&&!G.stock[t]?'none':'')+'">'+(i?'<i class="pic" style="--i:'+STOCK[t].icon+'"></i><b>'+(G.stock[t]||'')+'</b>':'<img src="'+picture(TOOLS[G.tool].model)+'">')+'<small>'+(i+1)+'</small></div>').join('')}
- const p=near?'E  '+(G.load.length?'sell and shop':'shop'):plan&&!plan.ok?plan.why:'';if(p!==promptT){promptT=p;$('#prompt').textContent=p}}
+ const p=near?'E  '+(G.load.length?'sell and shop':'shop'):touch?'E  '+touch.text:plan&&!plan.ok?plan.why:'';if(p!==promptT){promptT=p;$('#prompt').textContent=p}}
 
 // ---- the pack: everything you carry, laid out
 function openBag(){setMode('bag');sound('plant',.5,1.4);const n=G.load.length,all=G.load.reduce((s,o)=>s+o.w,0),kinds=Object.keys(ORE).map(k=>[k,G.load.filter(o=>o.k===k)]).filter(([,l])=>l.length).sort((a,b)=>b[1].length*ORE[b[0]].worth-a[1].length*ORE[a[0]].worth),T=TOOLS[G.tool]
  $('#haul').innerHTML=kinds.map(([k,l])=>'<div><img src="'+picture(k)+'"><b>'+l.length+'</b><span>'+ORE[k].name+'<em>'+cashText(l.reduce((s,o)=>s+o.w,0))+'</em></span></div>').join('')||'<p>Nothing in here yet but crumbs.</p>'
  $('#count').textContent=n+' of '+GEAR.sack.value[G.sack]+' pieces';$('#worth').textContent=n?'Worth '+cashText(all):''
  const it=(p,a,b)=>'<div>'+p+'<span>'+a+'<em>'+b+'</em></span></div>',lv=k=>GEAR[k].name+(G[k]?' '+(G[k]+1):'')
- $('#gear').innerHTML=it('<img src="'+picture(T.model)+'">',T.name,'cuts rock '+(G.tool+1)+' of 7')+it(icon(7),lv('tank'),Math.ceil(G.air)+' of '+GEAR.tank.value[G.tank]+' seconds')+it(icon(13),lv('lamp'),GEAR.lamp.value[G.lamp]+' m of light')+it(icon(12),lv('boots'),GEAR.boots.value[G.boots]+' m a second')
+ $('#gear').innerHTML=it('<img src="'+picture(T.model)+'">',T.name,'cuts rock '+(G.tool+1)+' of 8')+it(icon(7),lv('tank'),Math.ceil(G.air)+' of '+GEAR.tank.value[G.tank]+' seconds')+it(icon(13),lv('lamp'),GEAR.lamp.value[G.lamp]+' m of light')+it(icon(12),lv('boots'),GEAR.boots.value[G.boots]+' m a second')+(G.jet?it(icon(16),lv('jet').replace(/ \d$/,m=>G.jet>1?' '+G.jet:''),GEAR.jet.value[G.jet]+' s of lift'):'')+(G.seek?it(icon(17),lv('seek').replace(/ \d$/,m=>G.seek>1?' '+G.seek:''),'feels ore '+GEAR.seek.value[G.seek]+' m away'):'')
  $('#stuff').innerHTML=Object.entries(STOCK).map(([k,s])=>it(icon(s.icon),s.name,G.stock[k]||'none').replace('<div>','<div'+(G.stock[k]?'':' class="none"')+'>')).join('')
  $('#suits').innerHTML=SUITS.map((s,i)=>s&&G.suits[i]?'<button data-suit="'+i+'" class="'+(G.suit===i?'on':'')+'">'+icon(s.icon)+'<em>'+(G.suit===i?'Wearing it':'Put it on')+'</em></button>':'').join('')||'<p>No suits yet.</p>'}
-$('#bag').addEventListener('click',e=>{const b=e.target.closest('[data-suit]');if(b){const i=+b.dataset.suit;wear(G.suit===i?0:i);openBag()}else if(e.target.id==='bag')resume()});$('#close').onclick=()=>resume()
+$('#bag').addEventListener('click',e=>{const b=e.target.closest('[data-suit]');if(b){const i=+b.dataset.suit;wear(G.suit===i?0:i);openBag()}else if(e.target.id==='bag')resume()});$('#close').onclick=()=>resume();$('#took').onclick=()=>resume()
 
 // ---- the catalogue
-function openShop(){if(!near)return;const got=G.load.reduce((s,o)=>s+o.w,0),count=G.load.length;setMode('shop');if(count){G.money+=got;G.load=[];sound('sell');for(let i=1;i<Math.min(6,count);i++)setTimeout(()=>sound('sell',.4,1+i*.06),i*70)}else sound('click')
+function openShop(){if(!near)return;const got=Math.round(G.load.reduce((s,o)=>s+o.w,0)*(1+(has(1)?.08:0)+(has(8)?.25:0))),count=G.load.length;setMode('shop');if(count){G.money+=got;tally('sold',got);G.load=[];sound('sell');for(let i=1;i<Math.min(6,count);i++)setTimeout(()=>sound('sell',.4,1+i*.06),i*70)}else sound('click')
  $('#sold').textContent=count?'Sold '+count+(count>1?' pieces':' piece')+' for '+cashText(got):'Nothing to sell today?';drawShop();save()}
 function row(id,pic,name,text,cost,state=''){const poor=cost>G.money&&!state;return'<button class="row '+(state||(poor?'poor':''))+'" data-buy="'+id+'">'+pic+'<span><strong>'+name+'</strong>'+text+'<em>'+(state==='done'?'Yours':state==='on'?'Wearing it':state==='own'?'Put it on':cashText(cost))+'</em></span></button>'}
 const icon=i=>'<i class="pic" style="--i:'+i+'"></i>'
+const cost=k=>priceOf(k,k==='station'?G.stations.length+G.stock.station:k==='rig'?rigs().length+G.stock.rig:0)
 function drawShop(){$('#cash').textContent=cashText(G.money)+' in hand';const t=TOOLS[G.tool+1]||TOOLS[G.tool];let h=row('tool','<img src="'+picture(t.model)+'">',t.name,t.say,t.cost,TOOLS[G.tool+1]?'':'done')
- for(const [k,g] of Object.entries(GEAR)){const n=G[k]+1,top=n>=g.cost.length;h+=row(k,icon(g.icon),g.name+(top?'':' '+(n+1)),top?g.value.at(-1)+g.unit:g.value[n-1]+' to '+g.value[n]+g.unit,g.cost[n],top?'done':'')}
+ for(const [k,g] of Object.entries(GEAR)){const n=G[k]+1,top=n>=g.cost.length,new1=g.say&&n===1;h+=row(k,icon(g.icon),g.name+(top||new1?'':' '+(g.say?n:n+1)),new1?g.say:top?g.value.at(-1)+g.unit:g.value[n-1]+' to '+g.value[n]+g.unit,g.cost[n],top?'done':'')}
  SUITS.forEach((s,i)=>{if(s)h+=row('suit'+i,icon(s.icon),s.name,s.say,s.cost,G.suits[i]?G.suit===i?'on':'own':'')});$('#kit').innerHTML=h
- $('#goods').innerHTML=Object.entries(STOCK).map(([k,s])=>row('+'+k,icon(s.icon),s.name+(G.stock[k]?' ('+G.stock[k]+')':''),s.say,k==='station'?stationCost(G.stations.length+G.stock.station):s.cost)).join('')
+ $('#goods').innerHTML=Object.entries(STOCK).map(([k,s])=>row('+'+k,icon(s.icon),s.name+(G.stock[k]?' ('+G.stock[k]+')':''),s.say,cost(k))).join('')
  const stops=[['Camp',null],...G.stations.map(s=>[Math.round(depthOf(s[1])*FEET)+' ft',s])].filter(([,s])=>near.camp?s:!s||tmp.set(...s).distanceTo(me.p)>4);$('#rideHead').hidden=!G.stations.length;$('#ride').innerHTML='';if(G.stations.length)for(const [n,s] of stops){const b=document.createElement('button');b.textContent=n;b.onclick=()=>ride(s);$('#ride').append(b)}}
 function buy(id){const pay=c=>{if(G.money<c){sound('nomoney');return false}G.money-=c;sound('buy');return true}
  if(id==='tool'){const t=TOOLS[G.tool+1];if(!t||!pay(t.cost))return;G.tool++;held=0;wield()}
- else if(id[0]==='+'){const k=id.slice(1);if(!pay(k==='station'?stationCost(G.stations.length+G.stock.station):STOCK[k].cost))return;G.stock[k]++}
+ else if(id[0]==='+'){const k=id.slice(1);if(!pay(cost(k)))return;G.stock[k]++}
  else if(id.startsWith('suit')){const i=+id.at(-1);if(!G.suits[i]){if(!pay(SUITS[i].cost))return;G.suits[i]=true}else sound('click');wear(G.suit===i?0:i)}
  else{const g=GEAR[id],c=g.cost[G[id]+1];if(c===undefined||!pay(c))return;G[id]++;if(id==='tank')G.air=g.value[G.tank]}
  drawShop();save()}
@@ -64,19 +65,19 @@ function ride(s){sound('airflow');document.body.classList.add('closed');setMode(
 // ---- signs
 let pending=null
 function openSign(o){pending=o;setMode('sign');$('#words').value='';setTimeout(()=>$('#words').focus(),30)}
-$('#writing').onsubmit=e=>{e.preventDefault();const t=$('#words').value.trim();if(t&&pending){pending.text=t;keep(build(pending));sound('plant');pending=null}else dropSign();resume()}
+$('#writing').onsubmit=e=>{e.preventDefault();const t=$('#words').value.trim();if(t&&pending){pending.text=t;keep(build(pending));tally('sign');sound('plant');pending=null}else dropSign();resume()}
 function dropSign(){if(pending){G.stock.sign++;pending=null}}
 
 // ---- keys and mouse
 function lock(){const r=renderer.domElement.requestPointerLock?.();r?.catch?.(()=>{})}
 function resume(){unlock();setMode('play');lock();document.activeElement?.blur?.();hud()}
-function pause(){if(mode!=='play')return;setMode('pause');$('#go').textContent='Back to work';$('#fresh').hidden=false;$('#note').textContent='Your mine is saved. Deepest: '+G.best+' ft';save()}
-addEventListener('keydown',e=>{if(mode==='sign'){if(e.code==='Escape'){dropSign();resume()}return}if(e.code==='Escape'){if(mode==='shop'||mode==='bag')resume();return}
+function pause(){if(mode!=='play')return;setMode('pause');$('#go').textContent='Back to work';$('#fresh').hidden=false;$('#note').textContent='Your mine is saved. Deepest: '+G.best+' ft. '+clock()+' played.';save()}
+addEventListener('keydown',e=>{if(mode==='sign'){if(e.code==='Escape'){dropSign();resume()}return}if(e.code==='Escape'){if(mode==='shop'||mode==='bag'||mode==='page')resume();return}
  if(mode==='bag'){if(/^(Tab|KeyB)$/.test(e.code)){e.preventDefault();if(!e.repeat)resume()}return}
- if(mode==='shop'){if(e.code==='KeyE'&&!e.repeat)resume();return}if(mode!=='play')return;if(/^(Arrow|Space|Digit|Tab)/.test(e.code)||e.ctrlKey)e.preventDefault();keys[e.code]=true;if(e.repeat)return
- if(/^Digit[1-6]$/.test(e.code))hold(+e.code[5]-1);else if(e.code==='KeyE')openShop();else if(e.code==='Tab'||e.code==='KeyB')openBag();else if(e.code==='KeyQ')nextSuit();else if(e.code==='KeyR')takeBack();else if(e.code==='KeyP')pause()})
+ if(mode==='shop'||mode==='page'){if(e.code==='KeyE'&&!e.repeat)resume();return}if(mode!=='play')return;if(/^(Arrow|Space|Digit|Tab)/.test(e.code)||e.ctrlKey)e.preventDefault();keys[e.code]=true;if(e.repeat)return
+ if(/^Digit[1-8]$/.test(e.code))hold(+e.code[5]-1);else if(e.code==='KeyE')near?openShop():touch&&use();else if(e.code==='Tab'||e.code==='KeyB')openBag();else if(e.code==='KeyQ')nextSuit();else if(e.code==='KeyR')takeBack();else if(e.code==='KeyP')pause()})
 addEventListener('keyup',e=>keys[e.code]=false);addEventListener('blur',()=>{for(const k in keys)keys[k]=false;holding=false})
-function hold(i){i=(i+6)%6;if(i===held)return;held=i;raise=0;swingT=0;sound('click',.5);const t=BELT[i];if(i&&!G.stock[t])tell('none'+t,'No '+STOCK[t].name.toLowerCase()+' left. The shop sells them.');hud()}
+function hold(i){i=(i+8)%8;if(i===held)return;held=i;raise=0;swingT=0;sound('click',.5);const t=BELT[i];if(i&&!G.stock[t])tell('none'+t,'No '+STOCK[t].name.toLowerCase()+' left. The shop sells them.');hud()}
 addEventListener('wheel',e=>{if(mode==='play')hold(held+Math.sign(e.deltaY))},{passive:true})
 renderer.domElement.addEventListener('mousedown',e=>{if(mode!=='play')return;if(!document.pointerLockElement)lock();if(e.button===0){holding=true;if(BELT[held]!=='tool')G.stock[BELT[held]]?placeIt():hold(0)}})
 addEventListener('mouseup',e=>{if(e.button===0)holding=false});addEventListener('contextmenu',e=>e.preventDefault())
@@ -91,14 +92,16 @@ for(const e of ['pointerdown','keydown'])addEventListener(e,()=>unlock(),{once:t
 // anything in a save that cannot be right goes back to its fresh value
 function mend(o){const f=FRESH(),num=a=>Array.isArray(a)&&a.length>2&&a.every(Number.isFinite);for(const k in f)if(o[k]!=null&&(f[k]===null||typeof o[k]===typeof f[k]&&Array.isArray(o[k])===Array.isArray(f[k])))f[k]=o[k]
  const step=(v,n)=>clamp(Math.floor(v),0,n-1);f.tool=step(f.tool,TOOLS.length);for(const k in GEAR)f[k]=step(f[k],GEAR[k].value.length);f.suits=SUITS.map((s,i)=>!i||!!f.suits[i]);f.suit=f.suits[f.suit]?f.suit:0;f.stock=Object.fromEntries(Object.keys(STOCK).map(k=>[k,Math.max(0,Math.floor(+f.stock[k]||0))]))
- f.load=f.load.filter(l=>l&&ORE[l.k]&&Number.isFinite(l.w));f.placed=f.placed.filter(q=>q&&STOCK[q.t]&&q.t!=='pipe'&&num([q.x,q.y,q.z]));f.pipe=f.pipe.filter(num);f.stations=f.stations.filter(num);if(!num(f.at)||f.at.length<4)f.at=null;return f}
+ f.load=f.load.filter(l=>l&&ORE[l.k]&&Number.isFinite(l.w));f.found=[...new Set(f.found)].filter(i=>SITES[i]);f.done=[...new Set(f.done)].filter(i=>JOBS[i]);if(!Array.isArray(f.sites)||f.sites.length!==SITES.length||!f.sites.every(num))f.sites=null;if(!f.order||!ORE[f.order.k]||![f.order.n,f.order.from,f.order.pay].every(Number.isFinite))f.order=null
+ if(o.count)f.count=Object.fromEntries(Object.entries(f.count).filter(([,v])=>Number.isFinite(v)));else{f.count={ore:f.tool*20,sold:TOOLS.slice(0,f.tool+1).reduce((s,t)=>s+t.cost,0),pipe:f.pipe.length};for(const q of f.placed)if(q?.t)f.count[q.t]=(f.count[q.t]||0)+1}
+ f.placed=f.placed.filter(q=>q&&STOCK[q.t]&&q.t!=='pipe'&&num([q.x,q.y,q.z]));f.pipe=f.pipe.filter(num);f.stations=f.stations.filter(num);if(!num(f.at)||f.at.length<4)f.at=null;return f}
 let sure=0
-function world(ground){gone=new Set(G.gone);for(const o of [...props])scene.remove(o.g);props.length=0;for(const o of loose)scene.remove(o.m);loose.length=0;dirty.clear();startGround(G.seed,ground);buildCamp();buildFar();for(const s of G.placed)build({...s}).src=s;drawPipe();wield();handWear(G.suit);me.harm=0;me.yaw=.0;me.pitch=-.12;goTo(0,null,1)}
+function world(ground){gone=new Set(G.gone);for(const o of [...props])scene.remove(o.g);props.length=0;for(const o of loose)scene.remove(o.m);loose.length=0;dirty.clear();for(const b of bombs)scene.remove(b.m);bombs.length=cards.length=0;flash=null;me.fuel=null;rigSum=0;G.sites??=planSites(G.seed,ground);startGround(G.seed,ground,G.sites);buildSites();buildCamp();buildFar();for(const s of G.placed)build({...s}).src=s;drawPipe();wield();handWear(G.suit);me.harm=0;me.yaw=.0;me.pitch=-.12;goTo(0,null,1);touch=null;jobs()}
 $('#go').onclick=()=>{const first=mode==='title';if(first){unlock();if(G.at)goTo(...G.at.slice(0,3)),me.yaw=G.at[3];else goTo(0,null,1);$('#logo').style.width='calc(var(--u)*44)'}sound('click');resume()
- if(first)setTimeout(()=>tell('hello','Aim at the ground and hold the mouse button. There is copper down there.'),900)}
+ if(first)setTimeout(()=>tell('hello','Aim at the ground and hold the mouse button. There is copper down there. Your jobs are in the top left corner.'),900)}
 $('#fresh').onclick=async()=>{if(Date.now()>sure){sure=Date.now()+4000;$('#fresh').textContent='Really lose this mine?';setTimeout(()=>$('#fresh').textContent='New mine',4000);return}sure=0;setMode('title');await wipe();G=FRESH();world();$('#fresh').hidden=true;$('#note').textContent='';$('#go').textContent='Dig in'}
-async function start(){await Promise.all([...[['Chango',art.big],['Boogaloo',art.text]].map(([n,u])=>new FontFace(n,'url('+u+')').load().then(f=>document.fonts.add(f))),loadPaint(groundPaint,stuffPaint)])
+async function start(){await Promise.all([...[['Chango',art.big],['Boogaloo',art.text]].map(([n,u])=>new FontFace(n,'url('+u+')').load().then(f=>document.fonts.add(f))),loadPaint(groundPaint,stuffPaint,deepPaint)])
  const old=recall('deepDelve')
  if(old)G=mend(old);$('#fresh').hidden=!old;if(old){$('#go').textContent='Back to work';$('#note').textContent='Deepest: '+G.best+' ft'}
- world(old?await loadGround():undefined);renderer.setAnimationLoop(t=>frame(t))}
+ world(old?await loadGround():undefined);{const s=new THREE.Scene;s.add(new THREE.Mesh(new THREE.BoxGeometry,cracked));renderer.compile(s,camera)}renderer.setAnimationLoop(t=>frame(t))}
 start()
