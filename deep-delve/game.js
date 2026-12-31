@@ -263,8 +263,10 @@ let thinT=0,thinAir=false,airSaid=0,tick10=0
 function airThin(){const {x,y,z}=me.p,deep=core.height(x,z)-y;for(const q of G.pipe)if(Math.hypot(q[0]-x,q[1]-y-1,q[2]-z)<7)return false;return deep>THIN||deep>3&&core.at(x,y+1,z)<-.1}
 function alarm(t,hard){const e=$('#alarm');e.className='';void e.offsetWidth;e.innerHTML='<i class="pic" style="--i:0"></i><span></span>';e.lastChild.textContent=t;e.className=hard?'on hard':'on'}
 const under=()=>me.p.y<core.height(me.p.x,me.p.z)-1.2
-function stationNear(){if(me.p.y>-3&&Math.hypot(me.p.x-4.6+1.0,me.p.z+3.4-1.1)<2.9)return{camp:true};for(const o of props)if(o.t==='station'&&o.g.position.distanceTo(me.p)<3)return o;return null}
-function live(dt){const full=GEAR.tank.value[G.tank],st=stationNear(),down=under();near=st;near2=chuteNear()
+// standing on the camp's own ground, not in a tunnel under it
+const onTop=()=>me.p.y>core.height(me.p.x,me.p.z)-1
+function stationNear(){if(onTop()&&Math.hypot(me.p.x-4.6+1.0,me.p.z+3.4-1.1)<2.9)return{camp:true};for(const o of props)if(o.t==='station'&&o.g.position.distanceTo(me.p)<3)return o;return null}
+function live(dt){const full=GEAR.tank.value[G.tank],st=stationNear(),down=under();near=st&&(st.camp||Math.abs(st.g.position.y-me.p.y)<1.5&&clear(camera.position,new V3(st.x,st.y+1.2,st.z)))?st:null;near2=chuteNear()
  if((thinT-=dt)<0){thinT=.4;const was=thinAir;thinAir=down&&!st&&airThin();if(thinAir&&!was)tell('thin','No fresh air reaches this far. Your tank is running now. Pipes and stations bring air.')}
  const thin=thinAir&&down&&!st,use=(keys.ShiftLeft&&me.v.lengthSq()>4?1.35:1)*(has(0)?.88:1);if(thin)G.air-=dt*use;else{if(G.air<full-1&&(st&&down||down&&airSaid))if((ambient-=dt)<0){ambient=.7;sound('refill',.4)}G.air=Math.min(full,G.air+dt*full/(!down||st?3:9))}
  $('#air').classList.toggle('idle',!thin);{const left=Math.ceil(G.air/use);if(G.air>full*.55)airSaid=0;if(thin&&airSaid<1&&G.air<full*.5){airSaid=1;if(left>14){alarm('Half your air is gone');sound('airhalf')}}if(thin&&left<=10&&left>0){airSaid=2;if(tick10!==left){tick10=left;alarm(left===1?'1 second of air':left+' seconds of air',true);sound('airten',1,1+(10-left)*.045)}}else{if(tick10)$('#alarm').className='';tick10=0}}
@@ -284,7 +286,7 @@ function live(dt){const full=GEAR.tank.value[G.tank],st=stationNear(),down=under
  if(audio){const t=audio.currentTime;room0.gain.setTargetAtTime(down?clamp(-solid(me.p.x,me.p.y+1.4,me.p.z)/1.2,.12,.5):0,t,.4);humGain.gain.setTargetAtTime((down?.05:.03)*settings.sound*(z===2?2.2:1),t,.6);humTone.frequency.setTargetAtTime(z===2?420:z===1?900:down?170:420,t,.8)}}
 let near=null,near2=null
 // the chute: walk up to it at camp. At a station the right half is the chute and the left half the shop, whichever you look at
-function chuteNear(){if(me.p.y>-3)return Math.hypot(me.p.x-chute.x-Math.sin(chute.turn)*.95,me.p.z-chute.z-Math.cos(chute.turn)*.95)<1.7?{camp:true}:null;if(!near||near.camp)return null;const c=Math.cos(near.turn),s=Math.sin(near.turn),at=a=>tmp.set(near.x+c*a,near.y+1,near.z-s*a).sub(camera.position).normalize().dot(dir);return at(.55)>at(-.62)?near:null}
+function chuteNear(){if(onTop()&&Math.hypot(me.p.x-chute.x-Math.sin(chute.turn)*.95,me.p.z-chute.z-Math.cos(chute.turn)*.95)<1.7)return{camp:true};if(!near||near.camp)return null;const c=Math.cos(near.turn),s=Math.sin(near.turn),at=a=>tmp.set(near.x+c*a,near.y+1,near.z-s*a).sub(camera.position).normalize().dot(dir);return at(.55)>at(-.62)?near:null}
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 // breathe, blink, follow you with the eyes first and the head after, nod when you buy or sell
 function moveFolk(dt){if(me.ready&&mode==='play'&&me.p.y>-3&&[[0,.3],[-.4,.25],[.4,.25],[.85,0],[0,-1.1]].some(([a,b])=>{const C=Math.cos(chute.turn),S=Math.sin(chute.turn),x=chute.x+a*C+b*S,z=chute.z-a*S+b*C;return solid(x,core.height(x,z)-.35,z)<0})&&chute.n<chuteSpots.length-1){chute.n++;buildCamp()}
