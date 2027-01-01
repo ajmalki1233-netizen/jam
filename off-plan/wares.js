@@ -2,7 +2,7 @@
 // What the tailor and the tool wall sell besides the plain goods in rules.js and base.js. Every place adds its own and nothing ever leaves the list.
 // A place's goods go on sale once that place is open. Its disguises only fool people there; its tools and upgrades work everywhere.
 // A map file adds its own next to MAPS.x, outside the function:  WARES.x={guises:{},tools:[],upgrades:[]}  Ids must be new.
-// guises: name, cost, line, body, swap (SUITS), hat, extra, near (metres at which a guard looks twice), and if wanted
+// guises: name, pass (the first line of a job in it, by day and by night), cost, line, body, swap (SUITS), hat, extra, near (metres at which a guard looks twice), and if wanted
 //   bags:1 (a full bag looks right), busy:1 (staff do not mind you at a lock or a register), keys:1 (carries the staff keys)
 // tools: id, name, cost, line, fx     upgrades: id, name, steps [[cost,line],...], fx (what each step adds)
 // fx, all of them add up: police (seconds later), hush (share of the step noise gone), tubes (canvases more), mags, plates, tins, coins, lives (hits that should have killed),
@@ -23,8 +23,8 @@ const WARES={
    {id:'pad',name:'Horsehair padding',steps:[[7500,'Wounds no longer slow you down']],fx:[{pad:1}]},
    {id:'wave',name:'A man at the exchange',after:2,steps:[[9500,'The police always come 15 seconds later'],[17000,'Another 15 seconds']],fx:[{police:15},{police:15}]}]},
  hardware:{
-  guises:{shophand:{name:'Shop hand',cost:1500,line:'Staff let you work at registers and locks',body:'overall',swap:'red',near:5.5,busy:1},
-   salesman:{name:'Travelling salesman',cost:2500,line:'His cases are always full. Nobody minds a bag',body:'suit',swap:'cream',hat:'bowler',near:4.8,bags:1}},
+  guises:{shophand:{name:'Shop hand',pass:['You are the shop hand. Registers and locks are your job','You are the shop hand, back for stock. Keep clear of the watchman'],cost:1500,line:'Staff let you work at registers and locks',body:'overall',swap:'red',near:5.5,busy:1},
+   salesman:{name:'Travelling salesman',pass:['You are a travelling salesman. Nobody minds a full case','You are a salesman who stayed late. Let nobody look close'],cost:2500,line:'His cases are always full. Nobody minds a bag',body:'suit',swap:'cream',hat:'bowler',near:4.8,bags:1}},
   tools:[
    {id:'gloves',name:'Kid gloves',cost:250,line:'What you take is out of sight twice as fast',fx:{calm:1}},
    {id:'strap',name:'A piano strap',cost:300,line:'Full bags weigh a quarter less',fx:{light:.25}}],
@@ -32,9 +32,9 @@ const WARES={
    {id:'knees',name:'Rubber heels',steps:[[2000,'Your steps carry a fifth less far']],fx:[{hush:.2}]},
    {id:'pot',name:'A pot of paint in your coat',steps:[[3500,'Paint one camera blind on every job']],fx:[{paint:1}]}]},
  store:{
-  guises:{shopman:{name:'Shop assistant',cost:5000,line:'Staff let you work at registers and locks',body:'clerk',swap:'sea',near:5,busy:1},
-   carrier:{name:'Delivery man',cost:8500,line:'Nobody minds the bags you carry',body:'overall',swap:'mustard',hat:'cap_flat',near:4.5,bags:1},
-   shopeye:{name:'Store detective',cost:13000,line:'Has the staff keys. Guards must be very close to doubt you',body:'suit',swap:'charcoal',hat:'bowler',near:2.6,keys:1}},
+  guises:{shopman:{name:'Shop assistant',pass:['You are a shop assistant. Registers and locks are your business','You are on the night stocktake. Keep your distance from guards'],cost:5000,line:'Staff let you work at registers and locks',body:'clerk',swap:'sea',near:5,busy:1},
+   carrier:{name:'Delivery man',pass:['You are the delivery man. Carry all the bags you like','You are the night delivery. Bags look right, a close look does not'],cost:8500,line:'Nobody minds the bags you carry',body:'overall',swap:'mustard',hat:'cap_flat',near:4.5,bags:1},
+   shopeye:{name:'Store detective',pass:['You are the store detective. You have the staff keys','You are the detective on late watch. Guards must come very close'],cost:13000,line:'Has the staff keys. Guards must be very close to doubt you',body:'suit',swap:'charcoal',hat:'bowler',near:2.6,keys:1}},
   tools:[
    {id:'gift',name:'Wrapping paper',cost:600,line:'By day your first bag looks like shopping',fx:{gift:1}},
    {id:'harness',name:'A removal man’s harness',cost:900,line:'Full bags weigh half as much',fx:{light:.5}}],
@@ -42,9 +42,9 @@ const WARES={
    {id:'till',name:'A shopkeeper’s eye',steps:[[4500,'You find a quarter more in every register']],fx:[{till:.25}]},
    {id:'calm',name:'A false pocket',steps:[[6000,'What you take is out of sight twice as fast']],fx:[{calm:1}]}]},
  station:{
-  guises:{porter:{name:'Station porter',cost:6500,line:'Carrying bags is his whole job',body:'uniform',swap:'red',hat:'cap_kepi',near:5,bags:1},
-   fitter:{name:'Track fitter',cost:9000,line:'Staff expect him to be busy with doors and locks',body:'overall',swap:'teal',hat:'cap_flat',near:4.2,busy:1},
-   inspector:{name:'Ticket inspector',cost:16000,line:'Has the staff keys, and no guard stops him',body:'uniform',swap:'charcoal',hat:'cap_kepi',extra:'glasses',near:2.4,keys:1}},
+  guises:{porter:{name:'Station porter',pass:['You are a station porter. Bags are your whole job','You are the night porter. Trundle on, but not under a guard’s nose'],cost:6500,line:'Carrying bags is his whole job',body:'uniform',swap:'red',hat:'cap_kepi',near:5,bags:1},
+   fitter:{name:'Track fitter',pass:['You are the track fitter. Doors and locks are your work','You are on night repairs. Keep a few steps off the guards'],cost:9000,line:'Staff expect him to be busy with doors and locks',body:'overall',swap:'teal',hat:'cap_flat',near:4.2,busy:1},
+   inspector:{name:'Ticket inspector',pass:['You are the ticket inspector. No guard stops you','You are the inspector off the last train. Guards hardly look'],cost:16000,line:'Has the staff keys, and no guard stops him',body:'uniform',swap:'charcoal',hat:'cap_kepi',extra:'glasses',near:2.4,keys:1}},
   tools:[
    {id:'fog',name:'Two fog signals',cost:800,line:'N sets one down. The bang draws guards from far away',decoy:{m:'fogsignal',n:2,wait:4,reach:30,sound:'shot2',rings:1}},
    {id:'whistle',name:'A pocket timetable',cost:1100,line:'You know when they change shift. The police come 35 seconds later',fx:{police:35}}],
@@ -52,9 +52,9 @@ const WARES={
    {id:'back',name:'A porter’s back',steps:[[8000,'Every load weighs a quarter less']],fx:[{light:.25}]},
    {id:'pace',name:'Boots for a late train',steps:[[7000,'You run a tenth faster'],[15000,'Another tenth']],fx:[{pace:.1},{pace:.1}]}]},
  museum:{
-  guises:{attendant:{name:'Museum attendant',cost:8000,line:'Staff let you work at locks and drawers',body:'uniform',swap:'sea',hat:'cap_kepi',near:4,busy:1},
-   restorer:{name:'Picture restorer',cost:12000,line:'Bags and tools look right on him',body:'overall',swap:'charcoal',hat:'beret',near:4.2,bags:1,busy:1},
-   professor:{name:'Visiting professor',cost:19000,line:'Has the staff keys. Guards hardly dare to ask',body:'portly',swap:'mustard',extra:'glasses',near:2.3,keys:1}},
+  guises:{attendant:{name:'Museum attendant',pass:['You are a museum attendant. Locks and drawers are your job','You are the late attendant. Guards look twice within four metres'],cost:8000,line:'Staff let you work at locks and drawers',body:'uniform',swap:'sea',hat:'cap_kepi',near:4,busy:1},
+   restorer:{name:'Picture restorer',pass:['You are the picture restorer. Bags and tools look right on you','You are restoring through the night. Keep clear of the guards'],cost:12000,line:'Bags and tools look right on him',body:'overall',swap:'charcoal',hat:'beret',near:4.2,bags:1,busy:1},
+   professor:{name:'Visiting professor',pass:['You are the visiting professor. You hold the staff keys','You are the professor who lost track of time. Guards hardly dare ask'],cost:19000,line:'Has the staff keys. Guards hardly dare to ask',body:'portly',swap:'mustard',extra:'glasses',near:2.3,keys:1}},
   tools:[
    {id:'felt',name:'Felt overshoes',cost:700,line:'Your steps make almost no sound',fx:{hush:.7}},
    {id:'tubes',name:'Two canvas tubes',cost:600,line:'Carry four paintings, not two',fx:{tubes:2}}],
@@ -62,9 +62,9 @@ const WARES={
    {id:'art',name:'A private collector',steps:[[9000,'Paintings bring two fifths more']],fx:[{art:.4}]},
    {id:'dial',name:'A locksmith’s notebook',steps:[[12000,'Small safes need one number fewer']],fx:[{dial:1}]}]},
  studio:{
-  guises:{cowboy:{name:'Film cowboy',cost:7000,line:'One more extra on his way to the set. Guards barely look',body:'suit',swap:'mustard',hat:'stetson',near:3.4},
-   stagehand:{name:'Stagehand',cost:14000,line:'Bags and tools look right on him',body:'overall',swap:'sea',hat:'cap_flat',near:3.8,bags:1,busy:1},
-   filmmaker:{name:'Film director',cost:22000,line:'Has the staff keys. Nobody tells him where to stand',body:'rollneck',swap:'charcoal',hat:'beret',extra:'glasses',near:2.1,keys:1}},
+  guises:{cowboy:{name:'Film cowboy',pass:['You are one more film cowboy on the way to the set','You are a cowboy on the night shoot. Guards barely look'],cost:7000,line:'One more extra on his way to the set. Guards barely look',body:'suit',swap:'mustard',hat:'stetson',near:3.4},
+   stagehand:{name:'Stagehand',pass:['You are a stagehand. Bags and tools look right on you','You are striking the set tonight. Do not brush past the guards'],cost:14000,line:'Bags and tools look right on him',body:'overall',swap:'sea',hat:'cap_flat',near:3.8,bags:1,busy:1},
+   filmmaker:{name:'Film director',pass:['You are the film director. Nobody tells you where to stand','You are the director on a late take. Guards hardly question you'],cost:22000,line:'Has the staff keys. Nobody tells him where to stand',body:'rollneck',swap:'charcoal',hat:'beret',extra:'glasses',near:2.1,keys:1}},
   tools:[
    {id:'flash',name:'Two flash pans',cost:900,line:'N sets one down. Everyone who sees the flash is blind for six seconds',decoy:{m:'flashpan',n:2,wait:2.5,reach:11,sound:'dive',rings:1,blind:6}},
    {id:'squib',name:'A stuntman’s vest',cost:1500,line:'The first hit that should kill you does not',fx:{lives:1}}],
@@ -72,9 +72,9 @@ const WARES={
    {id:'face',name:'Greasepaint',steps:[[10000,'Every disguise holds a metre closer']],fx:[{face:1}]},
    {id:'purse',name:'A stunt bag',steps:[[8000,'One more first aid tin and five more coins when you pack them']],fx:[{tins:1,coins:5}]}]},
  casino:{
-  guises:{croupier:{name:'Croupier',cost:9500,line:'Staff let you sweep a table or work at a lock',body:'clerk',swap:'red',near:3.6,busy:1},
-   musician:{name:'Band musician',cost:15000,line:'Nobody asks what is in the case',body:'suit',swap:'cream',extra:'tache',near:3.4,bags:1},
-   roller:{name:'High roller',cost:26000,line:'Has the staff keys, and guards call him sir',body:'portly',swap:'charcoal',hat:'fedora',extra:'glasses',near:2,keys:1}},
+  guises:{croupier:{name:'Croupier',pass:['You are a croupier. Sweep a table or work a lock','You are the croupier counting up. Keep a table between you and guards'],cost:9500,line:'Staff let you sweep a table or work at a lock',body:'clerk',swap:'red',near:3.6,busy:1},
+   musician:{name:'Band musician',pass:['You are in the band. Nobody asks what is in the case','You are the musician after the last set. Stay off the guards’ toes'],cost:15000,line:'Nobody asks what is in the case',body:'suit',swap:'cream',extra:'tache',near:3.4,bags:1},
+   roller:{name:'High roller',pass:['You are the high roller. Guards call you sir','You are the last high roller in the house. Guards hardly look'],cost:26000,line:'Has the staff keys, and guards call him sir',body:'portly',swap:'charcoal',hat:'fedora',extra:'glasses',near:2,keys:1}},
   tools:[
    {id:'marbles',name:'Two bags of marbles',cost:1000,line:'N sets one down. It spills after three seconds and guards nearby go and look',decoy:{m:'mailsack',n:2,wait:3,reach:18,sound:'chink',rings:3}},
    {id:'spats',name:'Silk-soled spats',cost:1300,line:'Half the noise, and full bags weigh a quarter less',fx:{hush:.5,light:.25}}],
@@ -82,9 +82,9 @@ const WARES={
    {id:'sleeve',name:'A card sharp’s sleeve',steps:[[13000,'What you take is out of sight twice as fast']],fx:[{calm:1}]},
    {id:'nerve',name:'A poker face',steps:[[14000,'Every disguise holds half a metre closer'],[21000,'And another half']],fx:[{face:.5},{face:.5}]}]},
  liner:{
-  guises:{steward:{name:'Cabin steward',cost:11000,line:'Carries luggage from morning to night. Nobody minds the bags',body:'uniform',swap:'cream',near:3.4,bags:1},
-   stoker:{name:'Stoker',cost:16500,line:'Bags and tools look right on him below the water',body:'overall',swap:'charcoal',hat:'cap_flat',near:3.6,bags:1,busy:1},
-   mate:{name:'Second officer',cost:29000,line:'Has the staff keys, and guards salute',body:'uniform',swap:'sea',hat:'cap_kepi',near:1.9,keys:1}},
+  guises:{steward:{name:'Cabin steward',pass:['You are a cabin steward. Luggage is your business','You are the night steward. A bag raises no eyebrow'],cost:11000,line:'Carries luggage from morning to night. Nobody minds the bags',body:'uniform',swap:'cream',near:3.4,bags:1},
+   stoker:{name:'Stoker',pass:['You are a stoker. Bags and tools look right below the water','You are the stoker on night watch. Keep clear of the guards'],cost:16500,line:'Bags and tools look right on him below the water',body:'overall',swap:'charcoal',hat:'cap_flat',near:3.6,bags:1,busy:1},
+   mate:{name:'Second officer',pass:['You are the second officer. Guards salute you','You are the officer of the night watch. Guards salute in the dark too'],cost:29000,line:'Has the staff keys, and guards salute',body:'uniform',swap:'sea',hat:'cap_kepi',near:1.9,keys:1}},
   tools:[
    {id:'foghorn',name:'Two foghorn cartridges',cost:1400,line:'N sets one down. Three long blasts draw guards from half the ship',decoy:{m:'fogsignal',n:2,wait:5,reach:34,sound:'bell',rings:3}},
    {id:'oilskin',name:'An oilskin with a lead lining',cost:1900,line:'Two more armour plates, and wounds no longer slow you',fx:{plates:2,pad:1}}],
@@ -92,9 +92,9 @@ const WARES={
    {id:'legs',name:'Sea legs',steps:[[15000,'You run a tenth faster']],fx:[{pace:.1}]},
    {id:'duty',name:'A friend at the customs house',steps:[[19000,'The police always come 20 seconds later']],fx:[{police:20}]}]},
  airport:{
-  guises:{loader:{name:'Baggage loader',cost:13000,line:'Every bag in the world belongs in his hands',body:'overall',swap:'mustard',hat:'cap_flat',near:3.3,bags:1,busy:1},
-   captain:{name:'Airline captain',cost:21000,line:'Nobody stops a captain who looks late',body:'uniform',swap:'charcoal',hat:'cap_kepi',near:2.2},
-   customsman:{name:'Customs officer',cost:32000,line:'Has the staff keys, and may open any case he likes',body:'uniform',swap:'sea',hat:'cap_kepi',extra:'glasses',near:1.8,keys:1,busy:1}},
+  guises:{loader:{name:'Baggage loader',pass:['You are a baggage loader. Every bag belongs in your hands','You are on the night baggage shift. Bags look right on you'],cost:13000,line:'Every bag in the world belongs in his hands',body:'overall',swap:'mustard',hat:'cap_flat',near:3.3,bags:1,busy:1},
+   captain:{name:'Airline captain',pass:['You are an airline captain. Walk as if you are late','You are the captain off the night flight. Guards doubt you only close up'],cost:21000,line:'Nobody stops a captain who looks late',body:'uniform',swap:'charcoal',hat:'cap_kepi',near:2.2},
+   customsman:{name:'Customs officer',pass:['You are the customs officer. Any case is yours to open','You are customs on night duty. With those keys nobody argues'],cost:32000,line:'Has the staff keys, and may open any case he likes',body:'uniform',swap:'sea',hat:'cap_kepi',extra:'glasses',near:1.8,keys:1,busy:1}},
   tools:[
    {id:'flare',name:'Two runway flares',cost:1700,line:'N sets one down. Everyone who looks is blind for eight seconds',decoy:{m:'flashpan',n:2,wait:2.5,reach:14,sound:'dive',rings:1,blind:8}},
    {id:'trolley',name:'A folding trolley',cost:2100,line:'Full bags weigh three fifths less',fx:{light:.6}}],
@@ -102,9 +102,9 @@ const WARES={
    {id:'papers',name:'Real papers',steps:[[18000,'Every disguise holds half a metre closer']],fx:[{face:.5}]},
    {id:'timetable',name:'The tower’s timetable',steps:[[22000,'The police always come 20 seconds later']],fx:[{police:20}]}]},
  palace:{
-  guises:{footman:{name:'Royal footman',cost:15000,line:'Carries trays, trunks and secrets. Nobody minds his hands',body:'uniform',swap:'red',near:3.2,bags:1,busy:1},
-   ambassador:{name:'Foreign ambassador',cost:24000,line:'Guards bow before they look',body:'portly',swap:'sea',extra:'tache',near:2},
-   equerry:{name:'The king’s equerry',cost:36000,line:'Has the staff keys, and one look of his opens the rest',body:'uniform',swap:'mustard',hat:'cap_kepi',near:1.6,keys:1,busy:1}},
+  guises:{footman:{name:'Royal footman',pass:['You are a royal footman. Nobody minds what you carry','You are the footman on the late bell. Carry on, head down'],cost:15000,line:'Carries trays, trunks and secrets. Nobody minds his hands',body:'uniform',swap:'red',near:3.2,bags:1,busy:1},
+   ambassador:{name:'Foreign ambassador',pass:['You are a foreign ambassador. Guards bow before they look','You are the ambassador who stayed after dinner. Guards bow first'],cost:24000,line:'Guards bow before they look',body:'portly',swap:'sea',extra:'tache',near:2},
+   equerry:{name:'The king’s equerry',pass:['You are the king’s equerry. One look of yours opens the rest','You are the equerry on a night errand. Few dare stop you'],cost:36000,line:'Has the staff keys, and one look of his opens the rest',body:'uniform',swap:'mustard',hat:'cap_kepi',near:1.6,keys:1,busy:1}},
   tools:[
    {id:'spurs',name:'Two clockwork mice',cost:2000,line:'N sets one down. Maids scream, guards come from two rooms away',decoy:{m:'alarmclock',n:2,wait:3,reach:22,sound:'chink',rings:5}},
    {id:'velvet',name:'Velvet slippers',cost:2400,line:'Your steps make a fifth of the noise',fx:{hush:.8}}],
@@ -112,9 +112,9 @@ const WARES={
    {id:'collar',name:'A duke who collects',steps:[[25000,'Paintings bring a third more']],fx:[{art:.33}]},
    {id:'deep',name:'Deep coat pockets',steps:[[21000,'Every load weighs a quarter less'],[30000,'What you take is out of sight twice as fast']],fx:[{light:.25},{calm:1}]}]},
  mint:{
-  guises:{printer:{name:'Printer',cost:17000,line:'Ink to the elbows. Nobody asks why he stands at a press',body:'overall',swap:'sea',near:3,busy:1},
-   cashier:{name:'Paper merchant',cost:25000,line:'Comes and goes with heavy rolls. Nobody weighs them',body:'suit',swap:'mustard',hat:'bowler',near:2.8,bags:1},
-   inspector2:{name:'Treasury inspector',cost:40000,line:'Has the staff keys, and everybody looks busy when he comes',body:'suit',swap:'charcoal',hat:'bowler',extra:'glasses',near:1.5,keys:1,busy:1}},
+  guises:{printer:{name:'Printer',pass:['You are a printer. Nobody asks why you stand at a press','You are the night-shift printer. Stay an arm and a half off the guards'],cost:17000,line:'Ink to the elbows. Nobody asks why he stands at a press',body:'overall',swap:'sea',near:3,busy:1},
+   cashier:{name:'Paper merchant',pass:['You are the paper merchant. Nobody weighs your rolls','You are the merchant with a late delivery. Heavy rolls look right'],cost:25000,line:'Comes and goes with heavy rolls. Nobody weighs them',body:'suit',swap:'mustard',hat:'bowler',near:2.8,bags:1},
+   inspector2:{name:'Treasury inspector',pass:['You are the Treasury inspector. Everybody looks busy','You are the inspector on a night visit. Guards stand up straight'],cost:40000,line:'Has the staff keys, and everybody looks busy when he comes',body:'suit',swap:'charcoal',hat:'bowler',extra:'glasses',near:1.5,keys:1,busy:1}},
   tools:[
    {id:'buzzer',name:'Two factory bells',cost:2600,line:'N sets one down. Everybody thinks the shift is over and goes to look',decoy:{m:'alarmclock',n:2,wait:5,reach:30,sound:'bell',rings:5}},
    {id:'apron',name:'A printer’s lead apron',cost:3000,line:'Three more armour plates',fx:{plates:3}}],
@@ -122,9 +122,9 @@ const WARES={
    {id:'union',name:'A word with the union',steps:[[28000,'The police always come 25 seconds later']],fx:[{police:25}]},
    {id:'eye',name:'A banker’s loupe',steps:[[26000,'Registers bring a quarter more, and small safes need one number fewer']],fx:[{till:.25,dial:1}]}]},
  reserve:{
-  guises:{soldier:{name:'Sergeant of the guard',cost:30000,line:'Boots, belt and a loud voice. Nobody asks a sergeant anything',body:'uniform',swap:'leaf',hat:'cap_kepi',near:2.2,busy:1},
-   assayer:{name:'Assayer',cost:26000,line:'Weighs the gold, so of course he walks about with bags',body:'suit',swap:'cream',extra:'glasses',near:2.8,bags:1},
-   auditor:{name:'Auditor of the treasury',cost:48000,line:'Has the staff keys, and every man in the fort looks busy when he comes',body:'suit',swap:'charcoal',hat:'bowler',extra:'glasses',near:1.4,keys:1,busy:1}},
+  guises:{soldier:{name:'Sergeant of the guard',pass:['You are the sergeant of the guard. Use the loud voice','You are the sergeant on night rounds. Few question you'],cost:30000,line:'Boots, belt and a loud voice. Nobody asks a sergeant anything',body:'uniform',swap:'leaf',hat:'cap_kepi',near:2.2,busy:1},
+   assayer:{name:'Assayer',pass:['You are the assayer. Of course you walk about with bags','You are the assayer weighing late. Bags look right on you'],cost:26000,line:'Weighs the gold, so of course he walks about with bags',body:'suit',swap:'cream',extra:'glasses',near:2.8,bags:1},
+   auditor:{name:'Auditor of the treasury',pass:['You are the auditor of the treasury. Every man looks busy','You are the auditor counting after dark. Guards must be very close'],cost:48000,line:'Has the staff keys, and every man in the fort looks busy when he comes',body:'suit',swap:'charcoal',hat:'bowler',extra:'glasses',near:1.4,keys:1,busy:1}},
   tools:[
    {id:'bugle',name:'Two clocks that sound like a bugle',cost:3200,line:'N sets one down. Half the fort falls in for a parade that is not there',decoy:{m:'alarmclock',n:2,wait:6,reach:34,sound:'bell',rings:6}},
    {id:'steelvest',name:'A vest out of the armoury',cost:4200,line:'Four more armour plates',fx:{plates:4}}],
