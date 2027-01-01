@@ -68,7 +68,10 @@ function batch(id,name,list){const m=new THREE.InstancedMesh(shape(name),many,li
  if(propData[name+'_low']){const l=new THREE.InstancedMesh(shape(name+'_low'),many,list.length);l.boundingSphere=m.boundingSphere;l.name=name+'_low';l.count=0;ROOM[id].add(l);LOD.push({full:m,low:l,all:list.map(([t,q])=>[q,q.elements[12],q.elements[14],t])})}return m}
 for(const k in BATCH){const [id,n]=k.split('|');batch(id,n,BATCH[k])}
 // on the walls: x, z, which way the wall faces, height
-const HANG=[...MAP.hang||[],...MAP.hangIn?autoHang(MAP.hangIn):[]];const PICTURES=[];for(const [i,[n_,x,z,q,y,s]] of HANG.entries()){const n=n_==='painting'&&i%5?'painting'+(i%5+1):n_;if(!blocked(x+Math.sin(q*Q)*.3,z+Math.cos(q*Q)*.3,.05,true)){const m=stand(n,x,z,q*Q,s||1,y);if(n_==='painting')PICTURES.push({m,x,z,q,art:n})}}
+// painted canvases: one drawing each, made when the first one is hung. The edge of the drawing runs on under the frame
+const CANVAS={painting6:1,painting7:2,painting8:3,painting9:0},artOf={};function artTex(n){if(artOf[n])return artOf[n].tex;const c=document.createElement('canvas'),i=new Image,t=new THREE.CanvasTexture(c);c.width=640;c.height=439;t.colorSpace=THREE.NoColorSpace;t.anisotropy=8;i.onload=()=>{c.getContext('2d').drawImage(i,CANVAS[n]%2*640,(CANVAS[n]>>1)*439,640,439,0,0,640,439);t.needsUpdate=true};i.src=ARTSHEET;artOf[n]={tex:t,mat:paperMat(t)};return t}
+function canvasOf(n){artTex(n);const g=new THREE.PlaneGeometry(1.24,.85),u=g.attributes.uv;for(let i=0;i<4;i++)u.setXY(i,(u.getX(i)-.5)*1.24/1.19+.5,(u.getY(i)-.5)*.85/.816+.5);const m=flatThing(g,'paper',artOf[n].mat);m.position.z=.018;return m}
+const HANG=[...MAP.hang||[],...MAP.hangIn?autoHang(MAP.hangIn):[]];const PICTURES=[];for(const [i,[n_,x,z,q,y,s,art]] of HANG.entries()){const n=n_!=='painting'?n_:art||(i%8?'painting'+(i%8+1):n_);if(!blocked(x+Math.sin(q*Q)*.3,z+Math.cos(q*Q)*.3,.05,true)){const m=stand(n in CANVAS?'emptyframe':n,x,z,q*Q,s||1,y);if(n in CANVAS)m.add(canvasOf(n));if(n_==='painting')PICTURES.push({m,x,z,q,art:n,rich:!!art})}}
 MAP.dress?.()
 // ---- vault
 const VX=MAP.vault.x,VZ=MAP.vault.z,vault={open:0,want:0,x:VX,z:VZ+.35,hinge:new THREE.Group},HOLE=1.205,VAULT=DOORS.find(d=>d.k==='vault'); // most places have no vault: what they are robbed for is in score.js
