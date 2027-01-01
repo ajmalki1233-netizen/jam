@@ -67,8 +67,8 @@ function holdFrame(g,d,dt){const T=thief;aimAt(g,dt);if(g.arm!=='stun')g.aim=0;i
  if(!BANK.night&&heist.crime<2&&!heist.letOff&&d<2.6&&T.speed<.5&&trespass()){heist.letOff=true;heist.cuff=0;g.saw=null;heist.known.delete(lookNow());g.state='warn';g.warnT=g.okT=g.lostT=0;g.patience=12;g.lastWord=false;g.route=null;g.aim=0;bark(g,'letoff',true);return true}
  const stop=closeIn(g,d>.95?(g.arm==='stun'&&d<5&&T.stunSafe<=0?.6:2.75):0,dt);spreadOut(g,dt);if(g.arm==='stun')stunAt(g,d,dt);cuffing(g,d,dt);return stop}
 function stunAt(g,d,dt){g.cool-=dt;if(g.cool>0||d>6.2||g.b.m.aim<.9||thief.stun>0||thief.stunSafe>0)return;g.cool=rnd(3,4.2);theyStun(g,d)}
-SFX.draw=(t,v)=>{play('cloth',t,.5*v,1.1);play('slide',t+.12,.7*v,1.1)}
-SFX.zap=(t,v)=>{for(let i=0;i<13;i++){tone(1500+Math.random()*900,t+i*.034,.022,.10*v,'square',300);if(i%2)play('tick',t+i*.034,.35*v,2.4)}}
+SFX.draw=(t,v)=>play('draw',t,1.0*v)
+SFX.zap=(t,v)=>play('zap',t,.8*v)
 const sparks=(p,n)=>{for(let i=0;i<n;i++)throwBit(bits,p,V(rnd(-2,2),rnd(-.5,2.4),rnd(-2,2)),rnd(.004,.013),false)}
 function theyStun(g,d){const T=thief,m=muzzle(g.b),to=chestOf(),hit=clearLine(m,to)&&rnd()<1-.055*d-(T.speed>2.4?.28:0)-(covered()?.4:0);g.b.m.kick=.6;sfx('zap',g.at);const end=hit?to:to.clone().add(V(rnd(-.6,.6),rnd(-.4,.4),rnd(-.6,.6)));bang(m,end);sparks(end,hit?14:6);if(!hit||T.dead||heist.over||plate())return;if(heist.game)endGame();if(T.drag)letGo();T.stun=2.3;T.stunSafe=8;T.aiming=false;T.aimHold=0;T.reload=0;if(T.next){T.mags.push(T.next);T.next=0}if(T.old>0){T.oldOut?T.mags.push(T.old):0;T.old=0}T.shake=2;T.cover=null;printMat.uniforms.wash.value.set(.95,.95,.8,.3);tell('Stunned. Move as soon as you can',2.2);hud()}
 // ---- looking for whoever did it: where it happened first, then room by room, in pairs
