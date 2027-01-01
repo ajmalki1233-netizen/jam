@@ -169,6 +169,8 @@ uniform float size;void main(){vec3 p=position*size;
 #endif
  gl_Position=projectionMatrix*viewMatrix*m*vec4(p,1.);}`,uniforms:{size:{value:1}},fragmentShader:'void main(){gl_FragColor=vec4(1.);}',side:THREE.DoubleSide,colorWrite:false});depthMat.onBeforeRender=(r,s,c,g)=>{depthMat.uniforms.size.value=g.attributes.position.array instanceof Int16Array?1/4000:1;depthMat.uniformsNeedUpdate=true}
 
+// the same, with how far away it is as a colour: for a look ahead (games.js)
+const farMat=depthMat.clone();farMat.colorWrite=true;farMat.uniforms={size:{value:1},range:{value:1}};farMat.fragmentShader='uniform float range;void main(){float v=clamp(1./gl_FragCoord.w/range,0.,1.)*255.;gl_FragColor=vec4(floor(v)/255.,fract(v),0.,1.);}';farMat.onBeforeRender=(r,s,c,g)=>{farMat.uniforms.size.value=g.attributes.position.array instanceof Int16Array?1/4000:1;farMat.uniforms.range.value=c.far;farMat.uniformsNeedUpdate=true}
 const canvas=document.querySelector('#view'),renderer=new THREE.WebGLRenderer({canvas,antialias:false,depth:false,stencil:false,powerPreference:'high-performance'});renderer.outputColorSpace=THREE.LinearSRGBColorSpace;renderer.autoClear=false
 for(const t of [shade,still3,folk]){renderer.setRenderTarget(t);renderer.clear()}renderer.setRenderTarget(null) // a shadow picture must exist before the first drawing reads it
 const scene=new THREE.Scene,camera=new THREE.PerspectiveCamera(50,1,.05,120)
@@ -267,5 +269,5 @@ const stuff=inkMaterial(),many=inkMaterial(),thing=(name,mat=stuff)=>new THREE.M
 // ---- the start. The card needs about a second for each of these programs and used to be asked for them one after the other. Asked for all at once, it works on them side by side
 // while the rest of the game loads; nothing is drawn here. One of each kind of thing that is ever drawn: single, in batches, with bones, and each again as a shadow
 const warmUp=()=>{const g=new THREE.BufferGeometry;for(const [k,n] of [['position',3],['normal',3],['uv',2],['tint',2],['skinIndex',4],['skinWeight',4]])g.setAttribute(k,new THREE.BufferAttribute(new Float32Array(n*3),n));const t=new THREE.DataTexture(new Uint8Array(4),1,1),w=new THREE.Scene,one=m=>new THREE.Mesh(g,m),batch=m=>new THREE.InstancedMesh(g,m,1),bones=m=>new THREE.SkinnedMesh(g,m),person=inkMaterial({person:true});
- w.add(bones(person),one(person),one(stuff),batch(many),one(plain),batch(plain),one(inkMaterial({plain:true,tex:t})),one(inkMaterial({plain:true,tex:t,lit:1})),one(inkMaterial({relief:true})),one(inkMaterial({plain:true,relief:true})),one(depthMat),batch(depthMat),bones(depthMat),one(footMat),batch(footMat),one(blurMat),one(grainMat),one(lineMat),one(printMat));renderer.compile(w,camera)}
+ w.add(bones(person),one(person),one(stuff),batch(many),one(plain),batch(plain),one(inkMaterial({plain:true,tex:t})),one(inkMaterial({plain:true,tex:t,lit:1})),one(inkMaterial({relief:true})),one(inkMaterial({plain:true,relief:true})),one(depthMat),batch(depthMat),one(farMat),batch(farMat),bones(depthMat),one(footMat),batch(footMat),one(blurMat),one(grainMat),one(lineMat),one(printMat));renderer.compile(w,camera)}
 warmUp()

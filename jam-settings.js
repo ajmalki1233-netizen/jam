@@ -1,6 +1,18 @@
 // The player's own settings, shared by the Jam site and every game: localStorage.jamSettings = { at, all: {...}, games: { 'off-plan': {...} } }
 // Only what the player picked is in here. A missing key means: use the game's own default.
 window.jamSettings = (() => {
+  // inside the Jam site a game listens to the site's sound button, and a click anywhere in it gives it the keyboard back
+  if (parent !== window) {
+    const ends = new Map, off = () => { try { return localStorage.jamMute === '1' } catch { return false } }, plug = AudioNode.prototype.connect
+    AudioNode.prototype.connect = function (to, ...a) {
+      const c = this.context
+      if (to !== c.destination || c instanceof OfflineAudioContext) return plug.call(this, to, ...a)
+      if (!ends.has(c)) { const g = c.createGain(); g.gain.value = +!off(); plug.call(g, to); ends.set(c, g) }
+      plug.call(this, ends.get(c), ...a); return to
+    }
+    addEventListener('storage', e => { if (e.key === 'jamMute') for (const [c, g] of ends) g.gain.setTargetAtTime(+!off(), c.currentTime, .02) })
+    addEventListener('pointerdown', () => window.focus(), true)
+  }
   const from = (a, b) => v => typeof v === 'number' && v >= a && v <= b
   // graphics: 0 low, .5 medium, 1 high (above 1 is a game's own extra). mouse: 1 is normal. shake: 0 is none.
   const kinds = { graphics: from(0, 2), volume: from(0, 1), music: from(0, 1), mouse: from(.3, 2.5), shake: from(0, 1.5), invert: v => typeof v === 'boolean' }

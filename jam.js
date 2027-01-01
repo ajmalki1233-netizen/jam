@@ -178,7 +178,7 @@ addEventListener('pointermove', e => { eye[0].to = e.clientX / W * 2 - 1; eye[1]
 addEventListener('click', e => { if (e.target.closest('.btn,.turn,#dots')) sound.tap() })
 $('#prev').onclick = () => turn(page - 1); $('#next').onclick = () => turn(page + 1)
 const ear = () => { $('#mute').innerHTML = `<svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="${sound.off ? 'M16 9.5l5 5M21 9.5l-5 5' : 'M15.5 9.2q2.4 2.8 0 5.6M18.3 6.8q4.4 5.2 0 10.4'}"/></svg>`; $('#mute').setAttribute('aria-pressed', sound.off) }
-$('#mute').onclick = () => { sound.flip(); ear() }; ear()
+$('#mute').onclick = () => { sound.flip(); ear(); $('iframe')?.focus() }; ear()
 $('#full').onclick = () => { $('iframe').requestFullscreen(); $('iframe').focus() }
 addEventListener('resize', () => { size(); tags() }); addEventListener('hashchange', show)
 size(); show(); size()
