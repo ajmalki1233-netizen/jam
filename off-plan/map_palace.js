@@ -4,7 +4,7 @@ MAPS.palace=()=>{const W=120,H=88,DESKS=[[67.4,83,3],[46.6,82,3]],row=(x0,x1,z,w
  HOUSE={hall:[[53.2,74,70,79.6],[50,79.6,70,88]],throne:[[50,54,70,74]],portraits:[[14,78,50,88]],armoury:[[14,62,30,78]],library:[[14,54,32,62]],music:[[32,54,50,62]],ballroom:[[70,78,106,88]],dining:[[90,62,106,78]],kitchen:[[90,54,106,62]],servants:[[70,54,90,56.4],[70,56.4,86.8,62]],ring:[[50,12,52,30],[52,12,55.2,18],[52,23.6,55.2,30],[55.2,12,70,16],[55.2,26,70,30],[55.2,16,57,26],[65,16,70,26]],chamber:[[57,16,65,26]],stables:[[8,4,28,14]],orangery:[[92,36,112,46]]},WELL=[[50,74,53.2,79.6],[86.8,56.4,90,62],[52,18,55.2,23.6]],
  UP={landing:[[53.2,70,70,79.6],[50,79.6,70,88],[50,70,53.2,74]],king:[[14,54,32,70]],wardrobe:[[14,70,32,78]],chamberlain:[[32,78,50,88]],security:[[14,78,32,88]],passagew:[[32,70,50,78]],queen:[[70,62,90,78]],nursery:[[90,62,106,78]],phones:[[70,78,88,88]],purse:[[88,78,106,88]],back:[[82,54,90,56.4],[82,56.4,86.8,62]],lantern:[[50,12,52,30],[52,12,55.2,18],[52,23.6,55.2,30],[55.2,12,70,30]]},
  wallOf=T=>[[.7,'stone',.03],[T-1.5,'plaster',0],[T-1.4,'gold',.05],[T-.3,'plaster',0],[T,'trim',.16]],h=(S,id,n,s,H)=>({[id]:[n,s,H,...S[id]]}),YARDS={maze:['The maze',[0,0,50,34]],rosegarden:['Rose garden',[50,0,86,54]],lawn:['The great lawn',[86,0,120,54]],westpark:['West park',[0,34,50,88]],eastpark:['East park',[70,54,120,88]]},Y=Object.keys(YARDS),COURTS={courtw:['West court','out',99,[30,62,50,78]],courte:['East court','out',99,[70,62,90,78]]}
-return build({price:5,seed:91,even:1,tops:6.2,goalName:'the jewel tower',fence:true,sunHigh:true,chamber:[61,21],lampless:['chamber'],getaway:{kind:'heli',at:[103,16,0]},shutOut:[...Y,'courtw','courte'],skin:Object.fromEntries([...Y,'courtw','courte'].map(k=>[k,wallOf])),
+return build({price:5,seed:91,even:1,tops:6.2,notrim:['purse','throne','chamber','ring','lantern','ballroom'],goalName:'the jewel tower',fence:true,sunHigh:true,chamber:[61,21],lampless:['chamber'],getaway:{kind:'heli',at:[103,16,0]},shutOut:[...Y,'courtw','courte'],skin:Object.fromEntries([...Y,'courtw','courte'].map(k=>[k,wallOf])),
 ways:{front:['State entrance'],side:['Stable gate','A groom with a grudge','The gate by the stables is unlocked'],back:['Over the park wall','A ladder in the ivy','Start behind the roses, in the dark'],roof:['Through the attic','A chimney sweep who talks','Start upstairs, in the king’s wardrobe'],cellar:['The secret passage','An old plan from a library book','Step out from behind a bookcase in the library']},
 levels:[
 {name:'Ground floor',w:W,h:H,rooms:{
@@ -37,7 +37,7 @@ levels:[
  things({T}){T('winchwell',61,21,0);T('canopybed',18,57,0);T('canopybed',76,64.6,0);T('bigdesk',41,82.6,0);T('chair',41,81.7,0);for(const [x,z] of [[56,84],[64,84]])T('bust',x,z,0)},
  fill:{landing:'state2',king:'royalbed',wardrobe:'robes',chamberlain:'boss',security:'watch',passagew:'corridor',queen:'royalbed',nursery:'nursery',phones:'exchange',purse:'count',back:'bare',lantern:'loftroom'}}],
 wells:[{at:[[50,74],[50,74]],dir:-1},{at:[[52,18],[52,18]],dir:-1},{at:[[86.8,56.4],[86.8,56.4]],dir:1}],
-foot:{goldthrone:[3.05,2.2,4.3],canopybed:[2.56,2.6,2.9],winchwell:[3.0,3.0,2.9],jewelstand:[1.9,1.9,1.1],orangetree:[.72,.72,2.2],statecoach:[5,2,3.1],banquet:[6.02,1.5,1.35],eggcase:[1.38,.58,1.65],goldclock:[1.42,.5,1.6],harp:[1.2,.56,1.85],hedge:[2.44,.7,1.15],ball_tree:[1.3,1.3,4.6],rosebed:[2.14,2.14,.7],ropes:[2.1,.32,1],armour:[.86,.78,2.4],bust:[.52,.52,1.95],bigvase:[.64,.64,1.6],sofaset:[2,3.4,.8]},
+foot:{toyshelf:[1.46,.44,2.1],rockhorse:[.46,1.36,1.17],traintable:[1.94,1.14,.95],goldthrone:[3.05,2.2,4.3],canopybed:[2.56,2.6,2.9],winchwell:[3.0,3.0,2.9],jewelstand:[1.9,1.9,1.1],orangetree:[.72,.72,2.2],statecoach:[5,2,3.1],banquet:[6.02,1.5,1.35],eggcase:[1.38,.58,1.65],goldclock:[1.42,.5,1.6],harp:[1.2,.56,1.85],hedge:[2.44,.7,1.15],ball_tree:[1.3,1.3,4.6],rosebed:[2.14,2.14,.7],ropes:[2.1,.32,1],armour:[.86,.78,2.4],bust:[.52,.52,1.95],bigvase:[.64,.64,1.6],sofaset:[2,3.4,.8]},
 fillers:{
  state:F=>{F.wall('goldclock',3);F.wall('bigvase',5);F.wall('armour',3);F.wall('sofa',2);F.wall('bust',3);F.wall('mirror',2)},
  state2:F=>{F.wall('goldclock',3);F.wall('bigvase',5);F.wall('sofa',4);F.wall('bust',4);F.wall('bench',2)},
@@ -53,7 +53,7 @@ fillers:{
  citrus:F=>{F.mid('orangetree',13,{gap:2});F.wall('bench',4);F.wall('plant',6);F.wall('worktable',1)},
  royalbed:F=>{F.wall('goldclock',2);F.mid('sofas',90,{gap:2});F.wall('bigvase',3);F.wall('mirror',2);F.wall('bookcase',1);F.wall('safe',1);F.wall('eggcase',1);F.wall('sofa',1)},
  robes:F=>{F.wall('rail',6);F.wall('mirror',2);F.mid('rail',30,{gap:1.6});F.wall('dummy',4);F.wall('coats',1)},
- nursery:F=>{F.mid('table',50);F.wall('bookcase',4);F.wall('sofa',3);F.wall('plant',3);F.wall('goldclock',1)},
+ nursery:F=>{F.mid('traintable',60,{gap:2});F.wall('toyshelf',4);F.wall('rockhorse',3);F.mid('table',90);F.wall('bookcase',4);F.wall('sofa',3);F.wall('plant',3);F.wall('goldclock',1)},
  loftroom:F=>{F.wall('crates',4);F.wall('crate',3);F.wall('bench',2);F.wall('bucket',2)},
  boss:F=>{F.wall('safe',1);F.wall('bookcase',3,{run:1});F.wall('sofa',2);F.wall('goldclock',1);F.wall('plant',2)},
  exchange:F=>{const m=F.wall('switchboard',1);if(m){F.M.board=F.front(m,.9);F.M.boardFace=[m.x,m.z]}F.wall('rack',1);F.wall('cabinet',3,{run:1});F.wall('coats')},

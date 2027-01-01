@@ -38,7 +38,7 @@ fillers:{
  knives:F=>{F.mid('guillotine',46,{gap:2.2});F.wall('sheetpile',5);F.wall('worktable',2);F.wall('shelf',2);F.wall('bucket',2)},
  counted:F=>{F.mid('counting',40,{gap:2});F.wall('boxes',6);F.wall('cash',1);F.wall('sheetpile',2);F.wall('stool',3);F.wall('cabinet',3,{run:1})},
  melting:F=>{F.wall('coinbarrow',4);F.wall('crates',2);F.wall('bucket',3);F.wall('worktable',2);F.wall('shelf',1)},
- gold:F=>{F.wall('boxes',8);F.wall('coinbarrow',2);F.wall('safe',2);F.wall('mailsack',4)},
+ gold:F=>{F.mid('coinbarrow',24,{gap:1.8});F.wall('boxes',8);F.wall('coinbarrow',2);F.wall('safe',2);F.wall('mailsack',4)},
  dock:F=>{F.wall('crates',5);F.wall('coinbarrow',2);F.wall('mailsack',5);F.wall('sheetpile',2);F.wall('crate',3);F.wall('shelf',1)},
  boss:F=>{F.wall('safe',1);F.wall('bookcase',2,{run:1});F.wall('sofa',2);F.wall('coincase',1);F.wall('plant',2)},
  exchange:F=>{const m=F.wall('switchboard',1);if(m){F.M.board=F.front(m,.9);F.M.boardFace=[m.x,m.z]}F.wall('rack',1);F.wall('cabinet',3,{run:1});F.wall('coats')},

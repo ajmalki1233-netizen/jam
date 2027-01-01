@@ -68,7 +68,7 @@ function batch(id,name,list){const m=new THREE.InstancedMesh(shape(name),many,li
  if(propData[name+'_low']){const l=new THREE.InstancedMesh(shape(name+'_low'),many,list.length);l.boundingSphere=m.boundingSphere;l.name=name+'_low';l.count=0;ROOM[id].add(l);LOD.push({full:m,low:l,all:list.map(([t,q])=>[q,q.elements[12],q.elements[14],t])})}return m}
 for(const k in BATCH){const [id,n]=k.split('|');batch(id,n,BATCH[k])}
 // on the walls: x, z, which way the wall faces, height
-const HANG=[...MAP.hang||[],...MAP.hangIn?autoHang(MAP.hangIn):[]];const PICTURES=[];for(const [n,x,z,q,y,s] of HANG)if(!blocked(x+Math.sin(q*Q)*.3,z+Math.cos(q*Q)*.3,.05,true)){const m=stand(n,x,z,q*Q,s||1,y);if(n==='painting')PICTURES.push({m,x,z,q})}
+const HANG=[...MAP.hang||[],...MAP.hangIn?autoHang(MAP.hangIn):[]];const PICTURES=[];for(const [i,[n_,x,z,q,y,s]] of HANG.entries()){const n=n_==='painting'&&i%5?'painting'+(i%5+1):n_;if(!blocked(x+Math.sin(q*Q)*.3,z+Math.cos(q*Q)*.3,.05,true)){const m=stand(n,x,z,q*Q,s||1,y);if(n_==='painting')PICTURES.push({m,x,z,q,art:n})}}
 MAP.dress?.()
 // ---- vault
 const VX=MAP.vault.x,VZ=MAP.vault.z,vault={open:0,want:0,x:VX,z:VZ+.35,hinge:new THREE.Group},HOLE=1.205,VAULT=DOORS.find(d=>d.k==='vault'); // most places have no vault: what they are robbed for is in score.js

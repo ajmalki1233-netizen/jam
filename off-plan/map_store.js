@@ -30,7 +30,7 @@ levels:[
  things({T}){T('tubewall',30,22.1,0);for(const x of [24,36])T('counting',x,29,0)},
  fill:{landing:'goods',xmas:'christmas',furstore:'furstore',display:'dressers',wrap:'parcels',ring:'corridor',cash:'cashoffice',count:'counters',boiler:'boiler',staff:'staff',guards:'guards',security:'security',lockers:'cloaks'}}],
 wells:[{at:[[0,0],[0,0]],on:[1,0],dir:-1},{at:[[56.8,46.4],[56.8,46.4]],on:[1,0]}],
-foot:{gown:[.86,.86,1.82],daydress:[.62,.5,1.85],mansuit:[.62,.5,1.88],furcoat:[.76,.62,1.67],perfumery:[1.92,1.92,1.6],showcase:[1.82,.62,1.0],hatcase:[1.82,.62,1.25],cashdesk:[1.62,.68,1.03],shirtwall:[1.57,.43,2.2],shoestand:[1.64,.76,.95],toyshelf:[1.46,.44,2.1],rockhorse:[.46,1.36,1.17],traintable:[1.94,1.14,.95],televisor:[.9,.5,1.4],radiogram:[1.42,.56,1.3],recordbin:[1.24,.76,1.0],booktable:[1.54,1.54,1.3],teatable:[.96,.96,1.1],teachair:[.42,.46,.9],cakecase:[1.94,.68,1.55],fitroom:[1.22,1.16,2.28],gifts:[1.0,.76,.65],floorboard:[.64,.5,1.83],tubewall:[3,.82,2.5],fountain:[3.5,3.5,2.4]},
+notrim:['furstore'],foot:{gown:[.86,.86,1.82],daydress:[.62,.5,1.85],mansuit:[.62,.5,1.88],furcoat:[.76,.62,1.67],perfumery:[1.92,1.92,1.6],showcase:[1.82,.62,1.0],hatcase:[1.82,.62,1.25],cashdesk:[1.62,.68,1.03],shirtwall:[1.57,.43,2.2],shoestand:[1.64,.76,.95],toyshelf:[1.46,.44,2.1],rockhorse:[.46,1.36,1.17],traintable:[1.94,1.14,.95],televisor:[.9,.5,1.4],radiogram:[1.42,.56,1.3],recordbin:[1.24,.76,1.0],booktable:[1.54,1.54,1.3],teatable:[.96,.96,1.1],teachair:[.42,.46,.9],cakecase:[1.94,.68,1.55],fitroom:[1.22,1.16,2.28],gifts:[1.0,.76,.65],floorboard:[.64,.5,1.83],tubewall:[3,.82,2.5],fountain:[3.5,3.5,2.4]},
 sets:{tea:[2.1,2.1,(P,x,z,q,i)=>{P.T('teatable',x,z,i%4);const t=i%3;for(const [a,b,r] of [[-.76,0,1],[.76,0,3],[0,.76,2],[0,-.76,0]].slice(0,t===1?2:4))P.T('teachair',x+a,z+b,r)}]},
 fillers:{
  jewelry:F=>{F.wall('showcase',4);F.wall('mirror',3);F.wall('sofa',3);F.wall('plant',4);F.wall('hatcase',2);F.mid('sofas',130);F.wall('bench',1)},
@@ -53,7 +53,7 @@ fillers:{
  fitting:F=>{F.wall('fitroom',7,{run:1,sides:'e'});F.wall('fitroom',2,{sides:'nw'});F.wall('mirror',2);F.mid('sofas',60)},
  hats:F=>{F.wall('hatcase',4);F.mid('hatcase',26,{gap:2});F.wall('mirror',3);F.wall('gifts',1);F.wall('plant',1)},
  furs:F=>{F.mid('furcoat',26,{gap:3});F.wall('furcoat',3);F.wall('rail',3);F.wall('mirror',3);F.wall('sofa',2);F.wall('showcase',2);F.wall('safe',1)},
- furstore:F=>{F.aisles('rail',2.6);F.wall('rail',3)},
+ furstore:F=>{F.aisles('rail',2.6);F.wall('rail',3);F.wall('hatcase',2);F.wall('furcoat',4);F.wall('crates',2);F.wall('mirror',1)},
  tea:F=>{F.wall('cakecase',F.first?0:1,{sides:'n'});F.mid('tea',9.5,{gap:.6});F.wall('plant',4);F.wall('coats')},
  parcels:F=>{F.wall('worktable',1);F.wall('sorter',2);F.wall('gifts',4);F.mid('worktable',16);F.wall('gifts',2)},
  stock:F=>{F.wall('shelf',5);F.wall('gifts',3);F.aisles('shelf',2.6);F.wall('crates',2);F.wall('dummy',2);F.wall('mansuit',1)},

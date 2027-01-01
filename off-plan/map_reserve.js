@@ -7,7 +7,7 @@ MAPS.reserve=()=>{const W=112,H=90,DESKS=[[62,79,3],[31,84.6,0]],row=(x0,x1,z,w,
  A=[44,58.4,47.2,64],B=[44,18,47.2,23.6],C=[44,76,47.2,81.6],
  UP={landing:[[47.2,76,68,81.6],[44,81.6,68,86]],director:[[68,76,86,86]],council:[[26,76,44,86]],loft:[[44,50,68,58.4],[47.2,58.4,68,64]],signals:[[44,40,56,50]],archive:[[56,40,68,50]]},
  wallOf=T=>[[1.5,'stone',.10],[T-1.3,'stone',0],[T-1.2,'trim',.07],[T-.35,'stone',0],[T,'trim',.16]],h=(S,id,n,s,H)=>({[id]:[n,s,H,...S[id]]}),YARDS={courtn:['North court',[23,29,89,40]],courtw:['West court',[23,40,44,64]],courte:['East court',[68,40,89,64]],paradew:['West parade',[23,64,53,76]],paradee:['East parade',[59,64,89,76]],fieldw:['West field',[0,0,12,90]],fielde:['East field',[100,0,112,90]],fieldn:['North field',[12,0,100,18]]},Y=Object.keys(YARDS)
-return build({price:6.5,rate:1.35,seed:113,even:1,tops:6.2,timelock:true,goalName:'the vault',fence:true,sunHigh:true,getaway:{kind:'heli',at:[60,9,Math.PI]},shutOut:Y,skin:Object.fromEntries(Y.map(k=>[k,wallOf])),forecourt:[[26,86,86,90]],
+return build({price:6.5,rate:1.35,seed:113,even:1,tops:6.2,timelock:true,notrim:['lockhall','vault','gallery','loft'],goalName:'the vault',fence:true,sunHigh:true,getaway:{kind:'heli',at:[60,9,Math.PI]},shutOut:Y,skin:Object.fromEntries(Y.map(k=>[k,wallOf])),forecourt:[[26,86,86,90]],
 ways:{front:['Visitors’ gate'],side:['Kitchen door','A cook who waters the soup','The kitchen door is unlocked'],back:['On the gold train','A railwayman with a long memory','Ride into the train shed inside the wagon'],roof:['By balloon','A weather man without a pension','Land in the loft of the keep'],cellar:['Down the old well','A map from the war','Come up between the pumps, one door from the vault']},
 levels:[
 {name:'The fort',w:W,h:H,rooms:{

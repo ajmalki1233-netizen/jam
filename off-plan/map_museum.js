@@ -1,7 +1,7 @@
 'use strict'
 // The City Museum: four wings in a cross with gardens between them, and in the very middle, under the dome, the crown on its trembling plate. Nothing here is locked away: it all stands in the light
 MAPS.museum=()=>{const W=104,H=88,DESKS=[[35.4,86,2,1.1],[68.6,79.6,0,1.1],[36,70.6,2,1.1]],row=(x0,x1,z,w,y0,y1,n,...k)=>[...Array(n)].map((_,i)=>[x0+(i+.5)*(x1-x0)/n,z,w,y0,y1,...k]),col=(x,z0,z1,w,y0,y1,n)=>row(z0,z1,x,w,y0,y1,n).map(([z,q,...r])=>[q,z,...r]),GRILLE={lock:'steel',elec:true,dayopen:true}
-return build({price:2.2,rate:1,seed:31,even:1,sunHigh:true,goalName:'the crown',
+return build({price:2.2,rate:1,seed:31,even:1,sunHigh:true,notrim:['rotunda','egypt','nature','arms','east'],goalName:'the crown',
 ways:{front:['Front steps'],side:['Rose garden','A gardener with debts','The garden door is unlocked. Start among the roses'],back:['Bone store','A crate addressed to nobody','Start in the bone store, by the mammoth'],roof:['Through the dome','A pane of the dome lifts out','Start on the gallery under the dome, right above the crown']},
 levels:[
 {name:'Ground floor',w:W,h:H,rooms:{

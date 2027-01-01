@@ -2,7 +2,7 @@
 // Central Station, a hundred and fifty metres of it: the booking hall at one end, and the night express standing between its platforms. You go through the train, coach after coach, to the strong car
 // booking desks: x, z, quarter turns
 MAPS.station=()=>{const W=150,H=40,CASH=[[6,37.4,1],[6,34.4,1],[6,31.4,1],[6,28.4,1],[82.4,34.6,1],[101.4,38,2]],row=(x0,x1,z,w,y0,y1,n,...k)=>[...Array(n)].map((_,i)=>[x0+(i+.5)*(x1-x0)/n,z,w,y0,y1,...k]),COACH=[[54,'third','Third class'],[68,'diner','Dining car'],[82,'sleeper','Sleeping car'],[96,'first','First class'],[110,'mailvan','Mail van'],[124,'strong','Strong car']],train=Object.fromEntries(COACH.map(([x,id,n],i)=>[id,[n,i===5?'plate':'office',2.9,[x,20,x+14,24]]]))
-return build({price:1.6,rate:.95,loads:1,seed:23,even:1,goalName:'the strong car',
+return build({price:1.6,rate:.95,loads:1,seed:23,even:1,notrim:['far','near','first','third','diner','sleeper','mailvan','strong'],goalName:'the strong car',
 ways:{front:['Booking hall'],side:['Down the track','A gap in the railway fence','Start in the sidings, behind the train'],back:['Mail entrance','A postman who talks','The mail office door is open. Start there'],roof:['Over the platform roof','A pane that lifts out','Start on the far platform'],cellar:['A berth booked in a false name','A ticket for the sleeping car','Start in bed, halfway down the train']},
 levels:[{name:'Central Station',w:W,h:H,rooms:{
  manager:['Stationmaster','office',3.5,[0,0,12,10]],phones:['Telegraph','plain',3.5,[12,0,24,10]],lamps:['Lamp room','brick',3.5,[24,0,36,10]],news:['Newsagent','office',3.8,[0,10,12,20]],ladies:['Ladies','tile',3.5,[12,10,18,20]],gents:['Gents','tile',3.5,[18,10,24,20]],subway:['Way to platform 2','office',3.8,[24,10,36,20]],
