@@ -1,6 +1,6 @@
 'use strict'
 // The first place: the bank. Everything that belongs to it and to no other place
-MAPS.bank=()=>({w:56,h:38,vault:{x:46,z:8,room:'lobby'},keyRoom:'manager',rate:1,
+MAPS.bank=()=>({foot:{founder:[.74,.74,2],firstnote:[.9,.56,1.56],coincase:[1.5,.66,1.2]},w:56,h:38,vault:{x:46,z:8,room:'lobby'},keyRoom:'manager',rate:1,
 rooms:{
  boiler:['Boiler room','brick',3.5,[0,0,7,8]],records:['Records','plain',3.5,[7,0,14,8]],loading:['Loading bay','brick',3.5,[14,0,22,8]],store:['Store','brick',3.5,[22,0,25,8]],mail:['Mail room','plain',3.5,[25,0,31,8]],coin:['Coin room','plain',3.5,[31,0,36,8]],count:['Counting room','plain',3.5,[36,0,41,8]],vault:['Vault','plate',3.5,[41,0,51,8]],deposit:['Safe deposit','plate',3.5,[51,0,56,8]],
  north:['North corridor','plain',3.5,[0,8,36,10.4]],entry:['Staff entrance','plain',3.5,[0,10.4,4,16]],staff:['Staff room','plain',3.5,[4,10.4,11,16]],west:['West passage','plain',3.5,[11,10.4,13.4,16]],security:['Security','plain',3.5,[13.4,10.4,20,16]],guards:['Guard room','plain',3.5,[20,10.4,25,16]],middle:['Middle passage','plain',3.5,[25,10.4,27.4,16]],phones:['Telephone exchange','plain',3.5,[27.4,10.4,31,16]],accounts:['Accounts','office',3.5,[31,10.4,36,16]],lobby:['Vault hall','office',3.5,[36,8,56,16]],
@@ -49,7 +49,7 @@ things({T,row,seat,desk}){
  for(let i=0;i<14;i++){T('counter',14.9+2*i,23.6,0);if(i%2===0||i===5)T('stool',14.9+2*i,22.85,0)}
  for(const x of [24,28,32]){desk(x,20.3,0,x===28)}for(const x of [14,14.52,15.04,20.6,21.12,34.9,35.42,41.2,41.72])T('cabinet',x,18.9,0);T('safe',12.6,20.4,1);T('safe',43.4,20.4,3);T('cash',16.2,20.6,1);T('worktable',39.9,20.7,1)
  // the public side
- for(const x of [18,23,33,38])T('column',x,28.4);T('chequetable',20.5,31.4,0);T('chequetable',35.5,31.4,0);for(const x of [26,27.33,28.67,30])for(const z of [25.6,27])T('stanchion',x,z);T('bench',14.2,28.6-.2,0);T('bench',41.8,34,2);T('bench',14.4,35.2,1);T('plant',12.7,37.3,0);T('plant',24.4,37.3,0);T('plant',31.6,37.3,0);T('plant',43.3,37.3,0);T('plant',12.7,26.6,0);T('plant',43.3,26,0)
+ for(const x of [18,23,33,38])T('column',x,28.4);T('founder',28,30,0);T('coincase',20.5,28.3,0);T('firstnote',35.5,28.3,0);T('chequetable',20.5,31.4,0);T('chequetable',35.5,31.4,0);for(const x of [26,27.33,28.67,30])for(const z of [25.6,27])T('stanchion',x,z);T('bench',14.2,28.6-.2,0);T('bench',41.8,34,2);T('bench',14.4,35.2,1);T('plant',12.7,37.3,0);T('plant',24.4,37.3,0);T('plant',31.6,37.3,0);T('plant',43.3,37.3,0);T('plant',12.7,26.6,0);T('plant',43.3,26,0)
  T('sofa',2.2,27.0-.02,0);T('sofa',.72,31.7,1);T('coffee',2.1,31.7,1);T('sofa',3.5,31.7,3);T('booth',11.3,28.0,3);T('booth',11.3,29.0,3);T('coffee',7.8,35,0);T('sofa',7.8,36.3,2);T('sofa',7.8,33.6,0);T('plant',.6,27.0,0);T('plant',.6,37.3,0);T('plant',11.4,37.3,0);T('coats',9.6,26.6,0)
  T('bench',4.6,23.46,0);T('plant',9.2,25.5,0)
  T('bigdesk',47.6,20.6,0);seat(47.6,19.7,0);seat(46.9,21.9,2);seat(48.3,21.9,2);T('deskset',47.2,20.7,0,.794,{small:1});T('phone',48.3,20.6,0,.79,{small:1});T('bookcase',44.38,20.0,1);T('bookcase',44.38,21.45,1);T('safe',50.4,19.1,3);T('sofa',45.4,23.85,2);T('plant',50.4,23.9,0)
