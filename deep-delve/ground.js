@@ -76,7 +76,7 @@ function hidden(cx,cy,cz){const out=[],ox=cx*S,oy=cy*S,oz=cz*S,list=rooms(ox,oy,
  // a hagstone, seldom: in plain rock, or on the wall of a cave. Last and with its own name, so older mines keep all they have
  if(oy<-5){const x=ox+H(1,51)*S,y=oy+H(2,51)*S,z=oz+H(3,51)*S;if(H(4,51)<.004&&D(x,y,z)>.5)out.push({id:'x',kind:'hagstone',x,y,z,n:null});else if(H(5,51)<.05){const w=out.find(o=>o.decor&&!o.box&&o.kind!=='roost'&&o.n[1]>-.3&&o.y>oy+.4);if(w){const [a,b,c]=w.n,l=Math.hypot(a,c)||1,p=[w.x+c/l*.6,w.y,w.z-a/l*.6];if(l===1&&!a&&!c)p[0]+=.6;for(let i=0;i<4;i++){const d=Math.max(-.4,Math.min(.4,D(...p)));p[0]+=a*d;p[1]+=b*d;p[2]+=c*d}if(Math.abs(D(...p))<.15)out.push({id:'x',kind:'hagstone',x:p[0],y:p[1],z:p[2],n:null})}}}
  return out}
-return{N,V,S,PAD,P,P2,P3,noise,smooth,hash,height,rooms,room,at,fill,mesh,hidden,zoneOf,ORES}}
+return{N,V,S,PAD,P,P2,P3,noise,smooth,hash,height,rooms,room,at,density,fill,mesh,hidden,zoneOf,ORES}}
 
 // chunk streaming on the main thread
 let core,digger,chunks=new Map,dug=new Map,asked=0

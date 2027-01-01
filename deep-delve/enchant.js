@@ -38,7 +38,7 @@ function auraMat(base,low){const m=base.clone();m.uniforms={...base.uniforms,...
   col=mix(col,mix(a,cb,f),f*up);col+=a*rim*.55*up;}
  o=vec4(col,1.);}`);return m}
 const auraHand=auraMat(handMat,.18),auraBit=auraMat(handMat,-.2),auraRough=auraMat(roughMat,.18),auraRoughBit=auraMat(roughMat,-.2)
-function dress(){const k=CHARM.indexOf(G.magic.on),c=CHARMS[G.magic.on];AU.charm.value=k;AU.power.value=c?1:0;if(c){AU.ca.value.setRGB(...c.a);AU.cb.value.setRGB(...c.b)}if(toolMesh)toolMesh.material=c?auraHand:handMat;if(bitMesh)bitMesh.material=c?auraBit:handMat;heat=0}
+function dress(){const k=CHARM.indexOf(G.magic.on),c=!spade()&&CHARMS[G.magic.on];AU.charm.value=k;AU.power.value=c?1:0;if(c){AU.ca.value.setRGB(...c.a);AU.cb.value.setRGB(...c.b)}if(toolMesh)toolMesh.material=c?auraHand:handMat;if(bitMesh)bitMesh.material=c?auraBit:handMat;heat=0}
 // the stone's cracks run through all the colours
 const hexMat=oreMat.clone();hexMat.uniforms=oreMat.uniforms;hexMat.fragmentShader=oreMat.fragmentShader.replace('o=vec4(vt*(.55+.6*f)','o=vec4((.62+.42*cos(time*1.3+vp.y*11.+vp.x*7.+vec3(0.,2.1,4.2)))*(.7+.55*f)')
 const oreSkin=k=>k==='hagstone'?hexMat:oreMat,rainbow=()=>new THREE.Color().setHSL(U.time.value*.13%1,.75,.66)

@@ -7,7 +7,7 @@ const games = [
     text: ['You keep the last working light on a dark coast. By day you fish, cook, and patch up the tower. After sunset you guide ships home, and hold the beam on whatever climbs out of the sea.', 'There is no final night. See how many you can last.'],
     keys: [['WASD', 'Walk'], ['Shift', 'Sprint'], ['Mouse', 'Look and aim'], ['E', 'Use and pick up']],
     cover: 'lighthouse.webp', sets: { graphics: 1, volume: .65, mouse: .95, shake: 1, invert: false }, size: 10.1e6, saves: ['lastLighthouse'] },
-  { id: 'deep-delve', title: 'Deep Delve', genre: 'First-person mining', glow: '#7d3a24', updated: '2026-12-31j', news: 'A new title screen, like the start of an old cartoon. The pause menu can take you back to it, and you can erase your data there.',
+  { id: 'deep-delve', title: 'Deep Delve', genre: 'First-person mining', glow: '#7d3a24', updated: '2026-12-31k', news: 'New: a shovel. Press 9 and throw dug ground back in, and the holes close up flat. Stations now have a Sell your ore button in their shop.',
     text: ['You start in the middle of nowhere with a rusty pick. Dig down, fill your sack, haul it back up, and spend it on better gear.', 'It gets hotter and stranger the deeper you go, so keep an eye on your air.'],
     keys: [['WASD', 'Walk'], ['Shift', 'Run'], ['Mouse', 'Look, hold to dig'], ['Space', 'Jump'], ['C', 'Crouch']],
     cover: 'deep-delve.webp', sets: { graphics: 1, volume: .8, music: .7, mouse: 1, shake: 1, invert: false }, size: 8.9e6, saves: ['deepDelve'], db: ['deepDelve', 'ground'] },

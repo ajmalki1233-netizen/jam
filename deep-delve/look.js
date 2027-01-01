@@ -1,10 +1,10 @@
 'use strict'
 // One hand-drawn look for everything: painted colour, lamp light in soft steps, pen hatching in the shade, then ink lines over the whole picture.
-const LIGHTS=8,ZONES=4,SCARS=8
+const LIGHTS=8,ZONES=4,SCARS=8,HEAPS=6
 const noiseTex=(()=>{const n=256,d=new Uint8Array(n*n*4),r=new Uint8Array(n*n);let s=77;for(let i=0;i<n*n;i++){s=Math.imul(s,1664525)+1013904223>>>0;r[i]=s>>>24}
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const o=(y*n+x)*4;d[o]=r[y*n+x];d[o+1]=r[(y+17&255)*n+(x+37&255)];d[o+2]=r[(y+91&255)*n+(x+53&255)];d[o+3]=255}
  const t=new THREE.DataTexture(d,n,n);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=t.minFilter=THREE.LinearFilter;t.needsUpdate=true;return t})()
-const U={mood:{value:new THREE.Color(.045,.038,.055)},scar:{value:[...Array(SCARS)].map(()=>new THREE.Vector4(0,0,0,-99))},scarSize:{value:1},scarN:{value:[...Array(SCARS)].map(()=>new THREE.Vector4(0,1,0,-1))},ghost:{value:1},lampOn:{value:1},time:{value:0},fine:{value:1},noiseTex:{value:noiseTex},paint:{value:null},lamp:{value:new THREE.Vector3},lampDir:{value:new THREE.Vector3(0,0,-1)},lampColor:{value:new THREE.Color(1,.92,.80)},lampReach:{value:20},
+const U={mood:{value:new THREE.Color(.045,.038,.055)},scar:{value:[...Array(SCARS)].map(()=>new THREE.Vector4(0,0,0,-99))},scarSize:{value:1},heap:{value:[...Array(HEAPS)].map(()=>new THREE.Vector4(0,0,0,-99))},scarN:{value:[...Array(SCARS)].map(()=>new THREE.Vector4(0,1,0,-1))},ghost:{value:1},lampOn:{value:1},time:{value:0},fine:{value:1},noiseTex:{value:noiseTex},paint:{value:null},lamp:{value:new THREE.Vector3},lampDir:{value:new THREE.Vector3(0,0,-1)},lampColor:{value:new THREE.Color(1,.92,.80)},lampReach:{value:20},
  day:{value:1},dusk:{value:1},sun:{value:new THREE.Vector3(.55,.62,.35).normalize()},skyTone:{value:new THREE.Color(.93,.80,.62)},lightPos:{value:[...Array(LIGHTS)].map(()=>new THREE.Vector4(0,0,0,0))},lightColor:{value:[...Array(LIGHTS)].map(()=>new THREE.Color)},
  zone:{value:[...Array(ZONES)].map(()=>new THREE.Vector4(0,0,0,0))},zoneKind:{value:new Float32Array(ZONES)}}
 const glslShared=`
@@ -32,11 +32,21 @@ vec3 inkLit(vec3 albedo,vec3 p,vec3 n,float open,float sky,float dist,float hatc
  c=mix(c,vec3(.055,.035,.045)*min(1.,tone*3.),strokes(p,n,tone,dist)*.8*hatch*smoothstep(.02,.09,tone));return mix(c,mood*1.6,(1.-exp(-dist*.045))*.7*(1.-sky));}
 #endif
 `
-const groundMaterial=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,uniforms:U,vertexShader:`in vec2 aux;out vec3 vp,vn;out vec2 vx;void main(){vec4 w=modelMatrix*vec4(position,1.);vp=w.xyz;vn=normal;vx=aux;gl_Position=projectionMatrix*viewMatrix*w;}`,
+const groundMaterial=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,uniforms:U,vertexShader:`in vec2 aux;out vec3 vp,vn;out vec2 vx;
+#ifdef HEAPED
+// ground that was just put back (fill.js): it swells up from where the hole was, stands a little proud, and is slapped flat .33 s after the dirt landed
+in vec4 rise;uniform float time;vec3 swell(vec3 p){float l=length(rise.xyz);if(l<.001)return p;float a=time-rise.w,s=clamp(a/.3,0.,1.),e=1.-pow(1.-s,3.),b=a-.33,flat_=b<0.?0.:1.-exp(-b*13.)*cos(b*34.);return p+rise.xyz*(1.-e)+normal*e*(1.-flat_)*min(1.,l*3.)*(.1+.05*sin(p.x*9.)*sin(p.z*8.+p.y*7.));}
+#else
+#define swell(p) (p)
+#endif
+void main(){vec4 w=modelMatrix*vec4(swell(position),1.);vp=w.xyz;vn=normal;vx=aux;gl_Position=projectionMatrix*viewMatrix*w;}`,
 fragmentShader:glslShared+`in vec3 vp,vn;in vec2 vx;out vec4 o;uniform sampler2DArray paint;uniform vec4 scar[${SCARS}];uniform float scarSize;
 // patches turned at random, so a painted stone is never seen twice in a row
 vec3 pic(vec2 q,float id,float turn){vec2 dx=dFdx(q),dy=dFdy(q);if(turn>.55){mat2 m=mat2(-.62,.785,-.785,-.62);q=m*q+.37;dx=m*dx;dy=m*dy;}else if(turn<.42){q=q.yx*vec2(-1.,1.)+.71;dx=dx.yx*vec2(-1.,1.);dy=dy.yx*vec2(-1.,1.);}return textureGrad(paint,vec3(q,id),dx,dy).rgb;}
 vec3 tri(float id,vec3 p,vec3 b,float t){vec3 c=vec3(0.);if(b.x>.02)c+=pic(p.zy,id,t)*b.x;if(b.y>.02)c+=pic(p.xz,id,t)*b.y;if(b.z>.02)c+=pic(p.xy,id,t)*b.z;return c;}
+#ifdef HEAPED
+uniform vec4 heap[${HEAPS}];
+#endif
 #ifdef CRACKED
 uniform vec4 scarN[${SCARS}];
 // which broken face this spot belongs to: its middle, and a number for it
@@ -75,6 +85,11 @@ void main(){vec3 n=normalize(vn),b=pow(abs(n),vec3(8.));b/=b.x+b.y+b.z;float big
    for(int k=0;k<5;k++){float f=float(k),s=s0*7.+f*3.7,a=(f+.75*h1(s))*1.2566+s0*6.28,len=R*(.95+1.35*h1(s+1.)*h1(s+2.))*grow;vec2 u=vec2(cos(a),sin(a)),p=vec2(dot(q,u),u.x*q.y-u.y*q.x);float side,c1=split(p,len,.026,s,side);if(c1>cut)cut=c1;if(abs(side)<2.2&&abs(side)>1.&&c1<=0.){float l=fade(2.2,1.,abs(side))*(1.-p.x/len);lip=max(lip,l*step(0.,side));}
     float z=len*(.35+.25*h1(s+4.)),t=(h1(s+5.)<.5?-1.:1.)*(.55+.35*h1(s+6.));vec2 g=p-vec2(z,(0.)),v=vec2(cos(t),sin(t));if(h1(s+8.)>.4)cut=max(cut,split(vec2(dot(g,v),v.x*g.y-v.y*g.x),len*.42,.013,s+9.,side));}}
   n=normalize(mix(n,normalize(n+(id-.5)*1.5),hurt));c*=mix(1.,.84+.34*id.y,hurt);c=mix(c,c*1.2+.05,hurt*.35+chalk*.5);c=mix(c,c*1.35+.05,lip*.7);c=mix(c,c*vec3(.13,.09,.10),cut);}
+#endif
+#ifdef HEAPED
+ // loose earth lies on it for a while, dark and crumbly, and dries back into the ground around it
+ {float m=0.;for(int i=0;i<${HEAPS};i++){float age=time-heap[i].w;if(age<7.)m=max(m,fade(1.75,.9,length(vp-heap[i].xyz)+(vnoise(vp*2.3)-.5)*.9)*fade(7.,1.5,age));}
+ if(m>0.){float q=vnoise(vp*8.),g=vnoise(vp*19.);vec3 w=vec3(vnoise(vp*8.+vec3(.3,0.,0.)),vnoise(vp*8.+vec3(0.,.3,0.)),vnoise(vp*8.+vec3(0.,0.,.3)))-q;n=normalize(n-w*1.7*m);vec3 e=mix(vec3(.25,.12,.08),vec3(.50,.28,.18),q*.6+g*.5);e=mix(e,vec3(.66,.52,.42),step(.86,vnoise(vp*13.+5.)));c=mix(c,e,m*.9);}}
 #endif
  vec3 col=inkLit(c,vp,n,vx.x,vx.y,dist,1.);
  if(id==7.){float a=abs(vnoise(vp*.75+vec3(0.,time*.02,0.))-.5)+abs(vnoise(vp*2.1)-.5)*.22,g=fade(.075,.0,a)*hot;col+=mix(vec3(.75,.11,.02),vec3(1.,.62,.16),smoothstep(.35,.9,g))*g*(.8+.2*sin(time*1.3+big*20.));col+=c*vec3(.55,.13,.03)*hot*.5;}

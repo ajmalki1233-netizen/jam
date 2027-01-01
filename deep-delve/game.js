@@ -14,7 +14,7 @@ function resize(){const w=innerWidth,h=innerHeight,r=Math.min(devicePixelRatio,1
 addEventListener('resize',resize);resize()
 
 // ---------------------------------------------------------------- what is saved
-const FRESH=()=>({seed:Math.random()*1e9|0,money:0,tool:0,tank:0,sack:0,lamp:0,boots:0,suits:[true,false,false,false],suit:0,load:[],stock:{ladder:3,lantern:1,sign:1,pipe:0,station:0,dynamite:0,rig:0},placed:[],pipe:[],stations:[],gone:[],part:{},air:80,best:0,at:null,told:{},won:0,jet:0,seek:0,sites:null,caves:null,found:[],count:{},done:[],order:null,time:0,hex:0,stones:0,magic:{have:{},on:null}})
+const FRESH=()=>({seed:Math.random()*1e9|0,money:0,tool:0,tank:0,sack:0,lamp:0,boots:0,suits:[true,false,false,false],suit:0,load:[],stock:{ladder:3,lantern:1,sign:1,pipe:0,station:0,dynamite:0,rig:0,dirt:10},placed:[],pipe:[],stations:[],gone:[],part:{},air:80,best:0,at:null,told:{},won:0,jet:0,seek:0,sites:null,caves:null,found:[],count:{},done:[],order:null,time:0,hex:0,stones:0,magic:{have:{},on:null}})
 const stash=(k,v)=>{try{localStorage[k]=JSON.stringify(v);return true}catch{return false}}
 let G=FRESH(),gone=new Set,mode='title',settings={sound:.8,music:.7,mouse:1,shake:1}
 for(const [k,s] of [['sound','volume'],['music','music'],['mouse','mouse'],['shake','shake']])if(s in shared)settings[k]=shared[s]
@@ -102,7 +102,7 @@ function moveStones(dt){const c=[0,0,0],heavy=spell('moon')?2.2:12;for(const b o
 let nextScar=0
 // only the ground right around a fresh wound pays for the crack shader
 const cracked=groundMaterial.clone();cracked.uniforms=U;cracked.defines={CRACKED:1};let scarT=0
-function moveScars(dt){if((scarT-=dt)>0)return;scarT=.25;const S=core.S,q=U.scarSize.value*1.75+.7;for(const c of chunks.values())if(c.mesh)c.mesh.material=U.scar.value.some(s=>s.w>U.time.value-14&&s.x>c.x*S-q&&s.x<c.x*S+S+q&&s.y>c.y*S-q&&s.y<c.y*S+S+q&&s.z>c.z*S-q&&s.z<c.z*S+S+q)?cracked:groundMaterial}
+function moveScars(dt){if((scarT-=dt)>0)return;scarT=.25;const S=core.S,q=U.scarSize.value*1.75+.7;for(const c of chunks.values())if(c.mesh)c.mesh.material=c.rising>U.time.value?heaped:U.scar.value.some(s=>s.w>U.time.value-14&&s.x>c.x*S-q&&s.x<c.x*S+S+q&&s.y>c.y*S-q&&s.y<c.y*S+S+q&&s.z>c.z*S-q&&s.z<c.z*S+S+q)?cracked:groundMaterial}
 let burstT=0
 function scar(p,r,out){scarT=0;const now=U.time.value,i=nextScar%SCARS,fresh=now-burstT>.45||p.distanceTo(tmp.copy(U.scar.value[(i+SCARS-1)%SCARS]))>.8;
  // only the newest blow shows its cracks, so they never pile up
@@ -164,8 +164,8 @@ function drawPipe(){for(const m of pipeMeshes)scene.remove(m);pipeMeshes.length=
  for(const o of props)if(o.t==='station'||o.t==='rig'){let best=pumpEnd,bd=1e9;for(const q of G.pipe){const v=new V3(...q),d=v.distanceTo(o.g.position);if(d<bd){bd=d;best=v}}const top=o.g.localToWorld(new V3(0,o.t==='rig'?2.45:2.3,o.t==='rig'?0:-.33));pipeMeshes.push(run(best,top))}}
 const pipeTip=()=>G.pipe.length?new V3(...G.pipe.at(-1)):pumpEnd.clone()
 const clear=(a,b)=>{for(let t=.12;t<.9;t+=.06){tmp.lerpVectors(a,b,t);if(solid(tmp.x,tmp.y,tmp.z)>.18)return false}return true}
-let held=0;const BELT=['tool','ladder','lantern','sign','pipe','station','dynamite','rig'],ghost=new THREE.Group;scene.add(ghost);let ghostOf='',plan=null
-function aimPlace(){const t=BELT[held];plan=null;if(t==='tool'||t==='dynamite'||!G.stock[t]){ghost.visible=false;return}
+let held=0;const BELT=['tool','ladder','lantern','sign','pipe','station','dynamite','rig','dirt'],ghost=new THREE.Group;scene.add(ghost);let ghostOf='',plan=null
+function aimPlace(){const t=BELT[held];if(t==='dirt')return aimSpade();plan=null;if(t==='tool'||t==='dynamite'||!G.stock[t]){ghost.visible=false;return}
  const d=strike(camera.position,dir,t==='pipe'?5:3.8);if(ghostOf!==t){if(ghostOf==='ladder')ghost.children[0].geometry.dispose();ghostOf=t;ghost.clear();ghost.add(thing(t==='station'?'base':t==='pipe'?'collar':t,ghostMaterial));if(t==='ladder')ghost.children[0].geometry=bendLadder({y:0})}
  if(d<0){ghost.visible=false;return}const p=new V3().copy(camera.position).addScaledVector(dir,d);slope(p.x,p.y,p.z,n);const flat=Math.hypot(n.x,n.z)||1,nx=n.x/flat,nz=n.z/flat;let ok=true,why='';const o={t,x:p.x,y:p.y,z:p.z,nx,nz,turn:Math.atan2(nx,nz)}
  if(t==='ladder'){why=planLadder(o,p);ok=!why;if(o.path)bendLadder(o,ghost.children[0].geometry)}
@@ -189,10 +189,10 @@ const ELBOW=[new V3(.42,-.66,-.1),new V3(-.02,-.74,-.1),new V3(-.34,-.66,-.1)],t
 function forearm(h,elbow){h.updateWorldMatrix(true,true);const s=h.sleeve,v=tmp.copy(tmpE.copy(elbow).setY(elbow.y+Math.max(0,grip.position.y+.3)*(grip.visible?.75:0))).applyMatrix4(hands.matrixWorld);s.parent.worldToLocal(v).sub(s.position).normalize();s.quaternion.setFromUnitVectors(Z1,v)}
 const arm=(flip)=>{const g=new THREE.Group,a=new THREE.Group;a.add(thing('glove',handMat));const s=thing('sleeve',sleeveMat);s.position.set(.05,-.011,.08);a.add(s);a.scale.x=flip?-1:1;g.add(a);g.sleeve=s;return g}
 const right=arm(false),left=arm(true),itemArm=arm(false);let toolMesh=null,bitMesh=null
-function wield(){swingT=0;struck=true;const T=TOOLS[G.tool];if(toolMesh)grip.remove(toolMesh);if(bitMesh)grip.remove(bitMesh);bitMesh=null;toolMesh=thing(T.model,handMat);grip.add(toolMesh,right,left)
+function wield(){swingT=0;struck=true;const T=TOOLS[G.tool];if(toolMesh)grip.remove(toolMesh);if(bitMesh)grip.remove(bitMesh);bitMesh=null;if(spade())return wieldSpade();toolMesh=thing(T.model,handMat);grip.add(toolMesh,right,left)
  if(T.bit){bitMesh=thing(T.bit,handMat);bitMesh.position.y={bit5:.3,bit6:.33,bore:.27,cone:.265}[T.bit];grip.add(bitMesh);right.position.set(0,-.12-.015*(G.tool-4),0);right.rotation.set(0,0,-Math.PI/2);left.position.set(-.052,.13,-.01);left.rotation.set(0,.2,.25)}else{right.position.set(0,.1,0);right.rotation.set(0,0,0);left.position.set(0,-.12,0);left.rotation.set(0,-.15,0)}dress()}
 itemHand.add(itemArm);let itemMesh=null,itemShown=''
-function showItem(){const t=BELT[held];if(t===itemShown)return;itemShown=t;if(itemMesh)itemHand.remove(itemMesh);itemMesh=null;if(t!=='tool'){itemMesh=thing({pipe:'pipe',station:'crate',rig:'crate'}[t]||t,handMat);const k={ladder:.2,lantern:.62,sign:.3,pipe:.42,station:.26,dynamite:.8,rig:.26}[t];itemMesh.scale.setScalar(k);itemMesh.position.set(0,{ladder:-.2,lantern:-.04,sign:-.06,pipe:-.2,station:.05,dynamite:.03,rig:.05}[t],t==='lantern'?-.09:0);itemHand.add(itemMesh)}raise=0}
+function showItem(){const t=BELT[held];if(t===itemShown)return;itemShown=t;if(itemMesh)itemHand.remove(itemMesh);itemMesh=null;if(t!=='tool'&&t!=='dirt'){itemMesh=thing({pipe:'pipe',station:'crate',rig:'crate'}[t]||t,handMat);const k={ladder:.2,lantern:.62,sign:.3,pipe:.42,station:.26,dynamite:.8,rig:.26}[t];itemMesh.scale.setScalar(k);itemMesh.position.set(0,{ladder:-.2,lantern:-.04,sign:-.06,pipe:-.2,station:.05,dynamite:.03,rig:.05}[t],t==='lantern'?-.09:0);itemHand.add(itemMesh)}raise=0}
 // Key poses of a two-handed blow: [x,y,z of the grip, tilt, turn, roll, right hand and left hand along the handle, view tilt, view roll].
 // The right hand climbs towards the head to lift it over the shoulder and slides down to meet the left as the weight falls.
 const POSE={rest:[.23,-.29,-.46,-.3,.16,.2,.1,-.12,0,0],pull:[.19,-.25,-.4,-.35,.2,.06,.12,-.13,-.004,-.004],up:[.2,-.03,-.4,.62,.3,-.34,.24,-.13,.03,-.022],hang:[.19,-.01,-.38,.8,.32,-.38,.23,-.13,.034,-.024],mid:[.17,-.06,-.48,-.1,.34,-.1,.1,-.14,-.004,0],hit:[.13,-.17,-.5,-.86,.42,.14,-.02,-.15,-.042,.012],stuck:[.12,-.2,-.54,-1.0,.4,.17,-.02,-.15,-.05,.014]}
@@ -203,21 +203,23 @@ function swingPose(t){ // t runs 0 to 1 over one blow
  const w=t>.2&&t<.72?Math.sin((t-.2)/.52*Math.PI):0;now9[0]+=off9[0]*w;now9[4]+=off9[1]*w;now9[5]+=off9[2]*w}
 let raise=1,swing=0,swingT=0,struck=true,holding=false,reach=0,kick=0,stop=0,nod=0,nodV=0,roll=0,sway=new THREE.Vector2,spin=0
 const ease=t=>t*t*(3-2*t)
-function moveHands(dt){const T=TOOLS[G.tool],drill=!!T.bit,tool=BELT[held]==='tool';raise=Math.min(1,raise+dt*4.5);reach=Math.max(0,reach-dt*3);kick*=Math.exp(-dt*14);grip.visible=tool;itemHand.visible=!tool&&!!G.stock[BELT[held]]
+function moveHands(dt){const T=TOOLS[G.tool],shovel=spade(),drill=!!T.bit&&!shovel,tool=BELT[held]==='tool';raise=Math.min(1,raise+dt*4.5);reach=Math.max(0,reach-dt*3);kick*=Math.exp(-dt*14);grip.visible=tool||shovel;itemHand.visible=!tool&&!shovel&&!!G.stock[BELT[held]]
  // the blow lands before the hands are drawn, so the freeze shows the point in the rock
  if(!tool){swingT=0;struck=true}if(swingT>0&&stop<=0&&mode==='play'){const was=1-swingT;swingT=Math.max(0,swingT-dt/T.rate/(has(2)?.9:1)*haste());if(was<.64&&1-swingT>=.64&&!struck){struck=true;swingT=.36;hit()}if(was<.53&&1-swingT>=.53)sound('whoosh',.35,rnd(1.1,.9))}
  const b=me.bob*1.795,go=stride,idle=Math.sin(U.time.value*1.7)*.004,down=(1-ease(raise))*.4+me.dip*.5;sway.x+=(clamp(turned.x*.0016,-.06,.06)-sway.x)*(1-Math.exp(-dt*10));sway.y+=(clamp(turned.y*.0016,-.06,.06)-sway.y)*(1-Math.exp(-dt*10));turned.set(0,0)
  hands.position.set(Math.cos(b)*.014*go-sway.x*.6,Math.abs(Math.sin(b))*-.018*go+idle-down+sway.y*.5-(me.climb?.1:0),0);hands.rotation.set(sway.y*.8,sway.x*1.1,Math.cos(b)*.012*go)
- if(drill){const on=holding&&tool&&mode==='play';spin+=dt*(on?26:0);if(bitMesh)bitMesh.rotation.y=spin;const j=on?.004:0;grip.position.set(.17+rnd(j,-j),-.2+rnd(j,-j),-.44+kick*.05-(on?.05:0));grip.rotation.set(-1.3+rnd(j,-j)*2,.13,.0,'YXZ')}
+ if(shovel)moveSpade(dt)
+ else if(drill){const on=holding&&tool&&mode==='play';spin+=dt*(on?26:0);if(bitMesh)bitMesh.rotation.y=spin;const j=on?.004:0;grip.position.set(.17+rnd(j,-j),-.2+rnd(j,-j),-.44+kick*.05-(on?.05:0));grip.rotation.set(-1.3+rnd(j,-j)*2,.13,.0,'YXZ')}
  else{if(swingT>0)swingPose(1-swingT);else mix9(now9,POSE.rest,1-Math.exp(-dt*9));const q=now9,j=stop>0?rnd(.006,-.006):0;grip.position.set(q[0]+j,q[1]+j,q[2]);grip.rotation.set(q[3]+j*2,q[4],q[5],'YXZ');right.position.set(0,q[6],0);left.position.set(0,q[7],0)}
  const r=Math.sin(ease(reach)*Math.PI);itemHand.position.set(.27-r*.12,-.25+r*.06,-.5-r*.2);itemHand.rotation.set(-.12-r*.5,.25,0)
- if(tool){forearm(right,ELBOW[0]);forearm(left,ELBOW[drill?2:1])}else forearm(itemArm,ELBOW[0])
+ if(tool||shovel){forearm(right,ELBOW[0]);forearm(left,shovel?FRONT:ELBOW[drill?2:1])}else forearm(itemArm,ELBOW[0])
  if(stop>0)stop-=dt}
 const turned=new THREE.Vector2,drillNow=()=>!!TOOLS[G.tool].bit||BELT[held]!=='tool'
 
 // ---------------------------------------------------------------- digging
 const look=()=>dir.set(-Math.sin(me.yaw)*Math.cos(me.pitch),Math.sin(me.pitch),-Math.cos(me.yaw)*Math.cos(me.pitch))
-function digAt(x,y,z,r){const got=carve(x,y,z,r);if(got===null)return 0;const S=core.S;for(let a=Math.floor((x-r-1.8)/S);a<=Math.floor((x+r+1.8)/S);a++)for(let b=Math.floor((y-r-1.8)/S);b<=Math.floor((y+r+1.8)/S);b++)for(let c=Math.floor((z-r-1.8)/S);c<=Math.floor((z+r+1.8)/S);c++){const k=CK(a,b,c),q=chunks.get(k);if(q?.v){if(dug.has(k))dirty.add(k);checkThings(q)}}return got}
+function digAt(x,y,z,r){const got=carve(x,y,z,r);if(got===null)return 0;changed(x,y,z,r);return got}
+function changed(x,y,z,r){const S=core.S;for(let a=Math.floor((x-r-1.8)/S);a<=Math.floor((x+r+1.8)/S);a++)for(let b=Math.floor((y-r-1.8)/S);b<=Math.floor((y+r+1.8)/S);b++)for(let c=Math.floor((z-r-1.8)/S);c<=Math.floor((z+r+1.8)/S);c++){const k=CK(a,b,c),q=chunks.get(k);if(q?.v){if(dug.has(k))dirty.add(k);checkThings(q)}}}
 const guarded=(x,y,z)=>y>-2.4&&campSpots.some(([a,b,r])=>Math.hypot(x-a,z-b)<r)
 // a blow lands: everything holds still for a blink, the view is knocked down and springs back, and a low thud sits under the sound of the rock
 function blow(force,still){nodV-=force*settings.shake;roll+=rnd(.012,-.012)*force*settings.shake;stop=still;sound('thud',Math.min(1,force*.7),rnd(1.08,.92))}
@@ -229,9 +231,9 @@ function hit(){look();const T=TOOLS[G.tool],o=aimOre(3),t=strike(camera.position
  if(t<0)return;const over=T.power-rockAt(camera.position.y+dir.y*t),k=(over<.6?.82:over<1.2?.92:1)*bigger(),r=T.r*k,in0=t+T.bite*k-r,steep=clamp(-dir.y*2-1.1,0,.75),x=lerp(camera.position.x+dir.x*in0,me.p.x,steep),y=camera.position.y+dir.y*in0,z=lerp(camera.position.z+dir.z*in0,me.p.z,steep),p=new V3(camera.position.x+dir.x*t,camera.position.y+dir.y*t,camera.position.z+dir.z*t),out=slope(p.x,p.y,p.z,new V3),need=rockAt(p.y);kick=1
  if(guarded(x,y,z)){sound('clang',.4);tell('camp','Not under the camp. Dig a few steps away.');return}
  if(T.power<need){sound('clang',.9,rnd(1.05,.95));sparks(p,9,out);me.shake=.4;if(!drill)blow(.9,.06);say('This rock is too hard for the '+T.name.toLowerCase()+'.');return}
- const c=layerAt(p.y,me.zone);digAt(x,y,z,r);const id=layerId(p.y,me.zone);scar(p,r,out);breakOff(p,drill?1:3,out,id,(need<1?.15:.2)*(drill?.7:1));breakOff(p,drill?3:9,out,id,need<1?.06:.085);chips(p,drill?6:16,out,c,.8);dust(p,drill?2:6,-p.y,out,me.zone);burst(p,out,drill?3:12,c,r);if(need>=1.5)sparks(p,drill?3:7,out);for(let i=0;i<(drill?2:7);i++){tmp2.set(rnd(1,-1),rnd(1,.2),rnd(1,-1)).normalize().multiplyScalar(r*.95);bit(0,tmp.set(x,y,z).add(tmp2),tmp2.set(rnd(.2,-.2),0,rnd(.2,-.2)),rnd(.05,.02),rnd(1.3,.6),c,8)}me.shake=Math.max(me.shake,.16);if(!drill){blow(.55+Math.min(need,4)*.12,.04+Math.min(need,4)*.006);sound('rubble',.5+need*.12,rnd(1.15,.85))}sound(need<1?'digsoil':need<1.5?'digclay':need<4?'digrock':'digdeep',drill?.45:.9,rnd(1.12,.9));if(!drill||nextScar%4===0)sound('break',(drill?.4:.62)+Math.min(need,5)*.06,rnd(1.12,.86)*(need<1?.8:1));charmHit(p,out,true)}
+ const c=layerAt(p.y,me.zone);gotDirt(digAt(x,y,z,r));const id=layerId(p.y,me.zone);scar(p,r,out);breakOff(p,drill?1:3,out,id,(need<1?.15:.2)*(drill?.7:1));breakOff(p,drill?3:9,out,id,need<1?.06:.085);chips(p,drill?6:16,out,c,.8);dust(p,drill?2:6,-p.y,out,me.zone);burst(p,out,drill?3:12,c,r);if(need>=1.5)sparks(p,drill?3:7,out);for(let i=0;i<(drill?2:7);i++){tmp2.set(rnd(1,-1),rnd(1,.2),rnd(1,-1)).normalize().multiplyScalar(r*.95);bit(0,tmp.set(x,y,z).add(tmp2),tmp2.set(rnd(.2,-.2),0,rnd(.2,-.2)),rnd(.05,.02),rnd(1.3,.6),c,8)}me.shake=Math.max(me.shake,.16);if(!drill){blow(.55+Math.min(need,4)*.12,.04+Math.min(need,4)*.006);sound('rubble',.5+need*.12,rnd(1.15,.85))}sound(need<1?'digsoil':need<1.5?'digclay':need<4?'digrock':'digdeep',drill?.45:.9,rnd(1.12,.9));if(!drill||nextScar%4===0)sound('break',(drill?.4:.62)+Math.min(need,5)*.06,rnd(1.12,.86)*(need<1?.8:1));charmHit(p,out,true)}
 let drillTone=0
-function work(dt){const T=TOOLS[G.tool];if(BELT[held]!=='tool'){return}if(!holding)drillTone=-10
+function work(dt){const T=TOOLS[G.tool];if(spade())return workSpade();if(BELT[held]!=='tool'){return}if(!holding)drillTone=-10
  if(T.bit){if(holding){const first=drillTone<-9;drillTone-=dt;if(drillTone<=0){sound(first?'drillstart':'drillloop',.5,1.06-G.tool*.04);drillTone=.33}swing-=dt;if(swing<=0){swing=T.rate*(has(2)?.9:1)/haste();hit()}}else swing=0}
  else if(holding&&swingT<=0&&raise>=1){from9.splice(0,10,...now9);off9[0]=rnd(.03,-.03);off9[1]=rnd(.12,-.12);off9[2]=rnd(.12,-.12);swingT=1;struck=false}}
 
@@ -319,7 +321,7 @@ let last=0,ticks=0,tide=0,slow=0
 function frame(now){const dt=Math.min(.05,(now-last)/1000||.016);last=now;if(mode!=='pause')U.time.value+=dt;streamGround(me.p)
  if(!me.ready&&nearReady(me.p)){if(!me.deep)me.p.y=core.height(me.p.x,me.p.z)+.1;for(let i=0;i<40&&solid(me.p.x,me.p.y+.5,me.p.z)>-.3;i++)me.p.y+=.1;if(!headroom()){me.duck=true;BALLS=BODY_LOW;me.low=1}me.ready=true}
  if(me.ready&&mode==='play'){walk(dt);work(dt);live(dt);sense(dt);aimPlace();moveLoose(dt);tide+=dt;if(tide>5){tide=0;save()}hud()}else if(mode==='shop'||mode==='sell'||mode==='sign'||mode==='bag'||mode==='page'||mode==='magic'||mode==='spell')moveLoose(dt);else ghost.visible=false
- playMusic(dt);moveScars(dt);if(mode!=='pause'){moveBits(dt);moveSmoke(dt);moveStones(dt);moveBombs(dt);moveSites();moveSale(dt);moveWild(dt);if(camera.position.y>-14)moveFolk(dt);moveMagic(dt)}
+ playMusic(dt);moveScars(dt);if(mode!=='pause'){moveBits(dt);moveSmoke(dt);moveStones(dt);moveBombs(dt);moveSites();moveSale(dt);moveFill(dt);moveWild(dt);if(camera.position.y>-14)moveFolk(dt);moveMagic(dt)}
  if(mode==='title'){const a=now*.00004+2.5;camera.position.set(Math.cos(a)*7.5,core.height(Math.cos(a)*7.5,Math.sin(a)*7.5)+1.7,Math.sin(a)*7.5);camera.lookAt(0,1.2,0);camera.getWorldDirection(dir);hands.visible=false}
  else if(mode==='spell'){camera.getWorldDirection(dir);hands.visible=false}
  else{me.shake*=Math.exp(-dt*9);nodV+=(-nod*260-nodV*22)*dt;nod+=nodV*dt;roll*=Math.exp(-dt*12);const s=me.shake*.03*settings.shake,b=me.bob*1.795,go=stride;camera.position.set(me.p.x,me.p.y+lerp(TALL,LOW_EYE,me.low)-me.dip-eye+Math.abs(Math.sin(b))*.045*go,me.p.z);clearEye();camera.rotation.set(me.pitch+nod+rnd(s,-s)+(drillNow()?0:now9[8]*settings.shake),me.yaw+rnd(s,-s),Math.cos(b)*.006*go+roll+(drillNow()?0:now9[9]*settings.shake),'YXZ');look();hands.visible=mode!=='faint';showItem();moveHands(dt)}

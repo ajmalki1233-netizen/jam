@@ -34,13 +34,13 @@ function picture(name){if(pics[name])return pics[name];const N=160,rt=new THREE.
 
 // ---- gauges
 let beltKey='',promptT=''
-function hud(){const o=BELT[held]==='tool'&&aimOre(3),T=TOOLS[G.tool];if(BELT[held]==='tool'){const t=strike(camera.position,dir,3),y=camera.position.y+dir.y*t;reticle(o&&(t<0||o[1]<t+.35)?ORE[o[0].kind].need>T.power?'no':'ore':t>0&&T.power<rockAt(y)?'no':t>0?'near':'')}else reticle('');setText($('#money'),cashText(G.money-(sale?.due||0)));setText($('#load'),G.load.length+'/'+GEAR.sack.value[G.sack]);marks();setText($('#feet'),Math.round(depthOf(me.p.y)*FEET)+' FT')
+function hud(){const o=BELT[held]==='tool'&&aimOre(3),T=TOOLS[G.tool];if(BELT[held]==='tool'){const t=strike(camera.position,dir,3),y=camera.position.y+dir.y*t;reticle(o&&(t<0||o[1]<t+.35)?ORE[o[0].kind].need>T.power?'no':'ore':t>0&&T.power<rockAt(y)?'no':t>0?'near':'')}else reticle(spade()&&plan?.ok?'near':'');setText($('#money'),cashText(G.money-(sale?.due||0)));setText($('#load'),G.load.length+'/'+GEAR.sack.value[G.sack]);marks();setText($('#feet'),Math.round(depthOf(me.p.y)*FEET)+' FT')
  const a=G.air/GEAR.tank.value[G.tank];$('#air').style.setProperty('--a',(-104+208*a+(a<.22?rnd(3,-3):0)).toFixed(1)+'deg');$('#air').classList.toggle('low',a<.22)
  rayKick*=.86;const nearRay=U.zoneKind.value.some((k,i)=>k===3&&tmp.set(U.zone.value[i].x,U.zone.value[i].y,U.zone.value[i].z).distanceTo(me.p)<U.zone.value[i].w*2.6);$('#ray').classList.toggle('off',!nearRay);if(nearRay)$('#ray').style.setProperty('--a',(-78+rayKick*(me.zone===3?130:45)+rnd(4,-4)).toFixed(1)+'deg')
  const h=me.zone===1?.06:me.zone===2?.97:.38;$('#heat').classList.toggle('off',me.zone!==1&&me.zone!==2);$('#heat').style.setProperty('--h',h)
  $('#wear').classList.toggle('off',!G.suit);if(G.suit)$('#wear i').style.setProperty('--i',SUITS[G.suit].icon)
  $('#hex').classList.toggle('off',!G.hex);if(G.hex){setText($('#hex b'),G.hex>1?G.hex:'');const i=$('#hex img');if(!i.src)i.src=picture('hagstone')};const key=held+'|'+G.tool+G.magic.on+JSON.stringify(G.stock);if(key!==beltKey){beltKey=key;$('#belt').innerHTML=BELT.map((t,i)=>'<div class="'+(i===held?'on ':'')+(i&&!G.stock[t]?'none':'')+'">'+(i?'<i class="pic" style="--i:'+STOCK[t].icon+'"></i><b>'+(G.stock[t]||'')+'</b>':'<img src="'+picture(TOOLS[G.tool].model)+'">'+(G.magic.on?sigil(G.magic.on):''))+'<small>'+(i+1)+'</small></div>').join('')}
- const p=sale?'':near2?'E  sell ore':near?'E  shop':touch?'E  '+touch.text:near3?'E  Widow Wick’s table':plan&&!plan.ok?plan.why:'';if(p!==promptT){promptT=p;$('#prompt').textContent=p}}
+ const p=sale?'':near2?'E  sell ore':near?near.camp?'E  shop':'E  shop and sell':touch?'E  '+touch.text:near3?'E  Widow Wick’s table':plan&&!plan.ok?plan.why:'';if(p!==promptT){promptT=p;$('#prompt').textContent=p}}
 
 // ---- the pack: everything you carry, laid out
 function openBag(){setMode('bag');sound('plant',.5,1.4);const n=G.load.length,all=G.load.reduce((s,o)=>s+o.w,0),kinds=Object.keys(ORE).map(k=>[k,G.load.filter(o=>o.k===k)]).filter(([,l])=>l.length).sort((a,b)=>b[1].length*ORE[b[0]].worth-a[1].length*ORE[a[0]].worth),T=TOOLS[G.tool]
@@ -87,18 +87,19 @@ function moveSale(dt){const s=sale;if(!s)return;s.t+=dt;if(s.t<.45&&mode==='play
 function row(id,pic,name,text,cost,state=''){const poor=cost>G.money&&!state;return'<button class="row '+(state||(poor?'poor':''))+'" data-buy="'+id+'">'+pic+'<span><strong>'+name+'</strong>'+text+'<em>'+(state==='done'?'Yours':state==='on'?'Wearing it':state==='own'?'Put it on':cashText(cost))+'</em></span></button>'}
 const icon=i=>'<i class="pic" style="--i:'+i+'"></i>'
 const cost=k=>priceOf(k,k==='station'?G.stations.length+G.stock.station:k==='rig'?rigs().length+G.stock.rig:0)
-function drawShop(){$('#cash').textContent=cashText(G.money)+' in hand';const t=TOOLS[G.tool+1]||TOOLS[G.tool];let h=row('tool','<img src="'+picture(t.model)+'">',t.name,t.say,t.cost,TOOLS[G.tool+1]?'':'done')
+function drawShop(){$('#cash').textContent=cashText(G.money)+' in hand';{const b=$('#sellHere');b.hidden=!!near.camp;b.disabled=!G.load.length;b.textContent=G.load.length?'Sell your ore, '+cashText(paid(G.load)):'No ore to sell'}const t=TOOLS[G.tool+1]||TOOLS[G.tool];let h=row('tool','<img src="'+picture(t.model)+'">',t.name,t.say,t.cost,TOOLS[G.tool+1]?'':'done')
  for(const [k,g] of Object.entries(GEAR)){const n=G[k]+1,top=n>=g.cost.length,new1=g.say&&n===1;h+=row(k,icon(g.icon),g.name+(top||new1?'':' '+(g.say?n:n+1)),new1?g.say:top?g.value.at(-1)+g.unit:g.value[n-1]+' to '+g.value[n]+g.unit,g.cost[n],top?'done':'')}
  SUITS.forEach((s,i)=>{if(s)h+=row('suit'+i,icon(s.icon),s.name,s.say,s.cost,G.suits[i]?G.suit===i?'on':'own':'')});$('#kit').innerHTML=h
  $('#goods').innerHTML=Object.entries(STOCK).map(([k,s])=>row('+'+k,icon(s.icon),s.name+(G.stock[k]?' ('+G.stock[k]+')':''),s.say,cost(k))).join('')
  const stops=[['Camp',null],...G.stations.map(s=>[Math.round(depthOf(s[1])*FEET)+' ft',s])].filter(([,s])=>near.camp?s:!s||tmp.set(...s).distanceTo(me.p)>4);$('#rideHead').hidden=!G.stations.length;$('#ride').innerHTML='';if(G.stations.length)for(const [n,s] of stops){const b=document.createElement('button');b.textContent=n;b.onclick=()=>ride(s);$('#ride').append(b)}}
 function buy(id){const pay=c=>{if(G.money<c){sound('nomoney');return false}G.money-=c;sound('buy');return true}
  if(id==='tool'){const t=TOOLS[G.tool+1];if(!t||!pay(t.cost))return;G.tool++;held=0;wield()}
- else if(id[0]==='+'){const k=id.slice(1);if(!pay(cost(k)))return;G.stock[k]++}
+ else if(id[0]==='+'){const k=id.slice(1);if(k==='dirt'&&G.stock[k]>=DIRT_MOST||!pay(cost(k)))return;G.stock[k]=k==='dirt'?Math.min(DIRT_MOST,G.stock[k]+STOCK[k].many):G.stock[k]+1}
  else if(id.startsWith('suit')){const i=+id.at(-1);if(!G.suits[i]){if(!pay(SUITS[i].cost))return;G.suits[i]=true}else sound('click');wear(G.suit===i?0:i)}
  else{const g=GEAR[id],c=g.cost[G[id]+1];if(c===undefined||!pay(c))return;G[id]++;if(id==='tank')G.air=g.value[G.tank]}
  if(near?.camp)folk[0].nod=1;drawShop();save()}
 $('#all').onclick=()=>drop('',false);$('#pull').onclick=sell;for(const [id,back] of [['#ore',false],['#bin',true]])for(const t of ['click','contextmenu'])$(id).addEventListener(t,e=>{const b=e.target.closest('[data-ore]');if(b)drop(b.dataset.ore,back,t==='contextmenu')})
+$('#sellHere').onclick=()=>{near2=near;openChute()}
 $('#sell').addEventListener('click',e=>{if(e.target.id==='sell')resume()})
 $('#shop').addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(b){const id=b.dataset.buy;buy(id);document.querySelector('[data-buy="'+id+'"]')?.focus({preventScroll:true})}else if(e.target.id==='shop')resume()});for(const b of document.querySelectorAll('.shut'))b.onclick=()=>resume()
 function wear(i){G.suit=i;handWear(i)}
@@ -129,13 +130,13 @@ function pause(){if(mode!=='play')return;setMode('pause');$('#go').textContent='
 addEventListener('keydown',e=>{if(mode==='sign'){if(e.code==='Escape'){dropSign();resume()}return}if(mode==='spell'){if(/^(Escape|KeyE|Space|Enter)$/.test(e.code)&&!e.repeat){e.preventDefault();hurry()}return}if(e.code==='Escape'){if(/^(shop|sell|bag|page|magic)$/.test(mode))resume();return}
  if(mode==='bag'){if(/^(Tab|KeyB)$/.test(e.code)){e.preventDefault();if(!e.repeat)resume()}return}
  if(/^(shop|sell|page|magic)$/.test(mode)){if(e.code==='KeyE'&&!e.repeat)resume();return}if(mode!=='play')return;if(/^(Arrow|Space|Digit|Tab)/.test(e.code)||e.ctrlKey)e.preventDefault();keys[e.code]=true;if(e.repeat)return
- if(/^Digit[1-8]$/.test(e.code))hold(+e.code[5]-1);else if(e.code==='KeyE')near2?openChute():near?openShop():touch?use():near3&&openMagic();else if(e.code==='Tab'||e.code==='KeyB')openBag();else if(e.code==='KeyQ')nextSuit();else if(e.code==='KeyR')takeBack();else if(e.code==='KeyP')pause()})
+ if(/^Digit[1-9]$/.test(e.code))hold(+e.code[5]-1);else if(e.code==='KeyE')near2?openChute():near?openShop():touch?use():near3&&openMagic();else if(e.code==='Tab'||e.code==='KeyB')openBag();else if(e.code==='KeyQ')nextSuit();else if(e.code==='KeyR')takeBack();else if(e.code==='KeyP')pause()})
 addEventListener('keyup',e=>keys[e.code]=false);
 // crouching with Ctrl while walking forward is Ctrl+W: the browser would close the tab without asking
 addEventListener('beforeunload',e=>{if(keys.ControlLeft||keys.ControlRight){save();e.preventDefault();e.returnValue=''}});addEventListener('blur',()=>{for(const k in keys)keys[k]=false;holding=false;if(mode==='play')pause()})
-function hold(i){i=(i+8)%8;if(i===held)return;held=i;raise=0;swingT=0;sound('click',.5);const t=BELT[i];if(i&&!G.stock[t])tell('none'+t,'No '+STOCK[t].name.toLowerCase()+' left. The shop sells them.');hud()}
+function hold(i){i=(i+BELT.length)%BELT.length;if(i===held)return;const was=spade();held=i;raise=0;swingT=0;if(was!==spade())wield();sound('click',.5);const t=BELT[i];if(t==='dirt')tell('fill',G.stock.dirt?'Aim into a hole and hold the mouse button. The ground comes back as it was.':'No dirt yet. Dig some up, or buy a load at the shop.');else if(i&&!G.stock[t])tell('none'+t,'No '+STOCK[t].name.toLowerCase()+' left. The shop sells them.');hud()}
 addEventListener('wheel',e=>{if(mode==='play')hold(held+Math.sign(e.deltaY))},{passive:true})
-renderer.domElement.addEventListener('mousedown',e=>{if(mode!=='play')return;if(!document.pointerLockElement)lock();if(e.button===0){holding=true;if(BELT[held]!=='tool')G.stock[BELT[held]]?placeIt():hold(0)}})
+renderer.domElement.addEventListener('mousedown',e=>{if(mode!=='play')return;if(!document.pointerLockElement)lock();if(e.button===0){holding=true;if(BELT[held]!=='tool'&&!spade())G.stock[BELT[held]]?placeIt():hold(0)}})
 addEventListener('mouseup',e=>{if(e.button===0)holding=false});addEventListener('contextmenu',e=>e.preventDefault())
 addEventListener('mousemove',e=>{if(mode!=='play'||!document.pointerLockElement)return;const k=.0021*settings.mouse,x=clamp(e.movementX,-300,300),y=clamp(e.movementY,-300,300);me.yaw-=x*k;me.pitch=clamp(me.pitch-y*k*(shared.invert?-1:1),-1.54,1.54);turned.x+=x;turned.y+=y})
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&mode==='play')pause()})
@@ -151,7 +152,7 @@ for(const e of ['pointerdown','keydown'])addEventListener(e,()=>{if(audio?.state
 // ---- start
 // anything in a save that cannot be right goes back to its fresh value
 function mend(o){const f=FRESH(),num=a=>Array.isArray(a)&&a.length>2&&a.every(Number.isFinite);for(const k in f)if(o[k]!=null&&(f[k]===null||typeof o[k]===typeof f[k]&&Array.isArray(o[k])===Array.isArray(f[k])))f[k]=o[k]
- const step=(v,n)=>clamp(Math.floor(v),0,n-1);f.tool=step(f.tool,TOOLS.length);for(const k in GEAR)f[k]=step(f[k],GEAR[k].value.length);f.suits=SUITS.map((s,i)=>!i||!!f.suits[i]);f.suit=f.suits[f.suit]?f.suit:0;f.stock=Object.fromEntries(Object.keys(STOCK).map(k=>[k,Math.max(0,Math.floor(+f.stock[k]||0))]))
+ const step=(v,n)=>clamp(Math.floor(v),0,n-1);f.tool=step(f.tool,TOOLS.length);for(const k in GEAR)f[k]=step(f[k],GEAR[k].value.length);f.suits=SUITS.map((s,i)=>!i||!!f.suits[i]);f.suit=f.suits[f.suit]?f.suit:0;f.stock=Object.fromEntries(Object.keys(STOCK).map(k=>[k,Math.max(0,Math.floor(+f.stock[k]||0))]));if(o.stock?.dirt===undefined)f.stock.dirt=60 // a mine from before the shovel has holes enough
  f.load=f.load.filter(l=>l&&ORE[l.k]&&Number.isFinite(l.w));f.found=[...new Set(f.found)].filter(i=>SITES[i]);f.done=[...new Set(f.done)].filter(i=>JOBS[i]);if(!Array.isArray(f.sites)||f.sites.length!==SITES.length||!f.sites.every(num))f.sites=null;if(!Array.isArray(f.caves)||!f.caves.every(q=>num(q)&&(q.length===5||q.length===7)))f.caves=null;if(!f.order||!ORE[f.order.k]||![f.order.n,f.order.from,f.order.pay].every(Number.isFinite))f.order=null
  if(o.count)f.count=Object.fromEntries(Object.entries(f.count).filter(([,v])=>Number.isFinite(v)));else{f.count={ore:f.tool*20,sold:TOOLS.slice(0,f.tool+1).reduce((s,t)=>s+t.cost,0),pipe:f.pipe.length};for(const q of f.placed)if(q?.t)f.count[q.t]=(f.count[q.t]||0)+1}
  {const h={};for(const k of CHARM)if(f.magic.have?.[k]>=1)h[k]=Math.min(2,Math.floor(f.magic.have[k]));f.magic={have:h,on:h[f.magic.on]?f.magic.on:null};for(const k of ['hex','stones'])f[k]=Number.isFinite(f[k])?Math.max(0,Math.floor(f[k])):0}
@@ -160,9 +161,9 @@ function mend(o){const f=FRESH(),num=a=>Array.isArray(a)&&a.length>2&&a.every(Nu
  if(!o.part){for(const k in ORE)if(f.count[k])f.count[k]*=2;if(f.order)f.order={...f.order,n:f.order.n*2,from:f.order.from*2}}
  f.placed=f.placed.filter(q=>q&&STOCK[q.t]&&q.t!=='pipe'&&num([q.x,q.y,q.z]));for(const q of f.placed)if(q.path&&!(Array.isArray(q.path)&&q.path.length>4&&q.path.length<22&&q.path.every(v=>Number.isFinite(v)&&Math.abs(v)<7)))delete q.path;f.pipe=f.pipe.filter(num);f.stations=f.stations.filter(num);if(!num(f.at)||f.at.length<4)f.at=null;return f}
 let sure=0
-function world(ground){endSale();clearMagic();gone=new Set(G.gone);for(const o of props)toss(o.g,o.path);props.length=0;for(const o of loose)scene.remove(o.m);loose.length=0;dirty.clear();for(const b of bombs)scene.remove(b.m);bombs.length=cards.length=0;flash=null;me.fuel=null;me.climb=over=null;rise=0;rigSum=0;G.sites??=planSites(G.seed,ground);G.caves??=planCaves(G.seed,ground,G.sites);startGround(G.seed,ground,G.sites,G.caves);startWild();buildSites();chute.n=wick.n=0;buildCamp();buildFar();for(const s of G.placed)build({...s}).src=s;drawPipe();wield();handWear(G.suit);me.harm=0;me.yaw=.0;me.pitch=-.12;goTo(0,null,1);touch=null;jobs()}
+function world(ground){endSale();clearMagic();clearFill();gone=new Set(G.gone);for(const o of props)toss(o.g,o.path);props.length=0;for(const o of loose)scene.remove(o.m);loose.length=0;dirty.clear();for(const b of bombs)scene.remove(b.m);bombs.length=cards.length=0;flash=null;me.fuel=null;me.climb=over=null;rise=0;rigSum=0;G.sites??=planSites(G.seed,ground);G.caves??=planCaves(G.seed,ground,G.sites);startGround(G.seed,ground,G.sites,G.caves);startWild();buildSites();chute.n=wick.n=0;buildCamp();buildFar();for(const s of G.placed)build({...s}).src=s;drawPipe();wield();handWear(G.suit);me.harm=0;me.yaw=.0;me.pitch=-.12;goTo(0,null,1);touch=null;jobs()}
 $('#go').onclick=()=>{const first=mode==='title';if(first){unlock();iris();if(G.at)goTo(...G.at.slice(0,3)),me.yaw=G.at[3];else goTo(0,null,1)}sound('click');resume()
- if(first)setTimeout(()=>mode==='play'&&tell('hello','Aim at the ground and hold the mouse button. There is copper down there. Your jobs are in the top left corner.'),900)}
+ if(first)setTimeout(()=>mode==='play'&&(G.told.hello?tell('spade','New: press 9 for the shovel. Aim into a hole and it puts the ground back.'):tell('hello','Aim at the ground and hold the mouse button. There is copper down there. Your jobs are in the top left corner.')),900)}
 // ---- the title card. The film opens in a circle, on the title and again on the mine
 function iris(){const c=document.body.classList;c.add('closed','cut');void $('#iris').offsetWidth;c.remove('cut');const t=setInterval(()=>{if(!me.ready&&mode!=='title')return;clearInterval(t);c.remove('closed')},120)}
 function titleCard(){const old=!!G.at;ink.mat.uniforms.feel.value.w=0;setMode('title');unlock();document.body.classList.remove('opts');$('#go').textContent=old?'Back to work':'Dig in';$('#fresh').hidden=!old;$('#note').textContent=old?'Deepest: '+G.best+' ft. '+cashText(G.money)+' in the purse.':'';iris();const l=$('#logo');l.style.animation='none';void l.offsetWidth;l.style.animation=''
@@ -179,5 +180,5 @@ async function start(){await Promise.all([unpackReady,...[['Chango',art.big],['B
  const old=recall('deepDelve')
  if(old)G=mend(old)
  world(old?await loadGround():undefined);{const s=new THREE.Scene;// kept on purpose: throwing one away would throw its program away too
-  for(const m of [cracked,hexMat,auraHand,auraRough,fxMat([1,1,1],[1,1,1]),xray(0)])s.add(new THREE.Mesh(new THREE.BoxGeometry,m));renderer.compile(s,camera)}renderer.setAnimationLoop(t=>frame(t));document.body.classList.remove('load');titleCard()}
+  for(const m of [cracked,heaped,hexMat,auraHand,auraRough,fxMat([1,1,1],[1,1,1]),xray(0)])s.add(new THREE.Mesh(new THREE.BoxGeometry,m));renderer.compile(s,camera)}renderer.setAnimationLoop(t=>frame(t));document.body.classList.remove('load');titleCard()}
 start()
