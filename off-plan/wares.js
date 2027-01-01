@@ -100,7 +100,17 @@ const WARES={
    {id:'trolley',name:'A folding trolley',cost:2100,line:'Full bags weigh three fifths less',fx:{light:.6}}],
   upgrades:[
    {id:'papers',name:'Real papers',steps:[[18000,'Every disguise holds half a metre closer']],fx:[{face:.5}]},
-   {id:'timetable',name:'The tower’s timetable',steps:[[22000,'The police always come 20 seconds later']],fx:[{police:20}]}]}}
+   {id:'timetable',name:'The tower’s timetable',steps:[[22000,'The police always come 20 seconds later']],fx:[{police:20}]}]},
+ palace:{
+  guises:{footman:{name:'Royal footman',cost:15000,line:'Carries trays, trunks and secrets. Nobody minds his hands',body:'uniform',swap:'red',near:3.2,bags:1,busy:1},
+   ambassador:{name:'Foreign ambassador',cost:24000,line:'Guards bow before they look',body:'portly',swap:'sea',extra:'tache',near:2},
+   equerry:{name:'The king’s equerry',cost:36000,line:'Has the staff keys, and one look of his opens the rest',body:'uniform',swap:'mustard',hat:'cap_kepi',near:1.6,keys:1,busy:1}},
+  tools:[
+   {id:'spurs',name:'Two clockwork mice',cost:2000,line:'N sets one down. Maids scream, guards come from two rooms away',decoy:{m:'alarmclock',n:2,wait:3,reach:22,sound:'chink',rings:5}},
+   {id:'velvet',name:'Velvet slippers',cost:2400,line:'Your steps make a fifth of the noise',fx:{hush:.8}}],
+  upgrades:[
+   {id:'collar',name:'A duke who collects',steps:[[25000,'Paintings bring a third more']],fx:[{art:.33}]},
+   {id:'deep',name:'Deep coat pockets',steps:[[21000,'Every load weighs a quarter less'],[30000,'What you take is out of sight twice as fast']],fx:[{light:.25},{calm:1}]}]}}
 const waresOf=k=>Object.entries(WARES).flatMap(([at,w])=>k==='guises'?Object.entries(w.guises||{}).map(([id,g])=>[id,{...g,at}]):(w[k]||[]).map(o=>({...o,at})))
 // ---- on sale: the plain goods first, then the place you are planning for, then the others that are open
 const placeOf=id=>PLACES.find(p=>p.id===id),onSale=at=>!at||at==='any'||!!placeOf(at)&&(at===PLACE.id||placeOpen(placeOf(at))),fits=k=>!!GUISES[k]&&(!GUISES[k].at||GUISES[k].at===PLACE.id)
