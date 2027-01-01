@@ -110,7 +110,17 @@ const WARES={
    {id:'velvet',name:'Velvet slippers',cost:2400,line:'Your steps make a fifth of the noise',fx:{hush:.8}}],
   upgrades:[
    {id:'collar',name:'A duke who collects',steps:[[25000,'Paintings bring a third more']],fx:[{art:.33}]},
-   {id:'deep',name:'Deep coat pockets',steps:[[21000,'Every load weighs a quarter less'],[30000,'What you take is out of sight twice as fast']],fx:[{light:.25},{calm:1}]}]}}
+   {id:'deep',name:'Deep coat pockets',steps:[[21000,'Every load weighs a quarter less'],[30000,'What you take is out of sight twice as fast']],fx:[{light:.25},{calm:1}]}]},
+ mint:{
+  guises:{printer:{name:'Printer',cost:17000,line:'Ink to the elbows. Nobody asks why he stands at a press',body:'overall',swap:'sea',near:3,busy:1},
+   cashier:{name:'Paper merchant',cost:25000,line:'Comes and goes with heavy rolls. Nobody weighs them',body:'suit',swap:'mustard',hat:'bowler',near:2.8,bags:1},
+   inspector2:{name:'Treasury inspector',cost:40000,line:'Has the staff keys, and everybody looks busy when he comes',body:'suit',swap:'charcoal',hat:'bowler',extra:'glasses',near:1.5,keys:1,busy:1}},
+  tools:[
+   {id:'buzzer',name:'Two factory bells',cost:2600,line:'N sets one down. Everybody thinks the shift is over and goes to look',decoy:{m:'alarmclock',n:2,wait:5,reach:30,sound:'bell',rings:5}},
+   {id:'apron',name:'A printer’s lead apron',cost:3000,line:'Three more armour plates',fx:{plates:3}}],
+  upgrades:[
+   {id:'union',name:'A word with the union',steps:[[28000,'The police always come 25 seconds later']],fx:[{police:25}]},
+   {id:'eye',name:'A banker’s loupe',steps:[[26000,'Registers bring a quarter more, and small safes need one number fewer']],fx:[{till:.25,dial:1}]}]}}
 const waresOf=k=>Object.entries(WARES).flatMap(([at,w])=>k==='guises'?Object.entries(w.guises||{}).map(([id,g])=>[id,{...g,at}]):(w[k]||[]).map(o=>({...o,at})))
 // ---- on sale: the plain goods first, then the place you are planning for, then the others that are open
 const placeOf=id=>PLACES.find(p=>p.id===id),onSale=at=>!at||at==='any'||!!placeOf(at)&&(at===PLACE.id||placeOpen(placeOf(at))),fits=k=>!!GUISES[k]&&(!GUISES[k].at||GUISES[k].at===PLACE.id)
