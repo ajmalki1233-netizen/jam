@@ -120,7 +120,17 @@ const WARES={
    {id:'apron',name:'A printer’s lead apron',cost:3000,line:'Three more armour plates',fx:{plates:3}}],
   upgrades:[
    {id:'union',name:'A word with the union',steps:[[28000,'The police always come 25 seconds later']],fx:[{police:25}]},
-   {id:'eye',name:'A banker’s loupe',steps:[[26000,'Registers bring a quarter more, and small safes need one number fewer']],fx:[{till:.25,dial:1}]}]}}
+   {id:'eye',name:'A banker’s loupe',steps:[[26000,'Registers bring a quarter more, and small safes need one number fewer']],fx:[{till:.25,dial:1}]}]},
+ reserve:{
+  guises:{soldier:{name:'Sergeant of the guard',cost:30000,line:'Boots, belt and a loud voice. Nobody asks a sergeant anything',body:'uniform',swap:'leaf',hat:'cap_kepi',near:2.2,busy:1},
+   assayer:{name:'Assayer',cost:26000,line:'Weighs the gold, so of course he walks about with bags',body:'suit',swap:'cream',extra:'glasses',near:2.8,bags:1},
+   auditor:{name:'Auditor of the treasury',cost:48000,line:'Has the staff keys, and every man in the fort looks busy when he comes',body:'suit',swap:'charcoal',hat:'bowler',extra:'glasses',near:1.4,keys:1,busy:1}},
+  tools:[
+   {id:'bugle',name:'Two clocks that sound like a bugle',cost:3200,line:'N sets one down. Half the fort falls in for a parade that is not there',decoy:{m:'alarmclock',n:2,wait:6,reach:34,sound:'bell',rings:6}},
+   {id:'steelvest',name:'A vest out of the armoury',cost:4200,line:'Four more armour plates',fx:{plates:4}}],
+  upgrades:[
+   {id:'general',name:'A general who owes you',steps:[[36000,'The police always come 30 seconds later']],fx:[{police:30}]},
+   {id:'porter',name:'The back of a gold porter',steps:[[34000,'Every load weighs a quarter less']],fx:[{light:.25}]}]}}
 const waresOf=k=>Object.entries(WARES).flatMap(([at,w])=>k==='guises'?Object.entries(w.guises||{}).map(([id,g])=>[id,{...g,at}]):(w[k]||[]).map(o=>({...o,at})))
 // ---- on sale: the plain goods first, then the place you are planning for, then the others that are open
 const placeOf=id=>PLACES.find(p=>p.id===id),onSale=at=>!at||at==='any'||!!placeOf(at)&&(at===PLACE.id||placeOpen(placeOf(at))),fits=k=>!!GUISES[k]&&(!GUISES[k].at||GUISES[k].at===PLACE.id)
