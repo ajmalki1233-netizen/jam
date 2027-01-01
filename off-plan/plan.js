@@ -4,7 +4,7 @@ const TOPS=MAP.tops||4.8
 // id: [name, style, height, ...rectangles x0 z0 x1 z1]
 const ROOMS={...MAP.rooms,
  // not part of the place: the crew's room, off the sheet
- base:['Back of the shop','brick',3.5,[20,-23.5,31,-14.5]],garage:['The garage','brick',4,[5.5,-23.5,20,-14.5]]}
+ base:['Back of the shop','brick',3.5,[20,-23.5,31,-14.5]],garage:['The garage','brick',4.75,[5.5,-23.5,20,-14.5]]}
 // the town on the ground ends at EDGE and EDGEZ; the other floors lie beyond it
 const EDGE=MAP.w+4,EDGEZ=MAP.h+12,WORLD={x0:-8,z0:-26,x1:Math.ceil(Math.max(EDGE,...(MAP.areas||[]).map(a=>a.x1))),z1:Math.ceil(Math.max(EDGEZ,...(MAP.areas||[]).map(a=>a.z1)))},rects=[];for(const id in ROOMS)for(const r of ROOMS[id].slice(3))rects.push([id,...r])
 const roomAt=(x,z)=>{for(const r of rects)if(x>=r[1]&&x<r[3]&&z>=r[2]&&z<r[4])return r[0];return null},isOut=id=>!!id&&ROOMS[id][1]==='out',TOWN=new Set(['street','alley','court','yard'])
@@ -80,7 +80,7 @@ function drawPlan(floor=0){SHEET.f=floor;const c=document.createElement('canvas'
   else if(t.n==='boiler'){dot(X-.35,Z,.72);R(0,-.4,1,.4);inn(()=>{dot(X-.35,Z,.5)});dot(X-.35,Z,.2)}
   else if(t.n==='crates'||t.n==='crate'||t.n==='mailsack'){R(-w/2,-d/2,w/2,d/2);g.strokeStyle=cr;line([[b.x0+.1,b.z0+.1],[b.x1-.1,b.z1-.1]],3.4);line([[b.x1-.1,b.z0+.1],[b.x0+.1,b.z1-.1]],3.4);g.strokeStyle=T}
   else R(-w/2,-d/2,w/2,d/2)}
- const more={van:back=>{if(SHEET.f)return;if(!back){van(PLAN.truck[0],MAP.h+2.95,true);return}const [a,b]=P(...PLAN.backTruck);g.save();g.translate(a,b);g.rotate(Q);g.translate(-a,-b);van(PLAN.backTruck[0],PLAN.backTruck[1],true);g.restore()},cams:()=>{
+ const more={van:back=>{if(SHEET.f)return;if(GETAWAY!=='truck'){rideOnSheet(g,P,k);return}if(!back){van(PLAN.truck[0],MAP.h+2.95,true);return}const [a,b]=P(...PLAN.backTruck);g.save();g.translate(a,b);g.rotate(Q);g.translate(-a,-b);van(PLAN.backTruck[0],PLAN.backTruck[1],true);g.restore()},cams:()=>{
  // cameras with their view in printed dots
  for(const [x,z,q] of PLAN.cameras){if(!onSheet(x,z))continue;const a=q*Q,[p,o]=P(x,z);g.save();g.translate(p,o);g.rotate(a);g.fillRect(-.1*k,-.3*k,.16*k,.6*k);g.rotate(.0);g.fillRect(.2*k,-.24*k,.78*k,.48*k);g.fillRect(.96*k,-.15*k,.2*k,.3*k);g.restore();const S=.40;for(let j=-17;j<18;j++)for(let i=-17;i<18;i++){const X=x+(i+(j&1)*.5)*S+wob(.03),Z=z+j*S*.87+wob(.03),r=Math.hypot(X-x,Z-z);let t=Math.atan2(Z-z,X-x)-a;t=Math.atan2(Math.sin(t),Math.cos(t))+a;if(r<1.5||r>6.4||Math.abs(t-a)>.42||blocked(X,Z,.12))continue;let see=true;for(let s=.5;s<r;s+=.2)if(blocked(x+Math.cos(t)*s,z+Math.sin(t)*s,0,true)){see=false;break}if(!see)continue;const [u,v]=P(X,Z);g.beginPath();g.arc(u,v,(.17-.013*r)*k,0,7);g.fill()}}}}
  // worn ink: small bites out of every dark edge
