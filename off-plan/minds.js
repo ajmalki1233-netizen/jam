@@ -4,13 +4,13 @@
 // Whoever saw it keeps it: putting the gun and the mask away clears nothing with them. Nobody saw, or whoever saw never passed it on: he is one more face
 const lookNow=()=>heist.wear||'own'
 // 0 unknown, 1 seen: a living witness who has not passed it on, 2 identified
-let sawBy=null;function identNow(){const L=lookNow();if(heist.known.has(L))return 2;for(const g of folks)if(g.saw===L&&awake(g)){sawBy=g;return 1}return 0}
+let sawBy=null;function identNow(){const L=lookNow();if(heist.known.has(L))return 2;for(const g of folks)if(g.saw===L&&awake(g)&&g.state!=='held'){sawBy=g;return 1}return 0}
 // he saw it happen. Somebody already on the line or on the floor carries on with that
 const witness=g=>{if(g.state==='phone'||g.state==='floor')g.saw=lookNow();else if(g.saw!==lookNow())sure(g,'saw')}
 // beside that body, or in the same closed room with it
 const byBody=(o,r)=>{const d=far2(thief.at,o.at);return d<r||thief.room===o.room&&!PUBLIC.has(o.room)&&d<12}
 // he did it, to whoever finds it: caught there, or somebody saw him come away from it
-const suspect=(g,o)=>byBody(o,4)&&eyesOn(g,3.2)||folks.some(x=>x.leftBy===o&&awake(x))
+const suspect=(g,o)=>byBody(o,4)&&eyesOn(g,3.2)?lookNow():folks.find(x=>x.leftBy===o&&awake(x)&&x.state!=='held')?.leftLook||''
 const eyeOf=g=>V(g.at.x,g.at.y+1.62-.4*(g.b.m.low||0),g.at.z),inDark=g=>BANK.night||!!heist.off?.has(g.room)
 const eyesOn=(g,wide)=>!thief.dead&&!(g.blind>0)&&g.state!=='floor'&&sees(eyeOf(g),g.yaw+(g.b.m.look||0),wide||(armed(g)?1.3:1.2),armed(g)?30:16)>0
 // 1: caught in the act and nobody was hurt, 2: robbery, 3: shots or blood
@@ -31,7 +31,7 @@ function hear(at,loud,plain){if(plain&&!thief.mask&&(zoneOf(thief.room)==='open'
 // a shot. Whoever sees the gun knows; the others know only that somebody fired
 function startle(g,at,d){heist.loud=true;/* the bang turns heads */if((thief.mask||thief.aim>.1)&&at.distanceTo(thief.at)<2&&eyesOn(g,3.2)){witness(g);return}if(armed(g)){if(g.state==='hunt'){if(!g.eyes)g.last=at.clone();return}alarm(g,vague(at,d),'shots')}else fright(g,at,false)}
 // ---- sure that something is wrong, and perhaps of who did it. why: saw, hit, body, vault, mate
-function sure(g,why){if(!awake(g)||g.state==='held')return;const mate=why==='mate',body=why==='body'&&g.body,caught=body&&suspect(g,body),me=body?caught:why==='saw'||!mate&&wrong(g)>.5&&eyesOn(g,1.6);if(me)g.saw=lookNow();if(caught)heist.known.add(g.saw);if(mate)g.sawMate=true;if(g.state==='hunt'||g.hurt||g.quiz&&watched(g))return
+function sure(g,why){if(!awake(g)||g.state==='held')return;const mate=why==='mate',body=why==='body'&&g.body,caught=body&&suspect(g,body),me=body?caught:why==='saw'||!mate&&wrong(g)>.5&&eyesOn(g,1.6);if(me)g.saw=caught||lookNow();if(caught&&armed(g))heist.known.add(caught);if(mate)g.sawMate=true;if(g.state==='hunt'||g.hurt||g.quiz&&watched(g))return
  raise(why==='hit'?3:why==='body'?g.bodyQuiet?2:3:why==='vault'||mate?2:why==='saw'?crimeNow():1);if(!g.last)g.last=thief.at.clone();if(!armed(g)){if(!['panic','floor','phone'].includes(g.state)){heist.loud=true;fright(g,g.last,me||mate);if(body)bark(g,caught?'suspect':'found',true)}return}
  heist.loud=true;if(!me&&!mate){if(g.state!=='phone')alarm(g,g.last,why==='body'?'body':why==='vault'?'vault':'shots');return}
  g.state='hunt';g.quiz=false;g.route=null;g.wary=1;g.soft=0;g.cool=rnd(.55,.9);sfx('alert',g.at);bark(g,caught?'suspect':thief.mask||thief.aim>.1?'drop':'stop',true)
@@ -143,7 +143,7 @@ function identFrame(){const n=identNow();if(n!==heist.idSign){heist.idSign=n;con
  // news that they know him waits for another line to be read first
  if(n===heist.told||n===2&&heist.noteT>0&&heist.note!==heist.identNote)return;const was=heist.told;heist.told=n;let s='';if(n===2)s='Identified. They know you, gun or no gun';else if(n===1){const f=sawBy.b.lady,who=f?'She':'He';s=who+' saw you. Stop '+(f?'her':'him')+(armed(sawBy)?' before '+who.toLowerCase()+' calls it in':' before '+who.toLowerCase()+' reaches a phone')}else if(was===1)s='Nobody left who saw you';if(s){heist.identNote=s;tell(s,3.5)}}
 // ---- the dead are missed. Somebody who saw him come away remembers it, and 20 to 45 s on one colleague goes to look
-function missFrame(){for(const o of folks){if(awake(o)||!o.diedAt)continue;if(!o.found)for(const g of folks)if(g.sawNow>.1&&awake(g)&&byBody(o,4))g.leftBy=o
+function missFrame(){for(const o of folks){if(awake(o)||!o.diedAt)continue;if(!o.found)for(const g of folks)if(g.sawNow>.1&&awake(g)&&byBody(o,4)){g.leftBy=o;g.leftLook=lookNow()}
   if(o.asked||o.found&&!o.hid||o.kind==='cop'||heist.loud||heist.called||heist.t<o.missAt+(o.due||(o.due=rnd(20,45))))continue
   let c=null,bd=1e9;for(const g of folks){if(!awake(g)||g.gone||g.state!=='walk'||g.desk||!(g.kind==='guard'||g.path.staff))continue;const d=farTo(g.at,o.diedAt);if(d<bd&&way([g.at.x,g.at.z],[o.diedAt.x,o.diedAt.z],keyOf(g))){bd=d;c=g}}
   if(!c){o.due+=5;continue}o.asked=1;c.miss=o;c.state='seek';c.last=(o.hid?o.diedAt:o.at).clone();c.wait=1;c.route=null;c.seekT=-40;sfx('huh',c.at);speech(c,/^an? /.test(o.name)?'Where did that one get to?':'Where is '+o.name+'?')}
