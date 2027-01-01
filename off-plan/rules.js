@@ -31,8 +31,6 @@ const covered=()=>!!thief.cover&&thief.aim<.25
 function noticeFrame(dt){heist.theft=Math.max(0,(heist.theft||0)-dt*(1+perk('calm')));let s=0;for(const g of folks)if(awake(g)&&!g.gone&&!['hunt','phone','panic','floor'].includes(g.state))s=Math.max(s,g.see);s=Math.max(s,heist.watched||0);heist.notice=near(heist.notice||0,s,9,dt);if(heist.guise&&heist.known.has(heist.wear))blow()}
 // plates take the hit first
 function plate(){const t=thief;if(!(t.plates>0))return false;t.plates--;sfx('chip',t.at);t.shake=1.6;t.sting=.35;t.calm=0;hud();return true}
-// ---- the route: what lies behind you is worn off the floor
-function lineFrame(dt){const l=heist.line,P=heist.path;if(!l||!P||mode!=='heist')return;const A=thief.at;let b=-1,bd=1.5;for(let i=heist.trodTo;i<P.length;i++){const d=Math.hypot(P[i][0]-A.x,P[i][1]-A.z);if(d<bd){bd=d;b=i;if(i-heist.trodTo<60&&d<.5)break}}if(b>heist.trodTo)heist.trodTo=b;heist.trod=near(heist.trod,heist.trodTo,6,dt);const i=Math.max(0,Math.floor(heist.trod)-3)*6;if(i!==heist.trodAt){heist.trodAt=i;l.geometry.setDrawRange(i,Infinity)}}
 // ---- the getaway: the truck pulls off while the camera stays behind on the kerb
 const HOP=1.65,AWAY=()=>3.6+HOP+(heist.wait||0)+(heist.ram?1.25:0);
 // their car is hit on the corner, goes up and over and slides away on its roof

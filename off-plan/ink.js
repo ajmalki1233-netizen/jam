@@ -149,7 +149,7 @@ void main(){vec2 g=u/px;vec2 q=u+(vec2(soft(g*.11),soft(g*.11+91.))-.5)*px*1.05*
  line*=same*(1.-smoothstep(24.,50.,d));
  float lum=dot(c.rgb,vec3(.3,.6,.1));vec3 pen=lum>.42?ink[1*3]:lum>.17?ink[0*3+1]:lum>.10?ink[2*3]:ink[1*3+0];
  o=vec4(mix(c.rgb,pen,line*.92),1.);}`})
-const printMat=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,depthTest:false,depthWrite:false,uniforms:{pic:{value:null},px:{value:new THREE.Vector2},tick:{value:0},fat:{value:1},wash:{value:new THREE.Vector4(0,0,0,0)},iris:{value:0},pain:{value:0},centre:{value:new THREE.Vector2(.5,.5)}},vertexShader:passV,fragmentShader:`precision highp float;in vec2 u;out vec4 o;uniform sampler2D pic;uniform vec2 px,centre;uniform float tick,fat,iris,pain;uniform vec4 wash;
+const printMat=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,depthTest:false,depthWrite:false,uniforms:{pic:{value:null},px:{value:new THREE.Vector2},tick:{value:0},fat:{value:1},wash:{value:new THREE.Vector4(0,0,0,0)},iris:{value:0},pain:{value:0},focus:{value:0},centre:{value:new THREE.Vector2(.5,.5)}},vertexShader:passV,fragmentShader:`precision highp float;in vec2 u;out vec4 o;uniform sampler2D pic;uniform vec2 px,centre;uniform float tick,fat,iris,pain,focus;uniform vec4 wash;
 float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*97.13);}float soft(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+1.),f.x),f.y);}
 float lu(vec3 c){return dot(c,vec3(.3,.6,.1));}
 void main(){vec3 m=texture(pic,u).rgb,nw=texture(pic,u+vec2(-px.x,px.y)).rgb,ne=texture(pic,u+px).rgb,sw=texture(pic,u-px).rgb,se=texture(pic,u+vec2(px.x,-px.y)).rgb;float a=lu(nw),b=lu(ne),c=lu(sw),d=lu(se),e=lu(m),lo=min(e,min(min(a,b),min(c,d))),hi=max(e,max(max(a,b),max(c,d)));vec3 col=m;
@@ -159,6 +159,7 @@ void main(){vec3 m=texture(pic,u).rgb,nw=texture(pic,u+vec2(-px.x,px.y)).rgb,ne=
  if(l<.35)col+=vec3(.55,.42,.22)*step(.9955-.004*patchy,h2(floor(g*.8)+5.))*.42;           // where dark ink missed the paper
  else col*=1.-step(.988-.010*patchy,h2(floor(g*.8)+5.))*.30;
  col=mix(col,wash.rgb,wash.a);
+ col=mix(col,vec3(lu(col))*vec3(.48,.60,.72),focus*.82);                                  // focus: the place goes grey so the marks stand out
  // hurt: red ink creeps in from the edges, solid at the rim, dots where it thins
  if(pain>0.){vec2 p=(u-.5)*2.;float m=pow(pow(abs(p.x),5.)+pow(abs(p.y),5.),.2),beat=pow(max(0.,sin(tick*(3.+pain*3.))),6.)*.10,an=atan(p.y*.8,p.x)/6.28318+.5,cutm=2.,red2=2.;for(int k=0;k<2;k++){float N=k==0?23.:37.,s=an*N,id=floor(s),f=abs(fract(s)-.5-(h2(vec2(id,float(k)*7.+2.))-.5)*.5)*2.,L=h2(vec2(id,float(k)*3.+11.));float len_=pain*(.05+(k==0?.34:.17)*L*L)*(1.+beat*3.)*max(0.,1.-f*(1.05+.5*L));float edge=1.-pain*.035*(1.+beat)-len_;cutm=min(cutm,edge);if(k==1)red2=edge;}
   vec2 c=fract(u/px/(6.*fat))-.5;float near_=(m-cutm)/.05+1.;if(m>cutm){col=mix(vec3(.88,.25,.12),vec3(.61,.16,.09),step(red2+.012,m))*(1.+(fine-.5)*.12);if(m<cutm+.006)col=vec3(.078,.09,.10);}else if(near_>0.&&length(c)<near_*.42)col=vec3(.88,.25,.12);}
@@ -187,7 +188,7 @@ function drawShadows(people){scene.overrideMaterial=depthMat
   list.forEach((l,k)=>{aimLamp(l,wayOf(l));lampCam.layers.set(1);lampCam.layers.enable(3);tileOf(folk,k%4*TILE,(k>>2)*TILE,TILE)});if(dirty)fixTex.needsUpdate=true}
  scene.overrideMaterial=null}
 let folkLamps=null;const sky=new THREE.Color(INK.coal).setHex(INK.coal,THREE.LinearSRGBColorSpace)
-function draw(){scene.updateMatrixWorld();scene.matrixWorldAutoUpdate=false;drawShadows(folkLamps);lod();renderer.setRenderTarget(sheet);renderer.setClearColor(sky,1);renderer.clear();renderer.render(scene,camera);scene.matrixWorldAutoUpdate=true;full.material=lineMat;lineMat.uniforms.near.value=camera.near;lineMat.uniforms.far.value=camera.far;renderer.setRenderTarget(lined);renderer.render(flat,flatCam);full.material=printMat;renderer.setRenderTarget(null);renderer.render(flat,flatCam)}
+function draw(){scene.updateMatrixWorld();scene.matrixWorldAutoUpdate=false;drawShadows(folkLamps);lod();renderer.setRenderTarget(sheet);renderer.setClearColor(sky,1);renderer.clear();renderer.render(scene,camera);scene.matrixWorldAutoUpdate=true;full.material=lineMat;lineMat.uniforms.near.value=camera.near;lineMat.uniforms.far.value=camera.far;renderer.setRenderTarget(lined);renderer.render(flat,flatCam);full.material=printMat;renderer.setRenderTarget(null);renderer.render(flat,flatCam);if(typeof focus!=='undefined'&&focus.k)renderer.render(focus.scene,camera)}
 
 // ---- sculpted models
 const shapes={},bytes=s=>s instanceof ArrayBuffer?s:Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer

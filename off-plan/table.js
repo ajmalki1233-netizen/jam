@@ -1,5 +1,5 @@
 'use strict'
-// The planning table: the sheet, the pen, the red route. Paper metres = plan metres * PS.
+// The planning table: the sheet, and the pen that points at it. Intel is not on it: see focus.js. Paper metres = plan metres * PS.
 const PS=.90/SHEET.span,SHX=SHEET.x0+SHEET.span/2,SHZ=SHEET.z0+SHEET.span*SHEET.H/SHEET.W/2,TOP=new THREE.Group,WALL=new THREE.Group,paperOf=(f,x,z,y=.0012)=>V((x-SHEETAT[f][0]-SHX)*PS,y+f*PILE,(z-SHEETAT[f][1]-SHZ)*PS),onPaper=(x,z,y)=>paperOf(plan.floor,x,z,y),fromPaper=v=>[v.x/PS+SHX+SHEETAT[plan.floor][0],v.z/PS+SHZ+SHEETAT[plan.floor][1]],PILE=.0035 // one sheet lies this much above the other
 scene.add(TOP);WALL.position.set(0,0,-.47);WALL.rotation.x=-.52;TOP.add(WALL);TOP.visible=false
 // ---- walking map: cells of a quarter metre, dearer near walls so a route keeps to the middle
@@ -18,18 +18,9 @@ const LINK=new Map;for(const l of LINKS){const a=openCell(...l.a),b=openCell(...
 // straight runs with rounded corners, the way a steady hand draws it
 function neat(p){if(p.length<3)return p.slice();const k=[p[0]];let i=0;while(i<p.length-1){let j=Math.min(p.length-1,i+70);while(j>i+1&&!seen(p[i],p[j]))j--;k.push(p[j]);i=j}
  const out=[k[0]];for(let q=1;q<k.length-1;q++){const [a,b,c]=[k[q-1],k[q],k[q+1]];if(leap(a,b)||leap(b,c)){out.push(b);continue}const la=Math.hypot(a[0]-b[0],a[1]-b[1]),lc=Math.hypot(c[0]-b[0],c[1]-b[1]),r=Math.min(.85,la*.45,lc*.45),P=[lerp(b[0],a[0],r/la),lerp(b[1],a[1],r/la)],Q=[lerp(b[0],c[0],r/lc),lerp(b[1],c[1],r/lc)];for(let t=0;t<=6;t++){const u=t/6,w=1-u;out.push([w*w*P[0]+2*w*u*b[0]+u*u*Q[0],w*w*P[1]+2*w*u*b[1]+u*u*Q[1]])}}out.push(k[k.length-1]);return out}
-const lengthOf=p=>p.reduce((s,q,i)=>i&&!leap(p[i-1],q)?s+Math.hypot(q[0]-p[i-1][0],q[1]-p[i-1][1]):s,0)
-// a flat ribbon along points [x,z]; to3 places them
-// a flat ribbon, only what lies on one floor if it is told which
-function ribbon(p,w,to3,arrow,floor){const off=q=>floor!==undefined&&floorOf(q[0],q[1])!==floor;const v=[],ix=[];let q=p;if(p.length<2)q=[p[0],[p[0][0]+.01,p[0][1]]];if(arrow){let cut=w*2.6;q=q.slice();while(q.length>2&&cut>0){const a=q[q.length-1],b=q[q.length-2],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(d<=cut){q.pop();cut-=d}else break}if(cut>0&&q.length>1){const a=q[q.length-1],b=q[q.length-2],d=Math.hypot(a[0]-b[0],a[1]-b[1])||1,k=Math.min(.98,cut/d);q[q.length-1]=[lerp(a[0],b[0],k),lerp(a[1],b[1],k)]}}
- for(let i=0;i<q.length;i++){let a=q[Math.max(0,i-1)],b=q[Math.min(q.length-1,i+1)];if(leap(a,q[i]))a=q[i];if(leap(q[i],b))b=q[i];const d=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/d,nz=(b[0]-a[0])/d,o=w/2*(1+.10*Math.sin(i*2.3)*Math.sin(i*.7));for(const s of [1,-1])v.push(to3(q[i][0]+nx*o*s,q[i][1]+nz*o*s));if(i)leap(q[i-1],q[i])||off(q[i])?ix.push(0,0,0,0,0,0):ix.push(i*2-2,i*2-1,i*2,i*2,i*2-1,i*2+1)}
- if(!off(q[0])){const n=v.length,[x,z]=q[0];v.push(to3(x,z));for(let i=0;i<=12;i++){const a=i/12*6.283;v.push(to3(x+Math.cos(a)*w*.5,z+Math.sin(a)*w*.5));if(i)ix.push(n,n+i,n+i+1)}}
- if(arrow&&!off(p[p.length-1])){const e=p[p.length-1],a=q[q.length-1],d=Math.hypot(e[0]-a[0],e[1]-a[1])||1,X=(e[0]-a[0])/d,Z=(e[1]-a[1])/d,n=v.length;v.push(to3(e[0],e[1]),to3(a[0]-Z*w*1.7-X*w*.25,a[1]+X*w*1.7-Z*w*.25),to3(a[0]+Z*w*1.7-X*w*.25,a[1]-X*w*1.7-Z*w*.25));ix.push(n,n+1,n+2)}
- const g=new THREE.BufferGeometry().setFromPoints(v);g.setIndex(ix);g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(v.length*3).map((_,i)=>i%3===1?1:0),3));return made(g,'route')}
-
 // ---- the things on and round the table
 const set=(name,x,y,z,ry=0,s=1,rx=0)=>{const m=thing(name);m.position.set(x,y,z);m.rotation.set(rx,ry,0,'YXZ');m.scale.setScalar(s);TOP.add(m);return m}
-const paperMat=(t,far)=>inkMaterial({plain:true,tex:t,far}),sheets=[...Array(SHEETS)].map((_,f)=>({tex:drawPlan(f),far:SHEET.span>60?drawPlan(f,true):null})),sheetTex=sheets[0].tex,plan={floor:0,want:0,flip:null,raw:[],line:[],done:false,sealed:false,pen:V(.2,.03,.1),down:false}
+const paperMat=(t,far)=>inkMaterial({plain:true,tex:t,far}),sheets=[...Array(SHEETS)].map((_,f)=>({tex:drawPlan(f),far:SHEET.span>60?drawPlan(f,true):null})),sheetTex=sheets[0].tex,plan={floor:0,want:0,flip:null,sealed:false,pen:V(.2,.03,.1)}
 {const W=.90,H=W*SHEET.H/SHEET.W,g=stripUV(new THREE.PlaneGeometry(W+.0,H,90,64));g.rotateX(-Math.PI/2);const p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),z=p.getZ(i);const c=(x/W+.5)-(z/H+.5),l=clamp((-.44-x/W)/.06)*clamp((-.2-z/H)*3);let y=.0004+.0011*Math.sin(x*17+z*9)*Math.sin(z*13+1)+.0011;y+=l*l*.004;{const s=((x/W+.5)*W-(z/H+.5)*H)/1.414-.555;if(s>0){const R=.026,a=Math.min(s/R,3.7),b=R*Math.sin(a)-s+(s/R>3.7?s-3.7*R:0);y+=R*(1-Math.cos(a));x+=b*.707;z-=b*.707}}const e=Math.abs(x/W)>.496||Math.abs(z/H)>.494?1:0;p.setXYZ(i,x+e*Math.sin(z*70)*.0011,Math.max(.0006,y),z+e*Math.sin(x*63)*.0011)}g.computeVertexNormals();sheets.forEach((s,f)=>{s.m=flatThing(f?g.clone():g,'paper',paperMat(s.tex,s.far));s.m.position.y=f*PILE;s.m.visible=!f;s.rest=g.attributes.position.array.slice();s.m.frustumCulled=false;TOP.add(s.m)});plan.sheet=sheets[0].m
  const b=new THREE.ShapeGeometry(new THREE.Shape([[-.60,.472],[.60,.472],[.76,.19],[.80,.19],[1.06,-.6],[-1.06,-.6],[-.80,.19],[-.76,.19]].map(q=>new THREE.Vector2(...q))));b.rotateX(-Math.PI/2);b.translate(0,-.001,0);TOP.add(flatThing(b,'beam'))
  const w=new THREE.PlaneGeometry(6,3);w.translate(0,.2,-.012);WALL.add(flatThing(w,'night'))
@@ -48,40 +39,22 @@ function faces(){const hx=n=>'#'+INK[n].toString(16).padStart(6,'0'),list=[[0,-.
  const th=(a,b)=>{const p=[];for(let i=0;i<=10;i++){const t=i/10;p.push(V(lerp(a[0],b[0],t),lerp(a[1],b[1],t)-.012*4*t*(1-t),-(-.034)+.004*Math.sin(t*3.14)))}WALL.add(flatThing(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p),20,.0021,6),'route'))};const pinOf=i=>[list[i][1]+.004,list[i][2]+.094];th(pinOf(0),pinOf(1));th(pinOf(1),[list[2][1]-.074,list[2][2]-.045]);th([list[1][1]+.074,list[1][2]-.01],pinOf(2));th(pinOf(2),pinOf(3));for(const l of lamps)l.fresh=false}
 // ---- the pen
 const penHand=new THREE.Group;{const m=thing('penhand',inkMaterial({relief:true}));penHand.add(m);const b=V(.05,-.045,.52),a=V(.012,-.006,.085),d=b.clone().sub(a).normalize(),c=new THREE.CylinderGeometry(.075,.066,.7,24,1,true);c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0,1,0),d));const q=shape('penhand').boundingBox,e=flatThing(c,'teal',inkMaterial({plain:true,relief:true}));e.position.set(lerp(q.min.x,q.max.x,.62)/4000,(q.min.y+.3*(q.max.y-q.min.y))/4000,q.max.z/4000).addScaledVector(d,.27);penHand.add(e)}TOP.add(penHand)
-for(const s of sheets){s.line=new THREE.Mesh(new THREE.BufferGeometry,plain);s.line.layers.set(2);s.line.frustumCulled=false;TOP.add(s.line)}
 const sealMesh=set('seal',0,-1,0,.4,1);sealMesh.visible=false;const SEAL=V(.375,.002,.235)
 const ringMark=(()=>{const g=new THREE.RingGeometry(.0085,.0112,40);g.rotateX(-Math.PI/2);const m=flatThing(g,'route');m.layers.set(2);m.position.copy(onPaper(...PLAN.start,.002));TOP.add(m);return m})()
-// the line is as thick as a pen, however much ground a sheet shows
-let inkAt=.62;const lineWide=()=>SHEET.span>60?Math.max(.34,.0074/PS/view.z):.62
-function inkLines(){const w=inkAt=lineWide();sheets.forEach((s,f)=>{s.line.geometry.dispose();s.line.geometry=ribbon(plan.line,w,(x,z)=>paperOf(f,x,z,.0033),plan.line.length>1&&lengthOf(plan.line)>w*3.9,f)})}
-function showRoute(){endFlip();plan.line=neat(plan.raw);inkLines();plan.metres=lengthOf(plan.line);const e=plan.raw[plan.raw.length-1];plan.done=!!e&&Math.hypot(e[0]-PLAN.goal[0],e[1]-PLAN.goal[1])<1.6;plan.changed=true}
-function startRoute(){plan.raw=[PLAN.start.slice()];plan.done=false;plan.well=null;leanOut();toFloor(floorOf(...PLAN.start));showRoute()}
 // ---- one sheet for each floor: a hand lays the next one on top, and takes it off again
 const paperHand=thing('paperhand',inkMaterial({relief:true}));paperHand.visible=false;TOP.add(paperHand)
 const PW=.90,PH=PW*SHEET.H/SHEET.W,HELD=[-PW/2,.10],smooth=k=>k*k*(3-2*k)
 // where a point of a sheet is while it is on its way: k 0 is out of sight on the left, 1 is flat on the table. The far edge lands first
 function carried(x,y,z,k){const a=1-smooth(clamp(k/.72)),q=clamp(1.75*(1-smooth(clamp((k-.18)/.82)))-(.85*(x/PW+.5)+.15*(.5-z/PH)),0,1.3);return[x-.98*a-.05*q,y+.105*q*q+.006*q*Math.sin(x*14+k*9),z+.26*a]}
-function bendSheet(s,k){for(const [o,rest] of [[s.m.geometry,s.rest],[s.line.geometry,s.lineRest]]){const p=o.attributes.position;if(!p||!rest)continue;for(let i=0;i<p.count;i++){const j=i*3,v=k<1?carried(rest[j],rest[j+1],rest[j+2],k):[rest[j],rest[j+1],rest[j+2]];p.setXYZ(i,...v)}p.needsUpdate=true;if(o===s.m.geometry)o.computeVertexNormals()}}
+function bendSheet(s,k){const o=s.m.geometry,p=o.attributes.position,rest=s.rest;for(let i=0;i<p.count;i++){const j=i*3,v=k<1?carried(rest[j],rest[j+1],rest[j+2],k):[rest[j],rest[j+1],rest[j+2]];p.setXYZ(i,...v)}p.needsUpdate=true;o.computeVertexNormals()}
 const pileOf=f=>{const l=[f];while(f)l.unshift(f=Math.max(0,UNDER[f]));return l}
-function toFloor(f){plan.want=clamp(f,0,SHEETS-1);if(TOP.visible)return;endFlip();plan.floor=plan.want;const l=pileOf(plan.floor);sheets.forEach((s,i)=>{s.m.visible=s.line.visible=l.includes(i)})}
-function endFlip(){const c=plan.flip;if(!c)return;plan.flip=null;paperHand.visible=false;const s=sheets[c.f];bendSheet(s,1);s.m.visible=s.line.visible=c.up;ringMark.position.copy(paperOf(floorOf(...PLAN.start),...PLAN.start,.002))}
+function toFloor(f){plan.want=clamp(f,0,SHEETS-1);if(TOP.visible)return;endFlip();plan.floor=plan.want;const l=pileOf(plan.floor);sheets.forEach((s,i)=>{s.m.visible=l.includes(i)})}
+function endFlip(){const c=plan.flip;if(!c)return;plan.flip=null;paperHand.visible=false;const s=sheets[c.f];bendSheet(s,1);s.m.visible=c.up;ringMark.position.copy(paperOf(floorOf(...PLAN.start),...PLAN.start,.002))}
 const LAY=.76,LEAVE=.30,REACH=.22,PEEL=.58
-function flipFrame(dt){let c=plan.flip;if(!c){if(plan.want===plan.floor)return;const l=pileOf(plan.want),up=l.includes(plan.floor);c=plan.flip={up,t:0,f:up?l[l.indexOf(plan.floor)+1]:plan.floor};const s=sheets[c.f];s.lineRest=s.line.geometry.attributes.position?.array.slice();if(up){bendSheet(s,0);sfx('paper');plan.floor=c.f}else plan.floor=Math.max(0,UNDER[c.f]);s.m.visible=s.line.visible=true;paperHand.visible=true}
+function flipFrame(dt){let c=plan.flip;if(!c){if(plan.want===plan.floor)return;const l=pileOf(plan.want),up=l.includes(plan.floor);c=plan.flip={up,t:0,f:up?l[l.indexOf(plan.floor)+1]:plan.floor};const s=sheets[c.f];if(up){bendSheet(s,0);sfx('paper');plan.floor=c.f}else plan.floor=Math.max(0,UNDER[c.f]);s.m.visible=true;paperHand.visible=true}
  c.t+=dt;const s=sheets[c.f],k=c.up?clamp(c.t/LAY):1-clamp((c.t-REACH)/PEEL)**1.35;if(!c.up&&!c.on&&c.t>REACH){c.on=true;sfx('paper')}bendSheet(s,k)
  const [x,y,z]=carried(HELD[0],.002,HELD[1],k),w=c.up?smooth(clamp((c.t-LAY)/LEAVE)):1-smooth(clamp(c.t/REACH));paperHand.position.set(x-.34*w,y+c.f*PILE+.10*Math.sin(w*Math.PI/2)*(1-w*.4),z+.22*w);paperHand.rotation.set(-.10*w,.12*(1-k),.25*(1-k)+.12*w)
  if(c.t>=(c.up?LAY+LEAVE:REACH+PEEL))endFlip()}
-// the pen on a flight of stairs: the line goes on where they end. Back the way it came, the piece upstairs is rubbed out
-function takeStairs(x,z){const w=wellAt(x,z);if(!w){plan.well=null;return false}const [u,v]=wellUV(w,x,z);if(plan.well){if(v<V0)plan.well=null;return true}if(v<V0+.2)return false;const l=LINKS.filter(l=>wellAt(...l.a)===w).sort((p,q)=>(q.up===u<MIDU)-(p.up===u<MIDU))[0];if(!l)return false
- const raw=plan.raw,n=raw.length;let i=n-1;while(i>0&&!leap(raw[i-1],raw[i]))i--
- if(i>0&&wellAt(...raw[i-1])===wellAt(...l.b)&&lengthOf(raw.slice(i))<22){raw.length=i;while(raw.length>1&&wellAt(...raw[raw.length-1]))raw.pop()}
- else{const last=raw[n-1],p=wayTo(last,l.a);if(plan.done||!p||lengthOf(p)>Math.hypot(l.a[0]-last[0],l.a[1]-last[1])*2.2+10)return true;raw.push(...p.slice(1),spot(openCell(...l.b)))}
- plan.well=true;toFloor(l.fb);showRoute();return true}
-function drawTo(x,z){if(takeStairs(x,z))return true;const last=plan.raw[plan.raw.length-1],d=Math.hypot(x-last[0],z-last[1]);if(d<.3)return false
- // going back over the line rubs it out
- for(let i=0;i<plan.raw.length-6;i++)if(Math.hypot(plan.raw[i][0]-x,plan.raw[i][1]-z)<.62&&lengthOf(plan.raw.slice(i))<22){plan.raw.length=i+1;showRoute();return true}
- if(plan.done)return false;const c=openCell(x,z);if(c<0)return false;const t=spot(c),w=wayTo(last,t);if(!w||lengthOf(w)>d*2.2+3)return false;plan.raw.push(...w.slice(1));
- const seenAt=new Map;for(let i=0;i<plan.raw.length;i++){const k=cellOf(...plan.raw[i]);if(seenAt.has(k)){plan.raw.splice(seenAt.get(k),i-seenAt.get(k));i=seenAt.get(k)}seenAt.set(cellOf(...plan.raw[i]),i)}
- showRoute();return true}
 const ray=new THREE.Raycaster,mouse=new THREE.Vector2(.3,-.1),ground=new THREE.Plane(V(0,1,0),-.002),hitAt=V()
 const TABLECAM={pos:V(0,.95,.42),to:V(0,0,-.117),fov:50}
 // ---- leaning in. A wide place is a lot of paper: the whole of it shows its zones and names, close to shows the furniture. The pen leans in by itself
@@ -91,16 +64,16 @@ const HEAD_AT=TABLECAM.pos.clone().sub(TABLECAM.to),eyeWay=V()
 // from the point looked at to where the mouse meets the paper, as it would be without leaning in. Everything here shrinks with 1/z
 function armOf(m){eyeWay.set(m.x,m.y,.5).unproject(camera).sub(camera.position).normalize();const k=Math.min(4,HEAD_AT.y/Math.max(.05,-eyeWay.y));return[eyeWay.x*k+mouse.x*.012,HEAD_AT.z+eyeWay.z*k-mouse.y*.01]}
 const lookAtPlan=(x,z)=>{const s=1-1/view.z,c=TABLECAM.to;return[clamp(x,c.x+(papX(FAR[0])-c.x)*s,c.x+(papX(FAR[2])-c.x)*s),clamp(z,c.z+(papZ(FAR[1])-c.z)*s,c.z+(papZ(FAR[3])-c.z)*s)]}
-const leanTo=z=>view.want=clamp(z,1,NEAREST),leanIn=()=>{if(WIDE&&!view.own&&!plan.done&&view.want<CLOSE*.9)leanTo(CLOSE)},leanOut=()=>{if(!view.own)leanTo(1)}
+const leanTo=z=>view.want=clamp(z,1,NEAREST)
 function viewFrame(dt){const v=view,c=TABLECAM,flip=plan.flip||plan.want!==plan.floor;if(flip&&!plan.sealed&&v.z>1.01)v.away=true // the head comes up while a sheet is laid, then goes back to the same spot
  const to=plan.sealed||flip?1:v.want;let z=near(v.z,to,plan.sealed||v.away?12:8,dt);if(Math.abs(z-to)<(v.away?.012:.004)*to)z=to
  const a=armOf(mouse);if(!v.away){v.X+=a[0]*(1/v.z-1/z);v.Z+=a[1]*(1/v.z-1/z)}v.z=z
- if(!flip&&!plan.sealed&&!v.away){const over=(m,lo,hi)=>m>hi?(m-hi)/(1-hi):m<-lo?(m+lo)/(1-lo):0,push=plan.down&&z>1.02,k=dt*.95/z,K=(...l)=>l.some(n=>keys[n])?1:0;v.X+=k*(K('KeyD','ArrowRight')-K('KeyA','ArrowLeft')+(push?over(mouse.x,.66,.66)*1.3:0));v.Z+=k*(K('KeyS','ArrowDown')-K('KeyW','ArrowUp')-(push?over(mouse.y,.58,.60)*1.3:0))}
+ if(!flip&&!plan.sealed&&!v.away){const k=dt*.95/z,K=(...l)=>l.some(n=>keys[n])?1:0;v.X+=k*(K('KeyD','ArrowRight')-K('KeyA','ArrowLeft'));v.Z+=k*(K('KeyS','ArrowDown')-K('KeyW','ArrowUp'))}
  const [x,y]=lookAtPlan(v.X,v.Z);if(!v.away&&!flip&&z===to||plan.pan)v.X=x,v.Z=y;if(!flip&&z===to)v.away=false
  camera.position.set(x+(HEAD_AT.x+mouse.x*.012)/z,c.to.y+HEAD_AT.y/z,y+(HEAD_AT.z-mouse.y*.01)/z);camera.quaternion.copy(eyeTurn);v.x=x;v.z_=y
  const l=lamps[0],s=1-1/z;if(l){l.to.set(lerp(0,x,s),0,lerp(.06,y,s));l.angle=lerp(1.12,Math.atan(1.35/z),s);l.dir=null} // a narrower lamp keeps the hand's shadow sharp
  if(WIDE){const far=+(z<CLOSE*.62);v.far=v.far<far?Math.min(far,v.far+dt*4):Math.max(far,v.far-dt*4);for(const s of sheets)s.m.material.uniforms.fade.value=v.far}
- if(!plan.flip&&Math.abs(Math.log(inkAt/lineWide()))>.06)inkLines();nameFrame(dt);if(WIDE)keyFrame()}
+ nameFrame(dt);keyFrame()}
 const eyeTurn=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(TABLECAM.pos,TABLECAM.to,V(0,1,0)))
 // dragging the paper about with the other button
 function panBy(from,to){const a=armOf(from),b=armOf(to);view.X+=(a[0]-b[0])/view.z;view.Z+=(a[1]-b[1])/view.z}
@@ -121,18 +94,12 @@ function nameFrame(dt){if(!names.list.length)return;const f=plan.floor,z=view.z,
  if(!busy&&at!==names.at){names.at=at;const taken=[];for(const [x,y,w,h,far] of sheets[f].words||[])if(!!far===view.far>.5){const [X,Z]=sheetOf(f,x,y);taken.push([X-w*PS/2,Z-h*PS/2,X+w*PS/2,Z+h*PS/2])}
   for(const l of names.list){l.on=false;if(l.f!==f||l.way&&l.way!==plan.entry||l.far&&view.far<.5||l.need&&!save.intel[l.need])continue;const w=l.pw*fs,h=l.ph*fs,W=l.w0*PS,H=l.h0*PS;if(l.w0&&(w>W*1.15||h>H*.95))continue;const [X,Z]=sheetOf(f,l.x,l.z),o=l.w0?(H-h)*.36:l.off*PS+h*.6;for(const [i,j] of l.w0?[[0,0],[0,-1],[0,1]]:[[0,1],[0,-1],[w*.5+.01,0],[-w*.5-.01,0]]){const x=X+i,y=Z+j*o,b=[x-w/2,y-h/2,x+w/2,y+h/2];if(b[0]<-.44||b[2]>.44||b[1]<-.3||b[3]>.3||taken.some(t=>b[0]<t[2]&&b[2]>t[0]&&b[1]<t[3]&&b[3]>t[1]))continue;taken.push(b);l.on=true;l.at=[x,y];break}}}
  for(const l of names.list){l.s=near(l.s,l.on&&!busy&&l.f===f?1:0,busy?30:16,dt);const on=l.m.visible=l.s>.03;if(on){l.m.position.set(l.at[0],.003+f*PILE,l.at[1]);l.m.scale.set(l.pw*fs*l.s,1,l.ph*fs*l.s)}}}
-// ---- the key plan in the corner: the whole floor, the line, and the piece of it on the table now
-const keyBox=document.querySelector('#key'),keyPic=keyBox.querySelector('canvas'),keyAt={}
-{const w=560,h=Math.round(w*(FAR[3]-FAR[1])/(FAR[2]-FAR[0]));keyPic.width=w;keyPic.height=h;keyBox.hidden=false;keyPic.hidden=!WIDE;const to=e=>{const r=keyPic.getBoundingClientRect(),o=SHEETAT[plan.floor],x=FAR[0]+(e.clientX-r.left)/r.width*(FAR[2]-FAR[0]),z=FAR[1]+(e.clientY-r.top)/r.height*(FAR[3]-FAR[1]);view.X=papX(x);view.Z=papZ(z);if(view.want<CLOSE*.9){view.z=view.want=CLOSE;view.own=true}}
- keyPic.addEventListener('pointerdown',e=>{e.preventDefault();keyPic.setPointerCapture(e.pointerId);to(e)});keyPic.addEventListener('pointermove',e=>{if(keyPic.hasPointerCapture(e.pointerId))to(e)})
- const order=[...levelOf.keys()].sort((a,b)=>levelOf[b]-levelOf[a]);if(SHEETS>1)for(const i of order){const b=document.createElement('button');b.textContent=MAP.areas[i].name;b.dataset.f=i;b.classList.toggle('goal',floorOf(...PLAN.goal)===i);b.onclick=()=>{b.blur();if(!plan.flip)toFloor(i)};keyBox.append(b)}}
-function keyFrame(){const f=plan.floor,v=view,at=[f,v.x.toFixed(4),v.z_.toFixed(4),v.z.toFixed(3),innerWidth/innerHeight].join();if(keyAt.at===at&&keyAt.line===plan.line)return;keyAt.at=at;keyAt.line=plan.line;const g=keyPic.getContext('2d'),w=keyPic.width,h=keyPic.height,k=w/(FAR[2]-FAR[0]),col=n=>'#'+INK[n].toString(16).padStart(6,'0'),P=(x,z)=>[(x-SHEETAT[f][0]-FAR[0])*k,(z-SHEETAT[f][1]-FAR[1])*k],far=sheets[f].far,i=far.image,q=i.width/SHEET.span
- g.drawImage(i,(FAR[0]-SHEET.x0)*q,(FAR[1]-SHEET.top)*q,(FAR[2]-FAR[0])*q,(FAR[3]-FAR[1])*q,0,0,w,h);g.strokeStyle=g.fillStyle=col('red');g.lineWidth=7;g.lineJoin=g.lineCap='round';g.beginPath();plan.line.forEach((p,i)=>{const a=plan.line[i-1];if(floorOf(...p)===f)g[i&&!leap(a,p)?'lineTo':'moveTo'](...P(...p))});g.stroke();if(floorOf(...PLAN.goal)===f){const [x,y]=P(...PLAN.goal);g.beginPath();for(let i=0;i<16;i++){const a=i/16*6.283,r=i%2?7:16;g.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}g.fill()}
- if(v.z>1.05){const p=[[-1,1],[1,1],[1,-1],[-1,-1]].map(([x,y])=>{eyeWay.set(x,y,.5).unproject(keyCam()).sub(camera.position).normalize();const t=-camera.position.y/Math.min(-.05,eyeWay.y);return[((camera.position.x+eyeWay.x*t)/PS+SHX-FAR[0])*k,((camera.position.z+eyeWay.z*t)/PS+SHZ-FAR[1])*k]});g.beginPath();p.forEach(q=>g.lineTo(...q));g.closePath();g.strokeStyle=col('cream');g.lineWidth=11;g.stroke();g.strokeStyle=col('black');g.lineWidth=5;g.stroke()}
- for(const b of keyBox.querySelectorAll('button'))b.classList.toggle('on',+b.dataset.f===f)}
-const keyCam=()=>{camera.updateMatrixWorld();return camera}
-function openTable(){TOP.visible=true;Object.assign(view,{z:1,want:1,X:TABLECAM.to.x,Z:TABLECAM.to.z,far:+WIDE,own:false,away:false});plan.pan=null;plan.down=false;scene.children.forEach(o=>{if(o!==TOP)o.visible=false});indoors(false);lamps.length=0;lamps.push({pos:V(-.02,.66,-.20),to:V(0,0,.06),angle:1.12,reach:3.2,near:.10,busy:true},{pos:V(.10,.66,.75),to:V(0,.12,-.47),angle:.62,reach:3,near:.2});U.fill.value.set(-.3,.9,.35).normalize();camera.fov=TABLECAM.fov;camera.updateProjectionMatrix();if(!plan.raw.length)startRoute();for(const s of sheets){renderer.initTexture(s.tex);if(s.far)renderer.initTexture(s.far)}}
+// ---- the floors, on a card in the corner
+const keyBox=document.querySelector('#key')
+{const order=[...levelOf.keys()].sort((a,b)=>levelOf[b]-levelOf[a]);if(SHEETS>1){keyBox.hidden=false;for(const i of order){const b=document.createElement('button');b.textContent=MAP.areas[i].name;b.dataset.f=i;b.classList.toggle('goal',floorOf(...PLAN.goal)===i);b.onclick=()=>{b.blur();if(!plan.flip)toFloor(i)};keyBox.append(b)}}}
+function keyFrame(){if(keyBox.dataset.f!==String(plan.floor)){keyBox.dataset.f=plan.floor;for(const b of keyBox.querySelectorAll('button'))b.classList.toggle('on',+b.dataset.f===plan.floor)}}
+function openTable(){TOP.visible=true;Object.assign(view,{z:1,want:1,X:TABLECAM.to.x,Z:TABLECAM.to.z,far:+WIDE,own:false,away:false});plan.pan=null;scene.children.forEach(o=>{if(o!==TOP)o.visible=false});indoors(false);lamps.length=0;lamps.push({pos:V(-.02,.66,-.20),to:V(0,0,.06),angle:1.12,reach:3.2,near:.10,busy:true},{pos:V(.10,.66,.75),to:V(0,.12,-.47),angle:.62,reach:3,near:.2});U.fill.value.set(-.3,.9,.35).normalize();camera.fov=TABLECAM.fov;camera.updateProjectionMatrix();toFloor(floorOf(...PLAN.start));ringMark.position.copy(paperOf(floorOf(...PLAN.start),...PLAN.start,.002));for(const s of sheets){renderer.initTexture(s.tex);if(s.far)renderer.initTexture(s.far)}}
 function tableFrame(dt,t){const Z=view.z;flipFrame(dt);viewFrame(dt);camera.updateMatrixWorld();ground.constant=-.002-plan.floor*PILE;ray.setFromCamera(mouse,camera);const on=ray.ray.intersectPlane(ground,hitAt)
- if(on&&!plan.sealed){const g=plan.pen,old=g.clone();const tx=clamp(hitAt.x,-.62,.70),tz=clamp(hitAt.z,-.40,.42);g.x=near(g.x,tx,plan.down?38:22,dt);g.z=near(g.z,tz,plan.down?38:22,dt);g.y=near(g.y,(plan.flip?.11:plan.down?.0022:.016)/(plan.flip?1:Z)+plan.floor*PILE,plan.flip?9:24,dt);plan.go=near(plan.go||0,Math.hypot(g.x-old.x,g.z-old.z)/Math.max(dt,.001),10,dt);plan.lean=near(plan.lean||0,clamp((g.x-old.x)/Math.max(dt,.001),-1,1),8,dt);if(plan.down&&!plan.flip&&!view.away&&plan.want===plan.floor){const [x,z]=fromPaper(g);if(x>WORLD.x0&&z>WORLD.z0&&x<WORLD.x1&&z<WORLD.z1)plan.drew=drawTo(x,z)||plan.drew}}
- penHand.position.copy(plan.pen);penHand.scale.setScalar(1/Z);penHand.rotation.set(0,.42-plan.pen.x*.35+(plan.lean||0)*.06,(plan.lean||0)*-.05);ringMark.visible=plan.raw.length<3&&!plan.flip&&plan.floor===floorOf(...PLAN.start);ringMark.scale.setScalar((1+.16*Math.sin(t*4.5))/Z);lampOver.rotation.z=Math.sin(t*.7)*.006}
+ if(on&&!plan.sealed){const g=plan.pen,old=g.clone();const tx=clamp(hitAt.x,-.62,.70),tz=clamp(hitAt.z,-.40,.42);g.x=near(g.x,tx,22,dt);g.z=near(g.z,tz,22,dt);g.y=near(g.y,(plan.flip?.11:.016)/(plan.flip?1:Z)+plan.floor*PILE,plan.flip?9:24,dt);plan.lean=near(plan.lean||0,clamp((g.x-old.x)/Math.max(dt,.001),-1,1),8,dt)}
+ penHand.position.copy(plan.pen);penHand.scale.setScalar(1/Z);penHand.rotation.set(0,.42-plan.pen.x*.35+(plan.lean||0)*.06,(plan.lean||0)*-.05);ringMark.visible=!plan.flip&&plan.floor===floorOf(...PLAN.start);ringMark.scale.setScalar((1+.16*Math.sin(t*4.5))/Z);lampOver.rotation.z=Math.sin(t*.7)*.006}
 pic.onload=faces;if(pic.complete&&pic.naturalWidth){pic.onload=null;faces()}
