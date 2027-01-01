@@ -6,7 +6,7 @@ const save=blank();try{const s=JSON.parse(localStorage[SAVEKEY]);if(s&&s.v===1){
 save.map=PLACE.id;save.intel=save.known[PLACE.id]||(save.known[PLACE.id]={})
 // a place opens when the one before it has been robbed
 function placeOpen(p){const i=PLACES.indexOf(p);return i<1||PLACES.slice(i-1).some(q=>save.done[q.id])}
-function goTo(p){save.map=p.id;save.crew&&(save.money+=CREW.cost,save.crew=false);persist();try{sessionStorage.offPlanGo='1'}catch{}const u=new URL(location.href);u.searchParams.delete('map');location.replace(u)}
+function goTo(p){save.map=p.id;save.crew&&(save.money+=CREW.cost,save.crew=false);persist();try{sessionStorage.offPlanGo='1'}catch{}const u=new URL(location.href);u.searchParams.delete('map');sfx('dive');setTimeout(()=>location.replace(u),sheetFor(p))}
 const persist=()=>{try{localStorage[SAVEKEY]=JSON.stringify(save)}catch{}},cashText=n=>'$'+Math.round(n).toLocaleString('en-US')
 const UPGRADES=[
  {id:'bag',name:'A bigger bag',steps:[[6000,'A sixth row in every bag'],[14000,'A seventh row']]},

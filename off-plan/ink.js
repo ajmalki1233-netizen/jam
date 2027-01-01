@@ -29,7 +29,7 @@ float lit(vec3 p,vec3 n,bool tiles,out float raw){float best=0.;raw=0.;for(int i
   best=max(best,f*k*smoothstep(.15,.85,sum*.25));raw=max(raw,f*sum*.25);}
  if(cellAt.z>0.){vec2 c=(p.xz+n.xz*.12-cellAt.xy)*2.;if(c.x>=0.&&c.y>=0.&&c.x<cellAt.z&&c.y<cellAt.w){ivec4 who=ivec4(texelFetch(cells,ivec2(c),0)*255.+.5);for(int j=0;j<4;j++){int i=who[j]-1;if(i<0)break;vec4 A=texelFetch(fixTex,ivec2(0,i),0);if(A.w<=0.)continue;vec4 B=texelFetch(fixTex,ivec2(1,i),0);vec3 l=A.xyz-p;float d=length(l);l/=d;float c2=dot(-l,B.xyz);if(c2<B.w-.03||d>A.w)continue;
   float f=clamp((c2-B.w)*(B.w>.9?300.:24.)+.5,0.,1.)*clamp((A.w-d)*1.2,0.,1.),k=clamp(dot(n,l)*1.6+.04,0.,1.);if(f*k<=best&&(!tiles||raw>=f))continue;
-  mat4 M=mat4(texelFetch(fixTex,ivec2(2,i),0),texelFetch(fixTex,ivec2(3,i),0),texelFetch(fixTex,ivec2(4,i),0),texelFetch(fixTex,ivec2(5,i),0));vec4 T=texelFetch(fixTex,ivec2(6,i),0),q=M*vec4(p+n*(B.w>.9?.05:.014+.008*d),1.);vec3 s=q.xyz/q.w*.5+.5;s.z-=.0003;float sum=0.;vec2 px=1./vec2(${FT*FW}.,${FT*FH}.);
+  mat4 M=mat4(texelFetch(fixTex,ivec2(2,i),0),texelFetch(fixTex,ivec2(3,i),0),texelFetch(fixTex,ivec2(4,i),0),texelFetch(fixTex,ivec2(5,i),0));vec4 T=texelFetch(fixTex,ivec2(6,i),0),q=M*vec4(p+n*(B.w>.9?.05:.014+.008*d),1.);vec3 s=q.xyz/q.w*.5+.5;s.z-=.0003;float sum=0.;vec2 px=1./vec2(textureSize(still3,0));
   for(int e=0;e<4;e++){vec2 u=(clamp(s.xy,.003,.997)*T.z+T.xy)*vec2(${FT}.)*px+tap[e]*px;sum+=textureLod(still3,vec3(u,s.z),0.);}sum*=.25;
   if(T.w>=0.&&sum>0.){float g=0.;vec2 tile=vec2(mod(T.w,4.),floor(T.w/4.));for(int e=0;e<4;e++)g+=textureLod(folk,vec3((clamp(s.xy+tap[e]*1.2/${TILE}.,.002,.998)+tile)/vec2(4.,2.),s.z),0.);sum=min(sum,g*.25);}
   best=max(best,f*k*smoothstep(.15,.85,sum));raw=max(raw,f*sum);}}}return best;}
