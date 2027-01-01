@@ -90,7 +90,17 @@ const WARES={
    {id:'oilskin',name:'An oilskin with a lead lining',cost:1900,line:'Two more armour plates, and wounds no longer slow you',fx:{plates:2,pad:1}}],
   upgrades:[
    {id:'legs',name:'Sea legs',steps:[[15000,'You run a tenth faster']],fx:[{pace:.1}]},
-   {id:'duty',name:'A friend at the customs house',steps:[[19000,'The police always come 20 seconds later']],fx:[{police:20}]}]}}
+   {id:'duty',name:'A friend at the customs house',steps:[[19000,'The police always come 20 seconds later']],fx:[{police:20}]}]},
+ airport:{
+  guises:{loader:{name:'Baggage loader',cost:13000,line:'Every bag in the world belongs in his hands',body:'overall',swap:'mustard',hat:'cap_flat',near:3.3,bags:1,busy:1},
+   captain:{name:'Airline captain',cost:21000,line:'Nobody stops a captain who looks late',body:'uniform',swap:'charcoal',hat:'cap_kepi',near:2.2},
+   customsman:{name:'Customs officer',cost:32000,line:'Has the staff keys, and may open any case he likes',body:'uniform',swap:'sea',hat:'cap_kepi',extra:'glasses',near:1.8,keys:1,busy:1}},
+  tools:[
+   {id:'flare',name:'Two runway flares',cost:1700,line:'N sets one down. Everyone who looks is blind for eight seconds',decoy:{m:'flashpan',n:2,wait:2.5,reach:14,sound:'dive',rings:1,blind:8}},
+   {id:'trolley',name:'A folding trolley',cost:2100,line:'Full bags weigh three fifths less',fx:{light:.6}}],
+  upgrades:[
+   {id:'papers',name:'Real papers',steps:[[18000,'Every disguise holds half a metre closer']],fx:[{face:.5}]},
+   {id:'timetable',name:'The tower’s timetable',steps:[[22000,'The police always come 20 seconds later']],fx:[{police:20}]}]}}
 const waresOf=k=>Object.entries(WARES).flatMap(([at,w])=>k==='guises'?Object.entries(w.guises||{}).map(([id,g])=>[id,{...g,at}]):(w[k]||[]).map(o=>({...o,at})))
 // ---- on sale: the plain goods first, then the place you are planning for, then the others that are open
 const placeOf=id=>PLACES.find(p=>p.id===id),onSale=at=>!at||at==='any'||!!placeOf(at)&&(at===PLACE.id||placeOpen(placeOf(at))),fits=k=>!!GUISES[k]&&(!GUISES[k].at||GUISES[k].at===PLACE.id)

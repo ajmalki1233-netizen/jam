@@ -24,7 +24,7 @@ const THINGS=[]
 // ---- walls: wherever two rooms meet. t is half the thickness
 const WALLS=[],GAPS=[]
 {const xs=[...new Set(rects.flatMap(r=>[r[1],r[3]]))].sort((a,b)=>a-b),zs=[...new Set(rects.flatMap(r=>[r[2],r[4]]))].sort((a,b)=>a-b)
- const thick=(a,b)=>a===b||(!a||!b)&&(a||b).startsWith('air')?0:a==='vault'||b==='vault'?.35:!a||!b||isOut(a)!==isOut(b)?.3:isOut(a)?([a,b].includes('street')||MAP.fence&&TOWN.has(a)!==TOWN.has(b)?.15:0):(MAP.join||[]).some(j=>j.includes(a)&&j.includes(b))?0:.15
+ const thick=(a,b)=>a===b||(!a||!b)&&(a||b).startsWith('air')?0:a==='vault'||b==='vault'?.35:!a||!b||isOut(a)!==isOut(b)?.3:isOut(a)?([a,b].includes('street')||MAP.fence&&TOWN.has(a)!==TOWN.has(b)&&!(MAP.land&&(MAP.land[a]||MAP.land[b]))?.15:0):(MAP.join||[]).some(j=>j.includes(a)&&j.includes(b))?0:.15
  const run=(flat,fix,cuts,side)=>{let from=null,was=0;for(let i=0;i<cuts.length;i++){const a=cuts[i],b=cuts[i+1],t=b===undefined?0:thick(...side(fix,(a+b)/2));if(t!==was){if(was)WALLS.push(flat?{x0:from,x1:a,z0:fix,z1:fix,t:was,flat}:{x0:fix,x1:fix,z0:from,z1:a,t:was,flat});from=a;was=t}}}
  for(const z of zs)run(true,z,xs,(f,m)=>[roomAt(m,f-.01),roomAt(m,f+.01)]);for(const x of xs)run(false,x,zs,(f,m)=>[roomAt(f-.01,m),roomAt(f+.01,m)])
  for(const w of WALLS){w.a=[w.x0,w.z0,w.x1,w.z1];w.x0-=w.t;w.x1+=w.t;w.z0-=w.t;w.z1+=w.t}

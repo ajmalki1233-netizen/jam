@@ -1,7 +1,7 @@
 'use strict'
 // The Riviera Casino on its cliff: gaming tables between two wings, a pool over the sea, a crawlway of mirrors above the ceiling and a boat cave underneath. The house keeps its money in the cellar, behind the biggest slot machine on the coast
 MAPS.casino=()=>{const W=92,H=64,DESKS=[[0,52.6,58,3,1.1],[0,4,30,0,1.1],[0,6.4,30,0,1.1],[0,14,10.6,0,1.1]],CAGES=[[43.9],[46.1]],row=(x0,x1,z,w,y0,y1,n,...k)=>[...Array(n)].map((_,i)=>[x0+(i+.5)*(x1-x0)/n,z,w,y0,y1,...k]),col=(x,z0,z1,w,y0,y1,n,...k)=>row(z0,z1,x,w,y0,y1,n,...k).map(([z,q,...r])=>[q,z,...r]),SAFE={lock:'steel',elec:true},suite=(a,b,c,d)=>['Hotel room','office',3.5,[a,b,c,d]],quay=(T,x0,x1,z)=>{const n=Math.round((x1-x0)/2.42);for(let i=0;i<n;i++)T('mooring',x0+(i+.5)*(x1-x0)/n,z,0)}
-return build({price:3.6,rate:1.3,loads:3,seed:71,even:1,goalName:'Lucky Linda',sea:true,sunHigh:true,trays:['roulette','craps','blackjack','trunk'],forecourt:[[0,50,36,H],[56,50,W,H]],
+return build({price:3.6,rate:1.3,loads:3,seed:71,even:1,goalName:'Lucky Linda',sea:true,sunHigh:true,getaway:{kind:'boat',load:[46,-3.4],at:[46,-7.2,Math.PI/2]},trays:['roulette','craps','blackjack','trunk'],forecourt:[[0,50,36,H],[56,50,W,H]],
 ways:{front:['Front doors'],side:['Kitchen door','A dishwasher with debts','The kitchen door on the alley is unlocked'],back:['Bathing steps','A towel and a good tan','Come up from the beach, beside the pool'],roof:['Above the mirrors','The man who cleans the skylight','Start in the crawlway over the ceiling'],cellar:['By boat','A launch with a quiet engine','Moor in the cave under the terrace']},
 levels:[
 {name:'Gaming floor',w:W,h:H,rooms:{
