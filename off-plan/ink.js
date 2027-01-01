@@ -36,7 +36,7 @@ float lit(vec3 p,vec3 n,bool tiles,out float raw){float best=0.;raw=0.;for(int i
 int toneOf(float light,float dark,vec2 px){float a=light;if(a>.5)return 0;if(a>.14&&dots(px,(a-.14)*1.45)>.5)return 0;return dark>.5?1:dark>.34&&dots(px,(dark-.34)*3.2)>.5?1:2;}
 `.replace('sin(dot2(p))','sin(p.x*127.1+p.y*311.7)')
 // kind and occlusion travel with each vertex (tint.xy); flat colour comes out with the kind as its mark for the line pass
-const inkMaterial=(o={})=>new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,uniforms:{...U,fade:{value:0},own:{value:o.own||0},tex:{value:o.tex||null},hits:{value:[...Array(8)].map(()=>new THREE.Vector4(0,-9,0,0))},swell:{value:o.person?[...Array(4)].map(()=>new THREE.Vector4(0,-9,0,0)):null},swap:{value:o.swap||[...Array(9)].map(()=>new THREE.Vector3(-1,0,0))},cut:{value:new THREE.Vector4(0,0,0,0)}},defines:{...(o.tex?{TEX:1}:{}),...(o.lit?{LIT:1}:{}),...(o.hand?{HAND:1}:{}),...(o.plain?{PLAIN:1}:{}),...(o.person?{PERSON:1}:{}),...(o.relief?{RELIEF:1}:{})},side:THREE.DoubleSide,
+const inkMaterial=(o={})=>new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,uniforms:{...U,fade:{value:0},plainTex:{value:o.far||null},own:{value:o.own||0},tex:{value:o.tex||null},hits:{value:[...Array(8)].map(()=>new THREE.Vector4(0,-9,0,0))},swell:{value:o.person?[...Array(4)].map(()=>new THREE.Vector4(0,-9,0,0)):null},swap:{value:o.swap||[...Array(9)].map(()=>new THREE.Vector3(-1,0,0))},cut:{value:new THREE.Vector4(0,0,0,0)}},defines:{...(o.tex?{TEX:1}:{}),...(o.far?{FAR:1}:{}),...(o.lit?{LIT:1}:{}),...(o.hand?{HAND:1}:{}),...(o.plain?{PLAIN:1}:{}),...(o.person?{PERSON:1}:{}),...(o.relief?{RELIEF:1}:{})},side:THREE.DoubleSide,
 vertexShader:`
 #ifdef PERSON
 uniform vec4 swell[4];
@@ -63,7 +63,7 @@ void main(){vec3 p=position,n=normal;
  gl_Position.z=((gl_Position.z/gl_Position.w*.5+.5)*.1*2.-1.)*gl_Position.w;
 #endif
 }`,
-fragmentShader:glsl+`in vec3 vp,vn;in float ao;in vec2 vu;flat in int vk,part;uniform sampler2D tex;uniform int own;uniform float fade;uniform vec3 swap[9];uniform vec4 hits[8];in vec3 vb;layout(location=0) out vec4 o;layout(location=1) out vec4 o2;
+fragmentShader:glsl+`in vec3 vp,vn;in float ao;in vec2 vu;flat in int vk,part;uniform sampler2D tex,plainTex;uniform int own;uniform float fade;uniform vec3 swap[9];uniform vec4 hits[8];in vec3 vb;layout(location=0) out vec4 o;layout(location=1) out vec4 o2;
 // lines cut into a surface: near ones only, or they would swarm
 void main(){
 #ifdef PERSON
@@ -101,7 +101,12 @@ void main(){
 #ifdef LIT
  c=texture(tex,vu).rgb; // a sign with its own lamp behind it
 #elif defined(TEX)
- vec4 q=texture(tex,vu);if(q.a<.5)discard; // no define of its own: a new kind of shader means a hitch of 0.7 s when it is first seen
+ vec4 q=texture(tex,vu);
+#ifdef FAR
+ // the plain drawing for the whole sheet; its dots give way to the full one. Blown up, ink keeps a hard edge
+ if(fade>=1.||fade>0.&&dots(gl_FragCoord.xy,fade)>.5)q=texture(plainTex,vu);else{vec2 s=fwidth(vu)*vec2(textureSize(tex,0));float m=max(s.x,s.y),a=clamp((.925-dot(q.rgb,vec3(.3,.6,.1))*1.06)/.62,0.,1.);if(m<1.&&a>0.)q.rgb=clamp(ink[${KIND.paper}*3]+(q.rgb-ink[${KIND.paper}*3])*min(1.35,clamp((a-.5)/max(m,.25)+.5,0.,1.)/a),0.,1.);}
+#endif
+if(q.a<.5)discard; // no define of its own: a new kind of shader means a hitch of 0.7 s when it is first seen
  if(!gl_FrontFacing)q.rgb=ink[${KIND.paper}*3];if(k==${KIND.paper}){c=q.rgb;if(light<.5&&!(light>.14&&dots(gl_FragCoord.xy,(light-.14)*1.55)>.5))c=mix(ink[${KIND.teal}*3+2],ink[${KIND.teal}*3],smoothstep(.3,.8,q.g));}
 #endif
  {int w=k==${KIND.suit}?0:k==${KIND.skin}?3:k==${KIND.hair}?6:-1;if(w>=0&&swap[w].x>=0.)c=swap[w+t];} // own suit, skin and hair colours
