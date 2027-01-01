@@ -41,7 +41,7 @@ class Body{
    // leg: ankle from the foot, knee from the two bones
    const t=p.foot[s],fq=E(t.pitch,t.yaw,0),A=ankleAt(s,t),Hj=go(HIPS,p.hip,hq,B.H);let d=A.clone().sub(Hj),L=Math.min(d.length(),(thigh+shin)*.999);d.normalize();const a=Math.acos(THREE.MathUtils.clamp((thigh*thigh+L*L-shin*shin)/(2*thigh*L),-1,1)),fwd=V(s*.12+Math.sin(t.yaw)*.6,0,1).applyQuaternion(E(0,p.hipYaw*.6,0)),pole=fwd.addScaledVector(d,-fwd.dot(d)).normalize(),K=Hj.clone().addScaledVector(d,Math.cos(a)*thigh).addScaledVector(pole,Math.sin(a)*thigh)
    const An=Hj.clone().addScaledVector(d,L);this.set(l,basis(K.clone().sub(Hj),pole).multiply(B.th),B.H,Hj);this.set(l+1,basis(An.clone().sub(K),pole).multiply(B.sh),B.K,K);this.set(l+2,fq,B.A,An);const tq=fq.clone().multiply(E(-(t.toe||0),0,0)),tj2=V(s*.12,.02,.085);this.set(l+3,tq,tj2,go(B.A,An,fq,tj2))}
-  this.mesh.skeleton.update()}
+  this.mesh.skeleton.update();if(this.worn)this.worn(this)}
  fingers(s,palm,W){const B=BIND[s],b=ARMS[s],p=this.p,go=(from,to,q,c)=>c.clone().sub(from).applyQuaternion(q).add(to)
    const hp=(x,y,z)=>V(-s*x*this.k,y*this.k,z*this.k).applyQuaternion(B.hq).add(B.W),axis=V(1,0,0).applyQuaternion(B.hq),bend=(q,a)=>q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(axis,a)),[c1,c2,ct]=p.curl[s],idx=p.trigger?.[s]
    for(const [o,x,a,c] of [[4,.031,idx?idx[0]:c1,idx?idx[1]:c2],[6,-.01,c1,c2]]){const k1=hp(x,.002,.092),k2=hp(x,-.006,.130),q1=bend(palm,a),k1w=go(B.W,W,palm,k1);this.set(b+o,q1,k1,k1w);this.set(b+o+1,bend(q1,c),k2,go(k1,k1w,q1,k2))}

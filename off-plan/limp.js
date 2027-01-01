@@ -35,7 +35,7 @@ class Limp{
   for(const [k,s] of [[0,1],[1,-1]]){const B=BIND[s],S=X[2+k],E=X[6+k],W=X[8+k],H=X[k],K=X[10+k],A=X[12+k],T=X[14+k],r=V(s*.03,1.43,-.01);b.set(ARMS[s],cq,r,off(cq,ms,V(0,1.418,-.012),r))
    const bent=(a,m,c,d)=>{const w=c.clone().sub(a),q=m.clone().sub(a),n=q.addScaledVector(w,-q.dot(w)/Math.max(1e-6,w.lengthSq()));return n.addScaledVector(d,.02).normalize()},f=V(0,0,1).applyQuaternion(cq),el=bent(S,E,W,f.clone().negate()).negate(),uq=basis(E.clone().sub(S),el).multiply(B.up),eq=basis(W.clone().sub(E),el).multiply(B.fo);b.set(ARMS[s]+1,uq,B.S,S);b.set(ARMS[s]+2,eq,B.E,E);b.set(ARMS[s]+3,eq,B.W,W);b.p.curl[s]=[.45,.5,.25];b.fingers(s,eq,W);b.hold[s].matrix.compose(W,eq.clone().multiply(B.hq),ONE);b.hold[s].matrixWorldNeedsUpdate=true
    const kn=bent(H,K,A,V(0,0,1).applyQuaternion(hq));b.set(LEGS[s],basis(K.clone().sub(H),kn).multiply(B.th),B.H,H);b.set(LEGS[s]+1,basis(A.clone().sub(K),kn).multiply(B.sh),B.K,K);const toe=T.clone().sub(A).normalize(),fq=basis(toe,A.clone().sub(K).negate()).multiply(SOLE[s]);b.set(LEGS[s]+2,fq,B.A,A);b.set(LEGS[s]+3,fq,V(s*.12,.02,.085),off(fq,A,B.A,V(s*.12,.02,.085)))}
-  b.mesh.skeleton.update()}
+  b.mesh.skeleton.update();if(b.worn)b.worn(b)}
 }
 const REST=[at(HIP,1),at(HIP,-1),at(SHO,1),at(SHO,-1),V(0,1.475,-.018),V(0,1.665,.005),at(ELB,1),at(ELB,-1),at(WRI,1),at(WRI,-1),at(KNEE,1),at(KNEE,-1),at(ANK,1),at(ANK,-1),at(TOE,1),at(TOE,-1)],SOLE={};for(const s of [1,-1])SOLE[s]=basis(at(TOE,s).sub(at(ANK,s)),V(0,1,0)).invert()
 // ---- somebody lets go: from here the pose belongs to Limp. Whatever was in the hands falls by itself

@@ -4,11 +4,11 @@ const TOPS=MAP.tops||4.8
 // id: [name, style, height, ...rectangles x0 z0 x1 z1]
 const ROOMS={...MAP.rooms,
  // not part of the place: the crew's room, off the sheet
- base:['Back of the shop','brick',3.5,[20,-23.5,31,-14.5]]}
+ base:['Back of the shop','brick',3.5,[20,-23.5,31,-14.5]],garage:['The garage','brick',4,[5.5,-23.5,20,-14.5]]}
 // the town on the ground ends at EDGE and EDGEZ; the other floors lie beyond it
 const EDGE=MAP.w+4,EDGEZ=MAP.h+12,WORLD={x0:-8,z0:-26,x1:Math.ceil(Math.max(EDGE,...(MAP.areas||[]).map(a=>a.x1))),z1:Math.ceil(Math.max(EDGEZ,...(MAP.areas||[]).map(a=>a.z1)))},rects=[];for(const id in ROOMS)for(const r of ROOMS[id].slice(3))rects.push([id,...r])
 const roomAt=(x,z)=>{for(const r of rects)if(x>=r[1]&&x<r[3]&&z>=r[2]&&z<r[4])return r[0];return null},isOut=id=>!!id&&ROOMS[id][1]==='out',TOWN=new Set(['street','alley','court','yard'])
-const PLAN={...MAP.plan,w:MAP.w,h:MAP.h,lamps:[...MAP.plan.lamps,[25.5,-21.1,1],[21.5,-18.3,1],[28.9,-18.2,1]]}
+const PLAN={...MAP.plan,w:MAP.w,h:MAP.h,lamps:[...MAP.plan.lamps,[25.5,-21.1,1],[21.5,-18.3,1],[28.9,-18.2,1],[9.3,-16.5,1],[16.9,-16.5,1],[13.4,-22.4,1]],doors:[...MAP.plan.doors,{x:20,z:-21.55,w:1.4,k:'open'}]}
 // footprint of everything that stands about: width, depth, height
 const FOOT={boiler:[2.0,1.5,2.5],tank:[.9,.9,1.9],shelf:[1.2,.42,2.1],crate:[.9,.7,.7],crates:[1.2,1.0,1.25],cash:[1.25,.76,1],sorter:[1.8,.42,2.0],mailsack:[.62,.56,.8],worktable:[2.0,.9,.9],counting:[2.4,1.0,.9],safe:[.72,.68,1.15],cabinet:[.48,.62,1.34],desk:[1.5,.74,.78],chair:[.5,.5,.5],stool:[.4,.4,.5],locker:[.9,.5,1.95],kitchen:[1.7,.62,1.5],fridge:[.68,.66,1.6],table:[1.6,.9,.76],sofa:[1.8,.82,.8],coffee:[1.1,.6,.4],monitors:[2.6,.95,1.6],switchboard:[2.2,.8,1.75],rack:[1.0,.4,1.8],stall:[1.15,1.6,2.0],basins:[1.7,.55,1.6],ladder:[.6,.35,3.4],counter:[2.0,.62,1.1],column:[.78,.78,TOPS],chequetable:[1.7,.8,1.1],booth:[.95,.95,2.2],bookcase:[1.4,.38,2.1],bigdesk:[2.0,.95,.78],conference:[4.2,1.3,.76],plant:[.5,.5,1.2],stanchion:[.2,.2,.98],bench:[1.6,.5,.8],cooler:[.36,.36,1.3],coats:[.4,.4,1.75],bucket:[.45,.4,.6],goldstack:[1.2,.9,1.0],boxes:[1.2,.42,2.1],truck:[2.2,5.4,2.6],car:[1.8,4.5,1.4],post:[.24,.24,4],bin:[.55,.55,1],skip:[2.0,1.1,1.25],post2:[.65,.3,TOPS],mirror:[.9,.55,1.8],dummy:[.5,.5,1.7],sewing:[1.1,.5,1.1],rail:[1.6,.5,1.65],bolts:[1.5,.42,2.1],plantable:[2.2,1.3,.86],...MAP.foot}
 // where a thing's box is
@@ -20,6 +20,7 @@ const THINGS=[]
  MAP.things({T,row,seat,desk,Q})
  // the shop
  T('plantable',25.5,-19.2,0);T('bolts',22.2,-22.95,0);T('table',29.0,-22.7,0);T('phone',29.45,-22.7,0,.76,{small:1});T('worktable',20.8,-19.5,1);T('sewing',21.0,-16.2,1);T('stool',21.60,-16.04,0);T('dummy',23.0,-15.4,2);T('dummy',30.3,-20.9,3);T('rail',30.5,-19.2,1);T('mirror',30.3,-17.4,3);T('sofa',28.0,-15.2,2);T('crates',30.2,-22.6,3);T('plant',20.6,-22.9,0)
+ T('shelf',7.6,-23.2,0);T('worktable',11.2,-23.0,0);T('bin',12.9,-23.1,0);T('crates',19.2,-22.7,3);T('locker',18.6,-14.9,2);T('bucket',13.3,-15.1,1);T('crate',6.2,-22.6,1);T('stool',10.9,-22.0,0)
  for(const [x,z] of PLAN.posts)T('post',x,z,z>0?2:0)}
 // ---- walls: wherever two rooms meet. t is half the thickness
 const WALLS=[],GAPS=[]
