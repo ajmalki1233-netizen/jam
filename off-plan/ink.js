@@ -34,6 +34,8 @@ float lit(vec3 p,vec3 n,bool tiles,out float raw){float best=0.;raw=0.;for(int i
   if(T.w>=0.&&sum>0.){float g=0.;vec2 tile=vec2(mod(T.w,4.),floor(T.w/4.));for(int e=0;e<4;e++)g+=textureLod(folk,vec3((clamp(s.xy+tap[e]*1.2/${TILE}.,.002,.998)+tile)/vec2(4.,2.),s.z),0.);sum=min(sum,g*.25);}
   best=max(best,f*k*smoothstep(.15,.85,sum));raw=max(raw,f*sum);}}}return best;}
 int toneOf(float light,float dark,vec2 px){float a=light;if(a>.5)return 0;if(a>.14&&dots(px,(a-.14)*1.45)>.5)return 0;return dark>.5?1:dark>.34&&dots(px,(dark-.34)*3.2)>.5?1:2;}
+// ink and mark in the first 32 bits, the way the surface looks in the rest. One output on purpose: for two the card has to build every program a second time when it first draws with it
+layout(location=0) out vec4 O;vec4 o,o2;void put(){vec4 a=floor(o*255.+.5),b=floor(o2*255.+.5);O=vec4(a.r+a.g*256.,a.b+a.a*256.,b.r+b.g*256.,b.b)/65535.;}
 `.replace('sin(dot2(p))','sin(p.x*127.1+p.y*311.7)')
 // kind and occlusion travel with each vertex (tint.xy); flat colour comes out with the kind as its mark for the line pass
 const inkMaterial=(o={})=>new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,uniforms:{...U,fade:{value:0},plainTex:{value:o.far||null},own:{value:o.own||0},tex:{value:o.tex||null},hits:{value:[...Array(8)].map(()=>new THREE.Vector4(0,-9,0,0))},swell:{value:o.person?[...Array(4)].map(()=>new THREE.Vector4(0,-9,0,0)):null},swap:{value:o.swap||[...Array(9)].map(()=>new THREE.Vector3(-1,0,0))},cut:{value:new THREE.Vector4(0,0,0,0)}},defines:{...(o.tex?{TEX:1}:{}),...(o.far?{FAR:1}:{}),...(o.lit?{LIT:1}:{}),...(o.hand?{HAND:1}:{}),...(o.plain?{PLAIN:1}:{}),...(o.person?{PERSON:1}:{}),...(o.relief?{RELIEF:1}:{})},side:THREE.DoubleSide,
@@ -63,7 +65,7 @@ void main(){vec3 p=position,n=normal;
  gl_Position.z=((gl_Position.z/gl_Position.w*.5+.5)*.1*2.-1.)*gl_Position.w;
 #endif
 }`,
-fragmentShader:glsl+`in vec3 vp,vn;in float ao;in vec2 vu;flat in int vk,part;uniform sampler2D tex,plainTex;uniform int own;uniform float fade;uniform vec3 swap[9];uniform vec4 hits[8];in vec3 vb;layout(location=0) out vec4 o;layout(location=1) out vec4 o2;
+fragmentShader:glsl+`in vec3 vp,vn;in float ao;in vec2 vu;flat in int vk,part;uniform sampler2D tex,plainTex;uniform int own;uniform float fade;uniform vec3 swap[9];uniform vec4 hits[8];in vec3 vb;
 // lines cut into a surface: near ones only, or they would swarm
 void main(){
 #ifdef PERSON
@@ -119,7 +121,7 @@ if(q.a<.5)discard; // no define of its own: a new kind of shader means a hitch o
   else{float s=r/q.w;if(s<.62||run>.5)c=ink[${KIND.blood}*3+(t>0?1:0)];else if(s<1.&&dots(gl_FragCoord.xy,1.2-s)>.5)c=ink[${KIND.blood}*3+1];if(d<.0135*(1.+wob*1.6))c=ink[${KIND.cream}*3+1];if(d<.0088*(1.+wob*1.2))c=ink[${KIND.hole}*3];}}
  {float f=1.-abs(dot(n,eye));if(t>0&&f>.62&&dot(n,rim)>.30&&ao>.55)c=k==${KIND.skin}?ink[k*3]:k==${KIND.leather}||k==${KIND.hair}||k==${KIND.black}?ink[${KIND.sea}*3+1]:ink[${KIND.sea}*3];}
 #endif
- o=vec4(c,float(k+1)/64.);o2=vec4(n*.5+.5,1.);}`})
+ o=vec4(c,float(k+1)/64.);o2=vec4(n*.5+.5,1.);put();}`})
 const depthMat=new THREE.ShaderMaterial({vertexShader:`#include <skinning_pars_vertex>
 uniform float size;void main(){vec3 p=position*size;
 #ifdef USE_SKINNING
@@ -135,17 +137,20 @@ const canvas=document.querySelector('#view'),renderer=new THREE.WebGLRenderer({c
 for(const t of [shade,still3,folk]){renderer.setRenderTarget(t);renderer.clear()}renderer.setRenderTarget(null) // a shadow picture must exist before the first drawing reads it
 const scene=new THREE.Scene,camera=new THREE.PerspectiveCamera(50,1,.05,120)
 let sheet,lined
+// 16 bits a channel hold the two 8 bit numbers that put() packs; a card without them gets whole floats
+const FINE=!!renderer.getContext().getExtension('EXT_texture_norm16');renderer.getContext().RGBA16=0x805B
 const full=new THREE.Mesh(new THREE.PlaneGeometry(2,2)),flat=new THREE.Scene,flatCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);full.frustumCulled=false;flat.add(full)
 const passV='out vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}'
-const lineMat=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,depthTest:false,depthWrite:false,uniforms:{pic:{value:null},nor:{value:null},deep:{value:null},px:{value:new THREE.Vector2},near:{value:.05},far:{value:120},fat:{value:1}},vertexShader:passV,fragmentShader:`precision highp float;in vec2 u;out vec4 o;uniform sampler2D pic,nor,deep;uniform vec2 px;uniform float near,far,fat;${inks}
+const lineMat=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,depthTest:false,depthWrite:false,uniforms:{pic:{value:null},deep:{value:null},px:{value:new THREE.Vector2},near:{value:.05},far:{value:120},fat:{value:1}},vertexShader:passV,fragmentShader:`precision highp float;in vec2 u;out vec4 o;uniform highp sampler2D pic;uniform sampler2D deep;uniform vec2 px;uniform float near,far,fat;${inks}
+vec4 inkAt(vec2 p){uvec4 q=uvec4(texture(pic,p)*65535.+.5);return vec4(q.r&255u,q.r>>8,q.g&255u,q.g>>8)/255.;}vec3 wayAt(vec2 p){uvec4 q=uvec4(texture(pic,p)*65535.+.5);return vec3(q.b&255u,q.b>>8,q.a)/255.;}
 float z(vec2 p){float d=texture(deep,p).r;if(d<.1)d*=10.;return near*far/(far-d*(far-near));}
 float h2(vec2 p){return fract(sin(p.x*127.1+p.y*311.7)*43758.547);}float soft(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+1.),f.x),f.y);}
 void main(){vec2 g=u/px;vec2 q=u+(vec2(soft(g*.11),soft(g*.11+91.))-.5)*px*1.05*fat; // the knife is never quite steady
- vec4 c=texture(pic,q);vec2 e=px*fat*.9;float d=z(q),i=1./d;o=vec4(c.rgb,1.);if(d>=50.||abs(c.a*64.-${KIND.beam+1}.)<.5)return;
+ vec4 c=inkAt(q);vec2 e=px*fat*.9;float d=z(q),i=1./d;o=vec4(c.rgb,1.);if(d>=50.||abs(c.a*64.-${KIND.beam+1}.)<.5)return;
  float step_=max(abs(1./z(q+vec2(e.x,0.))+1./z(q-vec2(e.x,0.))-2.*i),abs(1./z(q+vec2(0.,e.y))+1./z(q-vec2(0.,e.y))-2.*i))*d;
- float turn=max(length(texture(nor,q+vec2(e.x,0.)).xyz-texture(nor,q-vec2(e.x,0.)).xyz),length(texture(nor,q+vec2(0.,e.y)).xyz-texture(nor,q-vec2(0.,e.y)).xyz));
+ float turn=max(length(wayAt(q+vec2(e.x,0.))-wayAt(q-vec2(e.x,0.))),length(wayAt(q+vec2(0.,e.y))-wayAt(q-vec2(0.,e.y))));
  float line=max(smoothstep(.02,.05,step_),smoothstep(.42,.7,turn)*(1.-smoothstep(9.,16.,d)));if(line<=0.)return;
- vec4 A=texture(pic,q+vec2(e.x,0.)),B=texture(pic,q-vec2(e.x,0.)),C=texture(pic,q+vec2(0.,e.y)),D=texture(pic,q-vec2(0.,e.y));float same=1.-smoothstep(.10,.22,max(max(length(A.rgb-c.rgb),length(B.rgb-c.rgb)),max(length(C.rgb-c.rgb),length(D.rgb-c.rgb))));
+ vec4 A=inkAt(q+vec2(e.x,0.)),B=inkAt(q-vec2(e.x,0.)),C=inkAt(q+vec2(0.,e.y)),D=inkAt(q-vec2(0.,e.y));float same=1.-smoothstep(.10,.22,max(max(length(A.rgb-c.rgb),length(B.rgb-c.rgb)),max(length(C.rgb-c.rgb),length(D.rgb-c.rgb))));
  line*=same*(1.-smoothstep(24.,50.,d));
  float lum=dot(c.rgb,vec3(.3,.6,.1));vec3 pen=lum>.42?ink[1*3]:lum>.17?ink[0*3+1]:lum>.10?ink[2*3]:ink[1*3+0];
  o=vec4(mix(c.rgb,pen,line*.92),1.);}`})
@@ -167,8 +172,8 @@ void main(){vec3 m=texture(pic,u).rgb,nw=texture(pic,u+vec2(-px.x,px.y)).rgb,ne=
  o=vec4(col,1.);}`})
 let sharp=1
 function fit(){const w=innerWidth,h=innerHeight,k=Math.min(devicePixelRatio,2)*sharp,W=Math.round(w*k),H=Math.round(h*k);renderer.setSize(W,H,false);camera.aspect=w/h;camera.updateProjectionMatrix();sheet?.dispose();lined?.dispose()
- sheet=new THREE.WebGLMultipleRenderTargets(W,H,2,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthTexture:new THREE.DepthTexture(W,H,THREE.UnsignedIntType)});sheet.texture.forEach(t=>{t.minFilter=t.magFilter=THREE.NearestFilter});lined=new THREE.WebGLRenderTarget(W,H,{depthBuffer:false})
- const px=new THREE.Vector2(1/W,1/H),fat=Math.max(.8,H/1000);Object.assign(lineMat.uniforms,{pic:{value:sheet.texture[0]},nor:{value:sheet.texture[1]},deep:{value:sheet.depthTexture},px:{value:px},fat:{value:fat}});printMat.uniforms.pic.value=lined.texture;printMat.uniforms.px.value=px;printMat.uniforms.fat.value=fat;U.cell.value=Math.max(6.4,6.6*fat)}
+ sheet=new THREE.WebGLRenderTarget(W,H,{format:THREE.RGBAFormat,type:FINE?THREE.UnsignedShortType:THREE.FloatType,internalFormat:FINE?'RGBA16':'RGBA32F',minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthTexture:new THREE.DepthTexture(W,H,THREE.UnsignedIntType)});lined=new THREE.WebGLRenderTarget(W,H,{depthBuffer:false})
+ const px=new THREE.Vector2(1/W,1/H),fat=Math.max(.8,H/1000);Object.assign(lineMat.uniforms,{pic:{value:sheet.texture},deep:{value:sheet.depthTexture},px:{value:px},fat:{value:fat}});printMat.uniforms.pic.value=lined.texture;printMat.uniforms.px.value=px;printMat.uniforms.fat.value=fat;U.cell.value=Math.max(6.4,6.6*fat)}
 addEventListener('resize',fit)
 // what is seen by whom: layer 0 stands still, 1 moves, 2 is ink on the picture and never throws a shadow, 3 only throws one (light copies of people), 4 is a person in full, seen only
 const lamps=[],fixed=[],lampCam=new THREE.PerspectiveCamera(60,1,.12,30);camera.layers.enable(1);camera.layers.enable(2);camera.layers.enable(4)
@@ -187,8 +192,8 @@ function drawShadows(people){scene.overrideMaterial=depthMat
   const list=people?people():[];for(let i=0;i<fixed.length;i++){const k=list.indexOf(fixed[i]),o=i*32+27;if(fixData[o]!==k){fixData[o]=k;dirty=true}}
   list.forEach((l,k)=>{aimLamp(l,wayOf(l));lampCam.layers.set(1);lampCam.layers.enable(3);tileOf(folk,k%4*TILE,(k>>2)*TILE,TILE)});if(dirty)fixTex.needsUpdate=true}
  scene.overrideMaterial=null}
-let folkLamps=null;const sky=new THREE.Color(INK.coal).setHex(INK.coal,THREE.LinearSRGBColorSpace)
-function draw(){scene.updateMatrixWorld();scene.matrixWorldAutoUpdate=false;drawShadows(folkLamps);lod();renderer.setRenderTarget(sheet);renderer.setClearColor(sky,1);renderer.clear();renderer.render(scene,camera);scene.matrixWorldAutoUpdate=true;full.material=lineMat;lineMat.uniforms.near.value=camera.near;lineMat.uniforms.far.value=camera.far;renderer.setRenderTarget(lined);renderer.render(flat,flatCam);full.material=printMat;renderer.setRenderTarget(null);renderer.render(flat,flatCam);if(typeof focus!=='undefined'&&focus.k)renderer.render(focus.scene,camera)}
+const SKYBITS=new Float32Array(4);let folkLamps=null;const sky=new THREE.Color(INK.coal).setHex(INK.coal,THREE.LinearSRGBColorSpace)
+function draw(){scene.updateMatrixWorld();scene.matrixWorldAutoUpdate=false;drawShadows(folkLamps);lod();renderer.setRenderTarget(sheet);renderer.clear(false,true,true);{const [a,b,c]=[sky.r,sky.g,sky.b].map(v=>Math.round(v*255));SKYBITS.set([(a+b*256)/65535,(c+255*256)/65535,(a+b*256)/65535,c/65535]);renderer.state.buffers.color.setMask(true);renderer.getContext().clearBufferfv(6144,0,SKYBITS)}renderer.render(scene,camera);scene.matrixWorldAutoUpdate=true;full.material=lineMat;lineMat.uniforms.near.value=camera.near;lineMat.uniforms.far.value=camera.far;renderer.setRenderTarget(lined);renderer.render(flat,flatCam);full.material=printMat;renderer.setRenderTarget(null);renderer.render(flat,flatCam);if(typeof focus!=='undefined'&&focus.k)renderer.render(focus.scene,camera)}
 
 // ---- sculpted models
 const shapes={},bytes=s=>s instanceof ArrayBuffer?s:Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer
@@ -198,3 +203,8 @@ function shape(name){if(shapes[name])return shapes[name];const src=(typeof peopl
 // plain shapes made here in metres: one kind for the whole shape
 const made=(g,kind)=>{const n=g.attributes.position.count,t=new Uint8Array(n*2);for(let i=0;i<n;i++){t[i*2]=KIND[kind];t[i*2+1]=255}g.setAttribute('tint',new THREE.BufferAttribute(t,2));return g},plain=inkMaterial({plain:true}),flatThing=(g,kind,mat=plain)=>new THREE.Mesh(made(g,kind),mat)
 const stuff=inkMaterial(),many=inkMaterial(),thing=(name,mat=stuff)=>new THREE.Mesh(shape(name),mat)
+// ---- the start. The card needs about a second for each of these programs and used to be asked for them one after the other. Asked for all at once, it works on them side by side
+// while the rest of the game loads; nothing is drawn here. One of each kind of thing that is ever drawn: single, in batches, with bones, and each again as a shadow
+const warmUp=()=>{const g=new THREE.BufferGeometry;for(const [k,n] of [['position',3],['normal',3],['uv',2],['tint',2],['skinIndex',4],['skinWeight',4]])g.setAttribute(k,new THREE.BufferAttribute(new Float32Array(n*3),n));const t=new THREE.DataTexture(new Uint8Array(4),1,1),w=new THREE.Scene,one=m=>new THREE.Mesh(g,m),batch=m=>new THREE.InstancedMesh(g,m,1),bones=m=>new THREE.SkinnedMesh(g,m),person=inkMaterial({person:true});
+ w.add(bones(person),one(person),one(stuff),batch(many),one(plain),batch(plain),one(inkMaterial({plain:true,tex:t})),one(inkMaterial({plain:true,tex:t,lit:1})),one(inkMaterial({relief:true})),one(inkMaterial({plain:true,relief:true})),one(depthMat),batch(depthMat),bones(depthMat),one(lineMat),one(printMat));renderer.compile(w,camera)}
+warmUp()

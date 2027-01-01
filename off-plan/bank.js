@@ -86,7 +86,7 @@ fixed.length=0;{let slot=16;const free=[];for(let r=0;r<FH;r++)for(let c=0;c<FW;
  for(const [x,z] of PLAN.posts){const s=z>0?-1:1;add({pos:V(x,4.02,z+s*.94),dir:V(0,-1,0),angle:1.12,reach:11,near:.4,night:true,only:true,room:roomAt(x,z)})}}
 // light hanging in the air under a lamp by night, printed as loose dots
 {const g=new THREE.CylinderGeometry(.16,1.5,2.5,28,1,true);g.translate(0,-1.25,0);const mat=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,uniforms:{cell:U.cell},side:THREE.DoubleSide,depthWrite:false,vertexShader:'out vec3 n,e;out float y;void main(){vec4 w=modelMatrix*vec4(position,1.);n=mat3(modelMatrix)*normal;e=cameraPosition-w.xyz;y=uv.y;gl_Position=projectionMatrix*viewMatrix*w;}',
-fragmentShader:glsl+'in vec3 n,e;in float y;layout(location=0) out vec4 o;layout(location=1) out vec4 o2;void main(){float a=abs(dot(normalize(n.xz),normalize(e.xz)));a=smoothstep(.25,1.,a)*y*y*.30*smoothstep(.8,2.6,length(e));if(a<.02||dots(gl_FragCoord.xy,a)<.5)discard;o=vec4(ink['+KIND.gold*3+'+1],1.);o2=vec4(.5,1.,.5,1.);}'});
+fragmentShader:glsl+'in vec3 n,e;in float y;void main(){float a=abs(dot(normalize(n.xz),normalize(e.xz)));a=smoothstep(.25,1.,a)*y*y*.30*smoothstep(.8,2.6,length(e));if(a<.02||dots(gl_FragCoord.xy,a)<.5)discard;o=vec4(ink['+KIND.gold*3+'+1],1.);o2=vec4(.5,1.,.5,1.);put();}'});
 for(const l of fixed)if(l.room){const m=l.air=new THREE.Mesh(g,mat);m.position.copy(l.pos);m.renderOrder=9;m.layers.set(2);ROOM[l.room].add(m)}}
 if(fixed.length>FIX||fixed.length>255)throw Error('too many lamps')
 // which lamps reach which half metre of the world, walls between counted, doors not
