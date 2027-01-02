@@ -51,14 +51,16 @@ const TALENT=[
     {id:'holdline',name:'Hold the line',line:'Dutch and Vera aim better while near him.'}]}],
   crown:{id:'nottoday',name:'Not today',line:'The first time he would die, he drops to one knee, time slows, and he fights on.'}}]
 const SKILLCOST=[100,150,200,250,300,400,500] // by how many the class already has
-const CLASSREADY={bull:1} // whose ability works. The others stand in the line-up but are not in town yet
+const CLASSREADY={bull:1,cat:1,ear:1,face:1} // who can be picked: the four free ones ALWAYS (Abraham). The others stand in the line-up but are not in town yet
+const KNACKREADY={bull:1},HABITREADY={bull:1,cat:1} // whose ability and skills work, and whose passive
+const habit=c=>HABITREADY[c.id]?c.passive:'Comes with the next update.'
 const classInfo=id=>TALENT.find(c=>c.id===id)
 const classMine=(save,id)=>{const c=classInfo(id);return!!c&&(!c.price||!!save.owned&&Object.hasOwn(save.owned,id)&&save.owned[id]===1)}
 function buyClass(save,id){const c=classInfo(id);if(!c||!CLASSREADY[id]||classMine(save,id)||!(save.money>=c.price))return false;save.money-=c.price;save.owned={...save.owned,[id]:1};return true}
 // the first class anybody picks knows what the places won so far have taught
 function pickClass(save,id,places){if(!CLASSREADY[id]||!classMine(save,id))return false;if(!save.cls&&!Object.keys(save.skill||{}).length){const xp=places.reduce((a,p,i)=>a+(save.done&&Object.hasOwn(save.done,p)&&save.done[p]>0?2*(100+20*i):0),0);save.skill={[id]:{xp,own:[]}}}save.cls=id;return true}
 const skillFree=(save,id)=>{const s=classInfo(id)&&save.skill?.[id];return s?Math.max(0,s.xp-SKILLCOST.slice(0,s.own.length).reduce((a,n)=>a+n,0)):0}
-function skillState(save,id,skill){const c=classInfo(id),own=c&&save.skill?.[id]?.own||[];if(!c||!classMine(save,id))return'shut';if(own.includes(skill))return'own';const all=c.paths.flatMap(p=>p.skills.map(s=>s.id)),path=c.paths.map(p=>p.skills.map(s=>s.id)).find(p=>p.includes(skill)),need=skill===c.crown.id?all:path?.slice(0,path.indexOf(skill));if(!need||!need.every(s=>own.includes(s)))return'shut';return skillFree(save,id)>=SKILLCOST[own.length]?'open':'poor'}
+function skillState(save,id,skill){const c=classInfo(id),own=c&&save.skill?.[id]?.own||[];if(!c||!classMine(save,id))return'shut';if(own.includes(skill))return'own';if(!KNACKREADY[id])return'shut';const all=c.paths.flatMap(p=>p.skills.map(s=>s.id)),path=c.paths.map(p=>p.skills.map(s=>s.id)).find(p=>p.includes(skill)),need=skill===c.crown.id?all:path?.slice(0,path.indexOf(skill));if(!need||!need.every(s=>own.includes(s)))return'shut';return skillFree(save,id)>=SKILLCOST[own.length]?'open':'poor'}
 function buySkill(save,id,skill){if(skillState(save,id,skill)!=='open')return false;save.skill[id].own.push(skill);return true}
 // o: index (of the place), won, first, quiet, guise, blown, top, loud, hired, home
 function jobXP(o){const base=100+20*(Number.isInteger(o.index)&&o.index>0?o.index:0),rows=[];if(!o.won)rows.push(['A lesson learned',Math.round(base*.2)]);else{const q=Math.round(base*(o.first?2:1)*.25);rows.push(['The job',base]);if(o.first)rows.push(['First time here',base]);if(o.quiet)rows.push(['No alarm',q]);if(o.guise&&!o.blown)rows.push(['Disguise held',q]);if(o.top)rows.push(['The big prize',q]);if(o.loud&&o.hired>0&&o.home>=o.hired)rows.push(['Everybody home',q])}return{total:rows.reduce((a,r)=>a+r[1],0),rows}}
@@ -70,4 +72,4 @@ function cleanTalents(raw){const get=(o,k)=>{try{return o&&typeof o==='object'&&
   if(line.length)for(const id of had)if(line.includes(id)&&!own.includes(id))own.push(id);out.skill[c.id]={xp:Number.isFinite(xp)?Math.min(1e6,Math.max(0,Math.floor(xp))):0,own}}
  const k=get(raw,'cls');if(typeof k==='string'&&classMine(out,k)&&CLASSREADY[k])out.cls=k;return out}
 function addTalents(F,save){const c=classInfo(save.cls);if(!c)return;const add=k=>F[k]=(F[k]||0)+1;add('is_'+c.id);for(const s of save.skill?.[c.id]?.own||[])add('sk_'+s)}
-if(typeof module!=='undefined')module.exports={CLASSREADY,TALENT,SKILLCOST,classInfo,classMine,buyClass,pickClass,skillFree,skillState,buySkill,jobXP,awardJob,cleanTalents,addTalents}
+if(typeof module!=='undefined')module.exports={CLASSREADY,KNACKREADY,TALENT,SKILLCOST,classInfo,classMine,buyClass,pickClass,skillFree,skillState,buySkill,jobXP,awardJob,cleanTalents,addTalents}

@@ -1,8 +1,8 @@
 'use strict'
 // Everybody who is not the thief: bank guards, police, staff and customers. What they see and hear, where they walk, what they do about it
 const folks=[],eyeShape=(w,h)=>{const s=new THREE.Shape;s.moveTo(-w,0);s.quadraticCurveTo(0,h*2,w,0);s.quadraticCurveTo(0,-h*2,-w,0);return new THREE.ShapeGeometry(s,14)}
-const eyeMat=inkMaterial({plain:true}) // lit or not, the meter stays bright
-eyeMat.fragmentShader=eyeMat.fragmentShader.replace(/ o=vec4\(c,/,` c=ink[${KIND.spark}*3]; o=vec4(c,`)
+// lit or not, the meter stays bright: one colour needs no lamps, and a program of its own this small is ready at once
+const eyeMat=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,side:THREE.DoubleSide,vertexShader:'in vec2 tint;out vec3 vn;flat out float vk;void main(){vn=mat3(modelMatrix)*normal;vk=tint.x;gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}',fragmentShader:glsl+`in vec3 vn;flat in float vk;void main(){vec3 n=normalize(vn);if(!gl_FrontFacing)n=-n;o=vec4(ink[${KIND.spark}*3],(vk+1.)/64.);o2=vec4(n*.5+.5,0.);put();}`})
 const EYE={back:eyeShape(.17,.085),fill:eyeShape(.145,.066),dot:new THREE.CircleGeometry(.036,18)}
 // the sculpted shapes are shared; what belongs to one person goes with them
 function leave(b){HEIST.remove(b.g);b.mat.dispose();b.mesh.skeleton.dispose();if(b.band){b.band.geometry.dispose();b.band.slide.geometry.dispose()}}
