@@ -28,7 +28,7 @@ function leaveCover(){thief.cover=null}
 function coverMove(w,dt){const t=thief,c=t.cover;if(!c)return w;const out=w.x*c.n.x+w.z*c.n.z;if(out>.6){if((c.out+=dt)>.22){leaveCover();return w}}else c.out=0;w.x-=out*c.n.x;w.z-=out*c.n.z;const k=cast(V(t.at.x,t.at.y+(c.tall?1.2:.55),t.at.z),c.n.clone().negate(),.85);if(!k.n){if(t.aim<.2&&Math.hypot(w.x,w.z)>.1&&(c.off=(c.off||0)+dt)>.12)leaveCover()}else{c.off=0;const pull=(k.d-.31)*7;w.x-=c.n.x*pull;w.z-=c.n.z*pull}return w}
 const covered=()=>!!thief.cover&&thief.aim<.25
 // ---- the eye at the top: how close anybody is to knowing
-function noticeFrame(dt){heist.theft=Math.max(0,(heist.theft||0)-dt*(1+perk('calm')));let s=0;for(const g of folks)if(awake(g)&&!g.gone&&!['hunt','phone','panic','floor'].includes(g.state))s=Math.max(s,g.see);s=Math.max(s,heist.watched||0);heist.notice=near(heist.notice||0,s,9,dt);if(heist.guise&&heist.known.has(heist.wear))blow()}
+function noticeFrame(dt){heist.theft=Math.max(0,(heist.theft||0)-dt*(1+perk('calm')+1.5*perk('sk_upsleeve')));let s=0;for(const g of folks)if(awake(g)&&!g.gone&&!['hunt','phone','panic','floor'].includes(g.state))s=Math.max(s,g.see);s=Math.max(s,heist.watched||0);heist.notice=near(heist.notice||0,s,9,dt);if(heist.guise&&heist.known.has(heist.wear))blow()}
 // plates take the hit first
 function plate(){const t=thief;if(!(t.plates>0))return false;t.plates--;sfx('chip',t.at);t.shake=1.6;t.sting=.35;t.calm=0;hud();return true}
 // ---- the getaway: the truck pulls off while the camera stays behind on the kerb

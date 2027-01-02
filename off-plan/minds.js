@@ -51,7 +51,7 @@ const armsOut=g=>{const b=g.b;if(b.torch&&b.torch.visible){b.g.updateMatrixWorld
 function giveTorch(g){const b=g.b;if(b.torch||b.gun.G.long)return;b.torch=layer(hand(b,1,'torch'),1)}
 function report(g,dt){heist.contactT=heist.t;(heist.contactAt||(heist.contactAt=V())).copy(thief.at);if((g.tell=(g.tell||0)+dt)<1.4)return;g.tell=-2.2;heist.known.add(lookNow());let n=0;for(const o of folks)if(o!==g&&awake(o)&&o.state==='search'&&(o.kind==='cop'&&g.kind==='cop'||farTo(o.at,g.at)<18)){o.saw=lookNow();o.last=thief.at.clone();o.route=null;o.spot=null;o.wait=rnd(.2,.8);n++}if(n)bark(g,'here')}
 function huntFrame(g,s,dt,t){const b=g.b,m=b.m,T=thief,d=g.at.distanceTo(T.at),from=V(g.at.x,g.at.y+1.45,g.at.z);g.see=1;g.refound=(g.refound||0)-dt
- const line=!T.dead&&!heist.over&&!(g.blind>0)&&d<32&&clearLine(from,chestOf())&&!(smokes.length&&smoky(g.at,T.at)),ahead=line&&((g.lost||0)<1||d<3||Math.abs(angleTo(yawOf(T.at.x-g.at.x,T.at.z-g.at.z),g.yaw+(m.look||0)))<1.35),L=lookNow()
+ const line=!T.dead&&!heist.over&&!(g.blind>0)&&!fooled(g)&&d<32&&clearLine(from,chestOf())&&!(smokes.length&&smoky(g.at,T.at)),ahead=line&&((g.lost||0)<1||d<3||Math.abs(angleTo(yawOf(T.at.x-g.at.x,T.at.z-g.at.z),g.yaw+(m.look||0)))<1.35),L=lookNow()
  if(ahead&&g.eyes)g.saw=L;if(ahead&&g.saw!==L){const w=T.mask||T.aim>.1?9:wrong(g);if((g.doubtT=(g.doubtT||0)+dt*w)>1.2){g.saw=L;g.doubtT=0}}
  let can=ahead&&g.saw===L;if(can&&g.kind==='cop'&&heist.guise==='officer'&&!g.sure){g.doubt=(g.doubt||0)+dt;if(g.doubt>2.5||d<3)g.sure=true;else can=false}g.eyes=can
  if(can||g.sawMate){armsOut(g)}else if(!g.b.torch)armsOut(g)

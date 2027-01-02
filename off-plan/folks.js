@@ -83,7 +83,7 @@ function folkFrame(g,dt,t){const b=g.b,m=b.m,shown=visible.has(g.room)||g.at.dis
  if(g.state==='held')return
  const wasX=g.at.x;g.room=roomAt(g.at.x,g.at.z)||g.room;const eye=V(g.at.x,g.at.y+1.62-.4*(m.low||0),g.at.z),bad=wrong(g);g.lookAt=0;let stop=true
  // seeing. The meter fills with a clear view of something wrong
- const s=thief.dead||heist.over||g.blind>0||g.state==='floor'?0:(g.turn=(g.turn||0)+1)%2?g.sawNow||0:sees(eye,g.yaw+(m.look||0),g.kind==='cop'?1.2:.78,g.kind==='cop'?30:BANK.night&&!thief.lit?9:14)||(!armed(g)&&g.path.staff&&trespass()&&!thief.low&&g.at.distanceTo(thief.at)<4.5&&clearLine(eye,headOf())?.4*dimEyes():0);g.sawNow=s
+ const s=thief.dead||heist.over||g.blind>0||fooled(g)||g.state==='floor'?0:(g.turn=(g.turn||0)+1)%2?g.sawNow||0:sees(eye,g.yaw+(m.look||0),g.kind==='cop'?1.2:.78,g.kind==='cop'?30:BANK.night&&!thief.lit?9:14)||(!armed(g)&&g.path.staff&&trespass()&&!thief.low&&g.at.distanceTo(thief.at)<4.5&&clearLine(eye,headOf())?.4*dimEyes():0);g.sawNow=s
  // a body in his arms is plain at once; the frightened see what he holds without a meter
  if(s>.1&&(thief.grab||thief.drag)){if((g.wit=(g.wit||0)+dt)>.3){g.wit=0;witness(g)}}else if(s>.1&&g.state==='panic'&&(thief.mask||thief.aim>.1))g.saw=lookNow()
  if(!['hunt','phone','panic','floor','warn'].includes(g.state)){if(s>0&&bad){g.see=Math.min(1,g.see+s*bad*dt*(g.kind==='civ'?.9:1.3));g.calm=1.4;g.last=thief.at.clone();if(g.see>.45&&g.state==='walk'){if(armed(g))g.state='seek';g.route=null;g.wait=.9;sfx('huh',g.at)}if(g.see>=1)trespass()&&!g.wary&&g.saw!==lookNow()&&!heist.known.has(lookNow())?shoo(g):excused(g)||sure(g,'saw')}else{g.calm=(g.calm||0)-dt;if(g.calm<0)g.see=Math.max(0,g.see-dt*.22)}

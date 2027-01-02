@@ -51,8 +51,8 @@ const TALENT=[
     {id:'holdline',name:'Hold the line',line:'Dutch and Vera aim better while near him.'}]}],
   crown:{id:'nottoday',name:'Not today',line:'The first time he would die, he drops to one knee, time slows, and he fights on.'}}]
 const SKILLCOST=[100,150,200,250,300,400,500] // by how many the class already has
-const CLASSREADY={bull:1,cat:1,ear:1,face:1} // who can be picked: the four free ones ALWAYS (Abraham). The others stand in the line-up but are not in town yet
-const KNACKREADY={bull:1,cat:1,ear:1,face:1},HABITREADY={bull:1,cat:1,ear:1,face:1} // whose ability and skills work, and whose passive
+const CLASSREADY={bull:1,cat:1,ear:1,face:1,conjurer:1} // who can be picked: the four free ones ALWAYS (Abraham). The others stand in the line-up but are not in town yet
+const KNACKREADY={bull:1,cat:1,ear:1,face:1,conjurer:1},HABITREADY={bull:1,cat:1,ear:1,face:1,conjurer:1} // whose ability and skills work, and whose passive
 const habit=c=>HABITREADY[c.id]?c.passive:'Comes with the next update.'
 const classInfo=id=>TALENT.find(c=>c.id===id)
 const classMine=(save,id)=>{const c=classInfo(id);return!!c&&(!c.price||!!save.owned&&Object.hasOwn(save.owned,id)&&save.owned[id]===1)}
