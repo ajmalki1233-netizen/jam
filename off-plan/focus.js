@@ -1,8 +1,8 @@
 'use strict'
 // Focus (Tab): what you can rob, where you must not be, and whatever intel you paid for. Only in the room you stand in, nothing through a wall.
 // Drawn over the finished picture in a pass of its own (draw() in ink.js), so the ink shaders and the weak card stay as they were.
-const FOCUSINK={loot:'#86c46a',staff:'#a578bd',cams:'#e8502c',rounds:'#f2ae1d',keys:'#ec8fa6',ways:'#62b7bd'}
-const FOCUSNAME={loot:'You can rob it',staff:'Trouble if caught',cams:'Cameras',rounds:'Guards',keys:'Keys, phones, power',ways:'Other ways in'}
+const FOCUSINK={loot:'#86c46a',staff:'#a578bd',cams:'#f2ae1d',rounds:'#e8402c',tell:'#f3cfa0',keys:'#ec8fa6',ways:'#62b7bd'}
+const FOCUSNAME={loot:'You can rob it',staff:'Trouble if caught',cams:'Cameras',rounds:'Guards',tell:'Could tell you things',keys:'Keys, phones, power',ways:'Other ways in'}
 const focus={on:false,k:0,room:null,t:0,scene:new THREE.Scene,mats:{},guards:[]},focusChip=document.querySelector('#focus')
 const focusMat=(ink,a)=>focus.mats[ink+a]||(focus.mats[ink+a]=Object.assign(new THREE.MeshBasicMaterial({color:new THREE.Color().setStyle(FOCUSINK[ink],THREE.LinearSRGBColorSpace),transparent:true,opacity:0,depthTest:false,depthWrite:false,side:THREE.DoubleSide,fog:false}),{base:a}))
 // ---- a thing is marked by a card of the print that always faces you: round corners, an inked edge a little uneven, dots inside. Smooth from every side
@@ -25,7 +25,7 @@ const keyLeft=name=>{const l=KEYUSED.filter(([w])=>w.test(name));return!l.length
 // one number that changes whenever a mark has to go (or come back)
 // in a doorway the room you came from still counts. True when it is a new one
 const focusRoom=()=>{const id=roomAt(thief.at.x,thief.at.z)||focus.room,was=focus.room;focus.room=id;return id!==was}
-function focusKey(){let k=0,n=1;const add=v=>{k=(k*31+(v?n:0))%1e9;n=n%97+1};for(const t of TILLS)add(t.left);for(const s of SAFES)add(!s.done||s.item);for(const f of FRAMES)add(!f.gone);for(const p of PILES)add(p.left>0);for(const s of SCORES)add(scoreLeft(s));for(const c of TRAYS)add(!c.items||c.items.length);for(const q of LIFTS)add(!q.took);for(const c of CAMS)add(c.on&&c.dark<=heist.t);for(const f of FUSES)add(!f.off);for(const g of folks)add(awake(g));add(heist.camsOff);add(heist.phonesCut||heist.called);add(heist.tool);add(KEYSPOT.g?.visible);for(const q of ['staff','steel','boxes'])add(heist.keys.has(q));return k}
+function focusKey(){let k=0,n=1;const add=v=>{k=(k*31+(v?n:0))%1e9;n=n%97+1};for(const t of TILLS)add(t.left);for(const s of SAFES)add(!s.done||s.item);for(const f of FRAMES)add(!f.gone);for(const p of PILES)add(p.left>0);for(const s of SCORES)add(scoreLeft(s));for(const c of TRAYS)add(!c.items||c.items.length);for(const q of LIFTS)add(!q.took);for(const c of CAMS)add(c.on&&c.dark<=heist.t);for(const f of FUSES)add(!f.off);for(const g of folks)add(awake(g)),add(g.spent);add(heist.camsOff);add(heist.phonesCut||heist.called);add(heist.tool);add(KEYSPOT.g?.visible);for(const q of ['staff','steel','boxes'])add(heist.keys.has(q));return k}
 const camArea={} // what a camera can sweep never changes
 function buildFocus(){focus.scene.traverse(o=>o.geometry?.dispose());focus.scene.clear();focus.guards.length=0
  const mine=r=>r===focus.room,here=(x,z)=>mine(roomAt(x,z)),{bin,box,line,tri,dot,meshes}=shapes_(),has=save.intel
@@ -43,13 +43,15 @@ function buildFocus(){focus.scene.traverse(o=>o.geometry?.dispose());focus.scene
   // and the sight from the lens down to the far corners
   for(const p of [a[1],a[a.length-2]])tri(bin('cams',.13),[c.x,y+c.y,c.z],on(p,.06),on(a[0],.06))})
  if(has.rounds){for(const [k,o] of roster(BANK.night))if(k==='guard'&&!folks.some(g=>g.kind==='guard'&&g.name===o.name&&!awake(g))){const w=walkOf(o);for(let i=1;i<w.length;i++)if(here(...w[i])&&!leap(w[i-1],w[i])&&i%3<1)dot(bin('rounds',.75),...w[i],.09,.085)}
-  for(const g of folks)if(g.kind==='guard'){const l=shapes_();l.box('rounds',-.28,0,-.28,.28,1.82,.28);const group=new THREE.Group;group.add(...l.meshes());focus.scene.add(group);focus.guards.push([g,group])}}
+ }
+ // the people in the room: whoever is armed in red, and in a soft colour the staff who know something (lean.js)
+ for(const g of folks){const k=armed(g)?'rounds':g.knows?.length&&!g.spent?'tell':null;if(!k)continue;const l=shapes_();l.box(k,-.28,0,-.28,.28,1.82,.28);const group=new THREE.Group;group.add(...l.meshes());focus.scene.add(group);focus.guards.push([g,group])}
  if(has.keys){const at=(x,y,z,r=.22,room=roomAt(x,z))=>{if(mine(room))box('keys',x-r,y+rise(x,z)-r,z-r,x+r,y+rise(x,z)+r,z+r)};for(const s of FUSES)if(!s.off)at(s.x+s.n.x*.1,1.42,s.z+s.n.z*.1,.3,s.room);for(const [name,x,z] of MAP.marks.keys)if(keyLeft(name))at(x,1,z);if(KEYSPOT.g?.visible)at(KEYSPOT.at.x,KEYSPOT.at.y,KEYSPOT.at.z)
   for(const g of folks)if(g.keys&&!g.taken&&!heist.keys.has(g.keys)){const l=shapes_();l.box('keys',-.14,2.05,-.14,.14,2.33,.14);const group=new THREE.Group;group.add(...l.meshes());focus.scene.add(group);focus.guards.push([g,group])}}
  for(const e in ENTRY)if(e!=='front'&&mayEnter(e)){const [x,z]=ENTRY[e].start;if(here(x,z))box('ways',x-.55,.02,z-.55,x+.55,2.3,z+.55,.035)}
  for(const m of meshes())focus.scene.add(m);focus.made=focusKey()}
 function focusCard(){const live=heist.on!==false&&mode==='heist';focusChip.hidden=!live;if(!live)return
- const list=focus.on?['loot','staff',...['cams','rounds','keys'].filter(k=>save.intel[k]),...(Object.keys(ENTRY).some(e=>e!=='front'&&mayEnter(e))?['ways']:[])]:[]
+ const list=focus.on?['loot','staff','rounds','tell',...['cams','keys'].filter(k=>save.intel[k]),...(Object.keys(ENTRY).some(e=>e!=='front'&&mayEnter(e))?['ways']:[])]:[]
  focusChip.replaceChildren(...[['Tab',focus.on?'Focus off':'Focus'],...list.map(k=>[k,FOCUSNAME[k]])].map(([k,t])=>{const p=document.createElement('p'),i=document.createElement(k==='Tab'?'kbd':'i');if(k==='Tab')i.textContent=k;else i.style.background=FOCUSINK[k];p.append(i,t);return p}))}
 function focusToggle(){focus.on=!focus.on;if(focus.on){thief.aiming=keys.KeyE=keys.tapE=false;heist.hold=0;focusRoom();buildFocus()}focusCard();sfx('paper')}
 function focusFrame(dt){const live=mode==='heist'&&!heist.over&&!thief.dead
@@ -58,6 +60,6 @@ function focusFrame(dt){const live=mode==='heist'&&!heist.over&&!thief.dead
  // taken things and dead cameras drop out; a new room has its own marks
  if(focus.on&&(focusRoom()||focusKey()!==focus.made))buildFocus()
  focus.t+=dt;const beat=.5+.5*Math.sin(focus.t*4.2);for(const m of Object.values(focus.mats))if(m.uniforms)m.uniforms.a.value=focus.k*(.84+.16*beat);else m.opacity=m.base*focus.k*(m.base>.5?.78+.22*beat:.75+.5*beat)
- for(const [g,group] of focus.guards){group.visible=!g.gone&&!g.hid&&awake(g)&&!(g.taken&&g.kind!=='guard')&&roomAt(g.at.x,g.at.z)===focus.room;group.position.set(g.at.x,g.at.y||rise(g.at.x,g.at.z),g.at.z)}}
+ for(const [g,group] of focus.guards){group.visible=!g.gone&&!g.hid&&awake(g)&&!(g.taken&&g.kind!=='guard')&&(roomAt(g.at.x,g.at.z)===focus.room||far2(g.at,thief.at)<16&&clearLine(camera.position,V(g.at.x,g.at.y+1.4,g.at.z),true));group.position.set(g.at.x,g.at.y||rise(g.at.x,g.at.z),g.at.z)}}
 // the one small program the overlay needs is made now, not at the first press
 {const l=shapes_();l.box('loot',0,0,0,.01,.01,.01);const m=[new THREE.Mesh(new THREE.BoxGeometry(.01,.01,.01),focusMat('loot',.95)),...l.meshes()];focus.scene.add(...m);renderer.compile(focus.scene,camera);focus.scene.remove(...m);for(const o of m)o.geometry.dispose()}

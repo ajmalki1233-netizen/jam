@@ -39,7 +39,7 @@ class Limp{
  around(){const l=this.near||(this.near=[]),x=this.P[0].x;l.length=0;for(let i=Math.floor((x.x-1.3)/2);i<=Math.floor((x.x+1.3)/2);i++)for(let j=Math.floor((x.z-1.3)/2);j<=Math.floor((x.z+1.3)/2);j++){const c=HASH.get(i*4096+j);if(c)for(const s of c)if(!s.off&&s.x0<x.x+1.3&&s.x1>x.x-1.3&&s.z0<x.z+1.3&&s.z1>x.z-1.3&&!l.includes(s))l.push(s)}}
  tick(h){const P=this.P,J=this.J,t=this.t
   for(const p of P){p.px.copy(p.x);p.pq.copy(p.q);p.v.y-=9.8*h;p.v.clampLength(0,9);p.w.clampLength(0,16);p.x.addScaledVector(p.v,h);turnBy(p.q,p.w.x*h,p.w.y*h,p.w.z*h)}
-  if(this.pull)for(const q of this.pull){const p=P[q.i===8?4:9];ragR.copy(SHOW_[q.i][1]).applyQuaternion(p.q);ragX.copy(q.to).sub(p.x).sub(ragR);const d=ragX.length();if(d>1e-5)this.press(p,null,ragR,null,ragX.divideScalar(d),Math.min(d*.3,.02))}
+  if(this.pull)for(const q of this.pull){const p=P[SHOW_[q.i][0]];ragR.copy(SHOW_[q.i][1]).applyQuaternion(p.q);ragX.copy(q.to).sub(p.x).sub(ragR);const d=ragX.length();if(d>1e-5)this.press(p,null,ragR,null,ragX.divideScalar(d),Math.min(d*.3,.02))}
   for(const j of J)this.range(j,t)
   for(const j of J){const a=P[j.a],b=P[j.b];ragR.copy(j.ra).applyQuaternion(a.q);ragS.copy(j.rb).applyQuaternion(b.q);ragX.copy(b.x).add(ragS).sub(a.x).sub(ragR);const d=ragX.length();if(d>1e-7)this.press(a,b,ragR,ragS,ragX.divideScalar(d),d)}
   for(const [a,i,b,k] of APART){const A=P[a],B=P[b],s=A.touch[i],u=B.touch[k];ragR.copy(s.p).applyQuaternion(A.q);ragS.copy(u.p).applyQuaternion(B.q);ragX.copy(A.x).add(ragR).sub(B.x).sub(ragS);const d=ragX.length(),o=s.r+u.r-.015-d;if(o>0&&d>1e-5)this.press(A,B,ragR,ragS,ragX.divideScalar(d),Math.min(o*.3,.002))}

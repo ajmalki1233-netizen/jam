@@ -1,11 +1,12 @@
 'use strict'
 // How a job is done: quiet, dressed as somebody else, or loud. Disguises, being noticed, taking people down, cover, armour
-const GUISES={clerk:{name:'Bank clerk',pass:['You are the bank clerk. Cameras look past you, guards know better up close','You are the clerk working late. Stay out of reach of the guards'],cost:3500,line:'Staff and cameras look past you. Guards know better up close',body:'clerk',swap:'charcoal',extra:'glasses',near:5.5},
- guard:{name:'Night guard',pass:['You are on the guard rota. Guards only notice within three metres','You are the night watchman. Guards look twice up close'],cost:9000,line:'As the clerk, and guards only notice within three metres',body:'guard',hat:'cap',near:3},
- officer:{name:'Police officer',pass:['You are a police officer. The real ones take a second look','You are an officer on a night call. Guards only doubt you close up'],cost:18000,line:'As the guard, and the police take a second look before they shoot',body:'cop',hat:'cap_cop',near:2.4}}
+const GUISES={clerk:{at:'bank',name:'Bank clerk',pass:['You are the bank clerk. Cameras look past you, guards know better up close','You are the clerk working late. Stay out of reach of the guards'],cost:3500,line:'Staff and cameras look past you. Guards know better up close',body:'clerk',swap:'charcoal',extra:'glasses',near:5.5},
+ guard:{name:'Night guard',pass:['You are on the guard rota. Guards only notice within three metres','You are the night watchman. Guards look twice up close'],cost:9000,line:'Works everywhere. Guards only notice within three metres',body:'guard',hat:'cap',near:3},
+ officer:{name:'Police officer',pass:['You are a police officer. The real ones take a second look','You are an officer on a night call. Guards only doubt you close up'],cost:18000,line:'Works everywhere. The police take a second look before they shoot',body:'cop',hat:'cap_cop',near:2.4}}
 for(const [k,g] of waresOf('guises'))GUISES[k]=g
-const HOWS={quiet:{name:'Quiet',line:'In the dark or the crowd, unseen. 20% more if no alarm is raised'},guise:{name:'In disguise',line:'Walk in as one of them. 15% more if nobody sees through it'},loud:{name:'Loud',line:'Mask on, gun out. Two armour plates and two magazines on the house'}}
-plan.how='quiet'
+// quiet or loud, and a disguise with either of them or without (plan.suit). Day or night goes with all of it
+const HOWS={quiet:{name:'Quiet',line:'In the dark or the crowd, unseen. 20% more if no alarm is raised'},loud:{name:'Loud',line:'Mask on, gun out. Two armour plates and two magazines on the house'}},SUITLINE='Walk in as one of them, quiet or loud, night or day. 15% more if nobody sees through it',inSuit=()=>!!plan.suit&&!!save.guise
+plan.how='quiet';plan.suit=false
 const guiseOf=()=>heist.guise&&GUISES[heist.guise]
 function blow(){if(!heist.guise)return;heist.guise=null;heist.blown=true;if(!heist.base)tell('They have seen through the disguise',3)}
 // open: anybody may walk here. staff: by day you are asked to leave. guarded: by day they draw at once. shut: the bank at night

@@ -19,7 +19,7 @@ const TEACH=(()=>{
   print:H(['The press','Line up the plate and print.','move'],['move','Move the mouse: slide the black plate'],['left','Click when the crosses sit on each other']),
   clock:H(['The three clocks','Make all three say nine at the same time.','circle'],['hold','Hold left button on a clock hand'],['move','Wind it round, not too fast'],['watch','They keep running, so hurry to the next']),
   tubes:H(['The tubes','Catch the carriers in the basket.','move'],['move','Move the mouse: slide the basket'],['watch','A rattling tube drops next'],['watch','Let the red ones fall']),
-  take:H(['Your hand','Put the loot in your satchel.','hold'],['move','Move your hand over a piece'],['hold','Hold left button to grab, let go over the satchel']),
+  take:H(['Your hand','Put the loot in your satchel.','click'],['left','Click the piece with the ring round it'],['move','Move over the satchel: it drops in']),
   bag:H(['The bag','Fit as much as you can in the bag.','click'],['move','Move the piece over the squares'],['left','Click to put it in'],['right','Right click turns it. Q takes another'],['watch','Not full? Open it again at any pile']),
  }})()
 {
