@@ -1,0 +1,4 @@
+Walking, running and the charge are worked out from motion capture:
+The 100STYLE Dataset, Ian Mason, https://www.ianxmason.com/100style/
+Licensed under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+Changed: single steps were picked (Neutral, Angry, Shielded Left), averaged and fitted to our own skeleton.

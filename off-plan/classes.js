@@ -37,11 +37,11 @@ function clothFrame(b){const C=b.cloth,B=b.bones;if(C.kind==='scarf'){const m=b.
 function stanceFrame(b){const S=b.cls?.stance;if(!S)return;const p=b.p,m=b.m,calm=(1-m.aim)*(1-m.low*.6);if(S.stoop){p.bend+=S.stoop*calm;p.lookPitch-=.02*calm}if(S.tall){p.bend-=S.tall*calm;p.lookPitch-=.03*calm}if(S.tilt)p.tilt=(p.tilt||0)+S.tilt*calm*(1-m.go*.6);for(const s of [1,-1]){const h=p.hand[s];if(h&&S.out)h.out=(h.out||0)+S.out*calm;if(S.shrug)p.shrug[s]+=S.shrug}}
 // how each one stands in a line-up. After move(), instead of its own solve
 const PORTRAIT={
- bull:p=>{for(const s of [1,-1]){Object.assign(p.hand[s],{out:.20,elbow:.30,swing:-.04,across:.05});p.curl[s]=[1.1,1.25,.85];p.foot[s].x=s*.145;p.foot[s].yaw=s*.26}p.hip.y-=.006;p.lookPitch=.02},
- cat:p=>{p.hand[-1]={at:V(-.200,1.015,.030),way:V(.30,-.55,.78),back:V(-1,.15,.05),pole:V(-1,-.1,-.55)};p.curl[-1]=[.5,.5,.2];p.hipRoll=-.07;p.side=.06;p.hip.x=-.025;p.lookYaw=.30;p.foot[1]={x:.135,y:0,z:.10,yaw:.35,pitch:.42,toe:.42};p.foot[-1].x=-.075},
+ bull:p=>{for(const s of [1,-1]){Object.assign(p.hand[s],{out:s>0?.10:.13,elbow:s>0?.22:.34,swing:s>0?.03:-.06,across:.18});p.curl[s]=s>0?[.42,.5,.25]:[.55,.6,.3]}p.foot[1]={x:.155,y:0,z:.07,yaw:.34,pitch:0,toe:0};p.foot[-1].x=-.115;p.foot[-1].yaw=-.16;p.hip.x=-.022;p.hipRoll=-.035;p.side=.03;p.tilt=.03;p.bend=.02},
+ cat:p=>{p.hand[-1]={at:V(-.194,1.035,-.045),way:V(.22,-.62,.75),back:V(-1,.05,.28),pole:V(-1,-.05,-.75)};p.curl[-1]=[.30,.55,-.05];p.hipRoll=-.07;p.side=.06;p.hip.x=-.025;p.lookYaw=.30;p.foot[1]={x:.135,y:0,z:.10,yaw:.35,pitch:.42,toe:.42};p.foot[-1].x=-.075},
  // both thumbs behind the bib of his apron, as old shopkeepers stand
  ear:p=>{for(const s of [1,-1]){p.hand[s]={at:V(s*.135,1.115,.165),way:V(-s*.62,-.72,.10),back:V(s*.25,.05,1),pole:V(s*1,-.45,-.35)};p.curl[s]=[.35,.5,.1]}p.tilt=-.07;p.bend=.12;p.foot[1].yaw=.30;p.foot[-1].yaw=-.24},
- face:p=>{p.hand[1]={at:V(.168,.945,.040),way:V(-.25,-1,.10),back:V(1,-.1,.25),pole:V(.75,-.2,-.9)};p.curl[1]=[.35,.45,.25];p.hipRoll=.05;p.hip.x=.02;p.side=-.05;p.tilt=.05;p.foot[-1]={x:-.13,y:0,z:.09,yaw:-.38,pitch:0,toe:0}},
+ face:p=>{p.hand[1]={in:true,at:V(.158,1.020,.094),way:V(-.25,-1,-.20),back:V(.45,.1,1),pole:V(1,-.2,-.6)};p.curl[1]=[.2,.2,.05];p.hipRoll=.05;p.hip.x=.02;p.side=-.05;p.tilt=.05;p.foot[-1]={x:-.13,y:0,z:.09,yaw:-.38,pitch:0,toe:0}},
  conjurer:p=>{p.hand[1]={at:V(.560,1.330,.200),way:V(1,.22,.25),back:V(.1,-1,-.1),pole:V(.2,-1,-.2)};p.curl[1]=[.10,.10,-.1];p.hand[-1]={at:V(-.020,1.085,.215),way:V(1,-.12,.10),back:V(-.05,.25,1),pole:V(-1,-.5,-.1)};p.curl[-1]=[.25,.2,.1];p.twist=.10;p.lookYaw=.14;p.lookPitch=-.06;p.foot[1].yaw=.4},
  major:p=>{for(const s of [1,-1]){Object.assign(p.hand[s],{out:-.015,elbow:.14,swing:.02});p.curl[s]=[.5,.45,.25];p.foot[s]={x:s*.075,y:0,z:0,yaw:s*.30,pitch:0,toe:0}}p.bend=-.06;p.hip.y+=.006;p.lookPitch=-.04}}
 function portrait(b,id){move(b,.001);PORTRAIT[id]?.(b.p);b.solve()}
