@@ -1,9 +1,9 @@
 'use strict'
-// Focus (Tab): what you can rob, where you must not be, and whatever intel you paid for, seen through the walls.
+// Focus (Tab): what you can rob, where you must not be, and whatever intel you paid for. Only in the room you stand in, nothing through a wall.
 // Drawn over the finished picture in a pass of its own (draw() in ink.js), so the ink shaders and the weak card stay as they were.
 const FOCUSINK={loot:'#86c46a',staff:'#a578bd',cams:'#e8502c',rounds:'#f2ae1d',keys:'#ec8fa6',ways:'#62b7bd'}
 const FOCUSNAME={loot:'You can rob it',staff:'Trouble if caught',cams:'Cameras',rounds:'Guards',keys:'Keys, phones, power',ways:'Other ways in'}
-const focus={on:false,k:0,floor:-1,t:0,scene:new THREE.Scene,mats:{},guards:[]},focusChip=document.querySelector('#focus')
+const focus={on:false,k:0,room:null,t:0,scene:new THREE.Scene,mats:{},guards:[]},focusChip=document.querySelector('#focus')
 const focusMat=(ink,a)=>focus.mats[ink+a]||(focus.mats[ink+a]=Object.assign(new THREE.MeshBasicMaterial({color:new THREE.Color().setStyle(FOCUSINK[ink],THREE.LinearSRGBColorSpace),transparent:true,opacity:0,depthTest:false,depthWrite:false,side:THREE.DoubleSide,fog:false}),{base:a}))
 // ---- a thing is marked by a card of the print that always faces you: round corners, an inked edge a little uneven, dots inside. Smooth from every side
 const markMat=ink=>focus.mats['mark'+ink]||(focus.mats['mark'+ink]=new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{ink:{value:new THREE.Color().setStyle(FOCUSINK[ink],THREE.LinearSRGBColorSpace)},a:{value:0}},
@@ -17,38 +17,47 @@ function shapes_(){const bins={};const bin=(ink,a)=>bins[ink+a]||(bins[ink+a]={i
  const dot=(b,x,z,y,r)=>{const h=y+rise(x,z);for(let i=0;i<10;i++){const p=a=>[x+Math.cos(a*.6283)*r,h,z+Math.sin(a*.6283)*r];tri(b,[x,h,z],p(i),p(i+1))}}
  const meshes=()=>Object.values(bins).map(b=>{const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.Float32BufferAttribute(b.v,3));g.setIndex(b.ix);const m=new THREE.Mesh(g,focusMat(b.ink,b.a));m.frustumCulled=false;m.renderOrder=Object.keys(FOCUSINK).indexOf(b.ink===('staff')?'loot':b.ink);if(b.ink==='staff')m.renderOrder=-1;return m}).concat(Object.entries(marks).map(([ink,b])=>{const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));g.setAttribute('corner',new THREE.Float32BufferAttribute(b.c,2));g.setAttribute('ext',new THREE.Float32BufferAttribute(b.e,3));g.setIndex(b.ix);const m=new THREE.Mesh(g,markMat(ink));m.frustumCulled=false;m.renderOrder=9;return m}))
  return{bin,box,line,tri,dot,meshes}}
+// ---- what is still worth a mark. Robbed, broken, switched off or in your pocket already: gone
+const scorePile=s=>PILES.find(p=>p.mat===s.t.mat&&p.mesh===NOMESH),scoreLeft=s=>{const p=scorePile(s);return!s.want||!!p&&(s.open<1||p.left>0)}
+const goalLeft=()=>SCORES.some(scoreLeft)||PILES.some(p=>p.left>0&&(p.room===roomAt(...PLAN.goal)||p.room===MAP.vault?.room))
+const KEYUSED=[[/steel key/,()=>heist.keys.has('steel')],[/staff key/,()=>heist.keys.has('staff')],[/box keys/,()=>heist.keys.has('boxes')],[/phone|telegraph/,()=>heist.phonesCut||heist.called],[/screens/,()=>heist.camsOff],[/clock key|card|hook|plate|rope|glass/,()=>heist.tool]]
+const keyLeft=name=>{const l=KEYUSED.filter(([w])=>w.test(name));return!l.length||l.some(([,used])=>!used())}
+// one number that changes whenever a mark has to go (or come back)
+// in a doorway the room you came from still counts. True when it is a new one
+const focusRoom=()=>{const id=roomAt(thief.at.x,thief.at.z)||focus.room,was=focus.room;focus.room=id;return id!==was}
+function focusKey(){let k=0,n=1;const add=v=>{k=(k*31+(v?n:0))%1e9;n=n%97+1};for(const t of TILLS)add(t.left);for(const s of SAFES)add(!s.done||s.item);for(const f of FRAMES)add(!f.gone);for(const p of PILES)add(p.left>0);for(const s of SCORES)add(scoreLeft(s));for(const c of TRAYS)add(!c.items||c.items.length);for(const q of LIFTS)add(!q.took);for(const c of CAMS)add(c.on&&c.dark<=heist.t);for(const f of FUSES)add(!f.off);for(const g of folks)add(awake(g));add(heist.camsOff);add(heist.phonesCut||heist.called);add(heist.tool);add(KEYSPOT.g?.visible);for(const q of ['staff','steel','boxes'])add(heist.keys.has(q));return k}
 const camArea={} // what a camera can sweep never changes
 function buildFocus(){focus.scene.traverse(o=>o.geometry?.dispose());focus.scene.clear();focus.guards.length=0
- const f=focus.floor=floorOf(thief.at.x,thief.at.z),here=(x,z)=>floorOf(x,z)===f,{bin,box,line,tri,dot,meshes}=shapes_(),has=save.intel
- for(const [,x0,z0,x1,z1] of troubleRects()){if(!here((x0+x1)/2,(z0+z1)/2))continue;const p=[[x0,z0],[x1,z0],[x1,z1],[x0,z1]],q=p.map(([x,z])=>[x,.03+rise(x,z),z]),b=bin('staff',.09);tri(b,q[0],q[1],q[2]);tri(b,q[0],q[2],q[3]);p.forEach((a,i)=>line(bin('staff',.45),a,p[(i+1)%4],.04,.07))}
- const loot=(b,y0,y1)=>{if(here((b.x0+b.x1)/2,(b.z0+b.z1)/2)){const y=rise((b.x0+b.x1)/2,(b.z0+b.z1)/2);box('loot',b.x0,y+y0,b.z0,b.x1,y+y1,b.z1)}},stood=t=>{const b=boxOf(t.n,t.x,t.z,t.q);loot(b,.02,Math.min(b.h,2.4))}
- for(const t of TILLS)if(t.left)loot({x0:t.at.x-.3,x1:t.at.x+.3,z0:t.at.z-.3,z1:t.at.z+.3},t.at.y,t.at.y+.35)
- for(const s of SAFES)if(!s.done||s.item)stood(s.t)
- for(const s of FRAMES)if(!s.gone){const u=Math.round(s.q)%2?[.08,.42]:[.42,.08];loot({x0:s.at.x-u[0],x1:s.at.x+u[0],z0:s.at.z-u[1],z1:s.at.z+u[1]},s.at.y-.32,s.at.y+.32)}
- for(const p of PILES)if(p.left>0&&p.mesh!==NOMESH)stood(p)
- for(const s of SCORES)stood(s.t)
- for(const c of TRAYS)if(!c.items||c.items.length)stood(c.t)
- for(const q of LIFTS)if(!q.took)loot(q.b,.02,Math.min(q.b.h,2.4))
- {const [x,z]=PLAN.goal;loot({x0:x-.09,x1:x+.09,z0:z-.09,z1:z+.09},0,3.2)}
- if(has.cams&&!heist.camsOff)PLAN.cameras.forEach(([x,z,q],i)=>{const c=CAMS[i];if(!here(x,z)||!c.on||c.dark>heist.t)return;const y=rise(c.x,c.z);box('cams',c.x-.2,y+c.y-.18,c.z-.2,c.x+.2,y+c.y+.18,c.z+.2);const a=camArea[i]||(camArea[i]=camFan([x,z,q],CAMFAR)),on=(p,h)=>[p[0],h+rise(...p),p[1]];for(let k=1;k<a.length-1;k++){tri(bin('cams',.13),on(a[0],.06),on(a[k],.06),on(a[k+1],.06));line(bin('cams',.95),a[k],a[k+1],.07,.08)}line(bin('cams',.95),a[0],a[1],.07,.08);line(bin('cams',.95),a[a.length-2],a[a.length-1],.07,.08);
+ const mine=r=>r===focus.room,here=(x,z)=>mine(roomAt(x,z)),{bin,box,line,tri,dot,meshes}=shapes_(),has=save.intel
+ for(const [id,x0,z0,x1,z1] of troubleRects()){if(!mine(id))continue;const p=[[x0,z0],[x1,z0],[x1,z1],[x0,z1]],q=p.map(([x,z])=>[x,.03+rise(x,z),z]),b=bin('staff',.09);tri(b,q[0],q[1],q[2]);tri(b,q[0],q[2],q[3]);p.forEach((a,i)=>line(bin('staff',.45),a,p[(i+1)%4],.04,.07))}
+ const loot=(b,y0,y1,room)=>{if(mine(room)){const y=rise((b.x0+b.x1)/2,(b.z0+b.z1)/2);box('loot',b.x0,y+y0,b.z0,b.x1,y+y1,b.z1)}},stood=(t,room)=>{const b=boxOf(t.n,t.x,t.z,t.q);loot(b,.02,Math.min(b.h,2.4),room)}
+ for(const t of TILLS)if(t.left)loot({x0:t.at.x-.3,x1:t.at.x+.3,z0:t.at.z-.3,z1:t.at.z+.3},t.at.y,t.at.y+.35,t.room)
+ for(const s of SAFES)if(!s.done||s.item)stood(s.t,s.room)
+ for(const s of FRAMES)if(!s.gone){const u=Math.round(s.q)%2?[.08,.42]:[.42,.08];loot({x0:s.at.x-u[0],x1:s.at.x+u[0],z0:s.at.z-u[1],z1:s.at.z+u[1]},s.at.y-.32,s.at.y+.32,s.room)}
+ for(const p of PILES)if(p.left>0&&p.mesh!==NOMESH)stood(p,p.room)
+ for(const s of SCORES)if(scoreLeft(s))stood(s.t,s.room)
+ for(const c of TRAYS)if(!c.items||c.items.length)stood(c.t,c.room)
+ for(const q of LIFTS)if(!q.took)loot(q.b,.02,Math.min(q.b.h,2.4),q.room)
+ if(goalLeft()){const [x,z]=PLAN.goal;loot({x0:x-.09,x1:x+.09,z0:z-.09,z1:z+.09},0,3.2,roomAt(x,z))}
+ if(has.cams&&!heist.camsOff)PLAN.cameras.forEach(([x,z,q],i)=>{const c=CAMS[i];if(!mine(c.room)||!c.on||c.dark>heist.t)return;const y=rise(c.x,c.z);box('cams',c.x-.2,y+c.y-.18,c.z-.2,c.x+.2,y+c.y+.18,c.z+.2);const a=camArea[i]||(camArea[i]=camFan([x,z,q],CAMFAR)),on=(p,h)=>[p[0],h+rise(...p),p[1]];for(let k=1;k<a.length-1;k++){tri(bin('cams',.13),on(a[0],.06),on(a[k],.06),on(a[k+1],.06));line(bin('cams',.95),a[k],a[k+1],.07,.08)}line(bin('cams',.95),a[0],a[1],.07,.08);line(bin('cams',.95),a[a.length-2],a[a.length-1],.07,.08);
   // and the sight from the lens down to the far corners
   for(const p of [a[1],a[a.length-2]])tri(bin('cams',.13),[c.x,y+c.y,c.z],on(p,.06),on(a[0],.06))})
- if(has.rounds){for(const [k,o] of roster(BANK.night))if(k==='guard'){const w=walkOf(o);for(let i=1;i<w.length;i++)if(here(...w[i])&&!leap(w[i-1],w[i])&&i%3<1)dot(bin('rounds',.75),...w[i],.09,.085)}
+ if(has.rounds){for(const [k,o] of roster(BANK.night))if(k==='guard'&&!folks.some(g=>g.kind==='guard'&&g.name===o.name&&!awake(g))){const w=walkOf(o);for(let i=1;i<w.length;i++)if(here(...w[i])&&!leap(w[i-1],w[i])&&i%3<1)dot(bin('rounds',.75),...w[i],.09,.085)}
   for(const g of folks)if(g.kind==='guard'){const l=shapes_();l.box('rounds',-.28,0,-.28,.28,1.82,.28);const group=new THREE.Group;group.add(...l.meshes());focus.scene.add(group);focus.guards.push([g,group])}}
- if(has.keys){const at=(x,y,z,r=.22)=>{if(here(x,z))box('keys',x-r,y+rise(x,z)-r,z-r,x+r,y+rise(x,z)+r,z+r)};for(const s of FUSES)at(s.x+s.n.x*.1,1.42,s.z+s.n.z*.1,.3);for(const [,x,z] of MAP.marks.keys)at(x,1,z);if(KEYSPOT.g?.visible)at(KEYSPOT.at.x,KEYSPOT.at.y,KEYSPOT.at.z)
-  for(const g of folks)if(g.keys&&!g.taken){const l=shapes_();l.box('keys',-.14,2.05,-.14,.14,2.33,.14);const group=new THREE.Group;group.add(...l.meshes());focus.scene.add(group);focus.guards.push([g,group])}}
+ if(has.keys){const at=(x,y,z,r=.22,room=roomAt(x,z))=>{if(mine(room))box('keys',x-r,y+rise(x,z)-r,z-r,x+r,y+rise(x,z)+r,z+r)};for(const s of FUSES)if(!s.off)at(s.x+s.n.x*.1,1.42,s.z+s.n.z*.1,.3,s.room);for(const [name,x,z] of MAP.marks.keys)if(keyLeft(name))at(x,1,z);if(KEYSPOT.g?.visible)at(KEYSPOT.at.x,KEYSPOT.at.y,KEYSPOT.at.z)
+  for(const g of folks)if(g.keys&&!g.taken&&!heist.keys.has(g.keys)){const l=shapes_();l.box('keys',-.14,2.05,-.14,.14,2.33,.14);const group=new THREE.Group;group.add(...l.meshes());focus.scene.add(group);focus.guards.push([g,group])}}
  for(const e in ENTRY)if(e!=='front'&&mayEnter(e)){const [x,z]=ENTRY[e].start;if(here(x,z))box('ways',x-.55,.02,z-.55,x+.55,2.3,z+.55,.035)}
- focus.scene.add(...meshes());focus.made=heist.t}
+ for(const m of meshes())focus.scene.add(m);focus.made=focusKey()}
 function focusCard(){const live=heist.on!==false&&mode==='heist';focusChip.hidden=!live;if(!live)return
  const list=focus.on?['loot','staff',...['cams','rounds','keys'].filter(k=>save.intel[k]),...(Object.keys(ENTRY).some(e=>e!=='front'&&mayEnter(e))?['ways']:[])]:[]
  focusChip.replaceChildren(...[['Tab',focus.on?'Focus off':'Focus'],...list.map(k=>[k,FOCUSNAME[k]])].map(([k,t])=>{const p=document.createElement('p'),i=document.createElement(k==='Tab'?'kbd':'i');if(k==='Tab')i.textContent=k;else i.style.background=FOCUSINK[k];p.append(i,t);return p}))}
-function focusToggle(){focus.on=!focus.on;if(focus.on)buildFocus();focusCard();sfx('paper')}
+function focusToggle(){focus.on=!focus.on;if(focus.on){thief.aiming=keys.KeyE=keys.tapE=false;heist.hold=0;focusRoom();buildFocus()}focusCard();sfx('paper')}
 function focusFrame(dt){const live=mode==='heist'&&!heist.over&&!thief.dead
  if(focus.was!==live){focus.was=live;if(!live)focus.on=false,focus.k=0;focusCard()}
  focus.k=near(focus.k,focus.on?1:0,12,dt);if(focus.k<.02&&!focus.on)focus.k=0;printMat.uniforms.focus.value=focus.k;if(!focus.k)return
- // taken things and dead cameras drop out; a new floor has its own picture
- if(focus.on&&(floorOf(thief.at.x,thief.at.z)!==focus.floor||heist.t-focus.made>1))buildFocus()
+ // taken things and dead cameras drop out; a new room has its own marks
+ if(focus.on&&(focusRoom()||focusKey()!==focus.made))buildFocus()
  focus.t+=dt;const beat=.5+.5*Math.sin(focus.t*4.2);for(const m of Object.values(focus.mats))if(m.uniforms)m.uniforms.a.value=focus.k*(.84+.16*beat);else m.opacity=m.base*focus.k*(m.base>.5?.78+.22*beat:.75+.5*beat)
- for(const [g,group] of focus.guards){group.visible=!g.gone&&!g.hid&&awake(g)&&!(g.taken&&g.kind!=='guard')&&floorOf(g.at.x,g.at.z)===focus.floor;group.position.set(g.at.x,g.at.y||rise(g.at.x,g.at.z),g.at.z)}}
+ for(const [g,group] of focus.guards){group.visible=!g.gone&&!g.hid&&awake(g)&&!(g.taken&&g.kind!=='guard')&&roomAt(g.at.x,g.at.z)===focus.room;group.position.set(g.at.x,g.at.y||rise(g.at.x,g.at.z),g.at.z)}}
 // the one small program the overlay needs is made now, not at the first press
 {const l=shapes_();l.box('loot',0,0,0,.01,.01,.01);const m=[new THREE.Mesh(new THREE.BoxGeometry(.01,.01,.01),focusMat('loot',.95)),...l.meshes()];focus.scene.add(...m);renderer.compile(focus.scene,camera);focus.scene.remove(...m);for(const o of m)o.geometry.dispose()}

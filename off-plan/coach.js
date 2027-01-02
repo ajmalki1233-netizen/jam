@@ -20,7 +20,7 @@ const TEACH=(()=>{
   clock:H(['The three clocks','Make all three say nine at the same time.','circle'],['hold','Hold left button on a clock hand'],['move','Wind it round, not too fast'],['watch','They keep running, so hurry to the next']),
   tubes:H(['The tubes','Catch the carriers in the basket.','move'],['move','Move the mouse: slide the basket'],['watch','A rattling tube drops next'],['watch','Let the red ones fall']),
   take:H(['Your hand','Put the loot in your satchel.','hold'],['move','Move your hand over a piece'],['hold','Hold left button to grab, let go over the satchel']),
-  bag:H(['The bag','Fit as much as you can in the bag.','click'],['move','Move the piece over the squares'],['left','Click to put it in'],['right','Right click turns it. Q takes another']),
+  bag:H(['The bag','Fit as much as you can in the bag.','click'],['move','Move the piece over the squares'],['left','Click to put it in'],['right','Right click turns it. Q takes another'],['watch','Not full? Open it again at any pile']),
  }})()
 {
 const MOUSE=(lit,extra='')=>`<svg viewBox="0 0 30 34" aria-hidden="true"><rect x="7" y="3" width="16" height="28" rx="8" fill="#f6deae" stroke="#14171a" stroke-width="2.4"/>${lit==='left'||lit==='hold'?'<path class="btn" d="M15 4C10 4 8 8 8 12v3h7z" fill="#e0401f"/>':''}${lit==='right'?'<path class="btn" d="M15 4c5 0 7 4 7 8v3h-7z" fill="#e0401f"/>':''}<path d="M15 3v12M7 15h16" stroke="#14171a" stroke-width="1.8" fill="none"/>${extra}</svg>`

@@ -23,10 +23,10 @@ plan:{
 things({T,row,seat,desk}){
  // north side
  T('boiler',1.5,1.15,0);T('tank',2.9+.35,.8,0);T('crates',6.1,6.9,0);T('shelf',.4,5.2,1);T('shelf',.4,6.45,1);T('bucket',1.3,7.3,1)
- row('shelf',8.1,.4,0,1.2,0,5);row('shelf',9.3,3.4,0,1.2,0,3);row('shelf',9.3,3.83,2,1.2,0,3);T('table',12.9,6.8,1);T('deskset',12.9,6.7,1,.762,{small:1});seat(12.0,6.8,1);T('cabinet',7.5,6.9,1);T('cabinet',7.5,7.4,1)
+ row('shelf',8.1,.4,0,1.2,0,5);row('shelf',9.3,3.4,0,1.2,0,3);row('shelf',9.3,3.83,2,1.2,0,3);T('table',12.9,6.8,1);T('deskset',12.9,6.7,1,.755,{small:1});seat(12.0,6.8,1);T('cabinet',7.5,6.9,1);T('cabinet',7.5,7.4,1)
  T('crates',15.0,1.2,0);T('crates',15.0,2.4,2);T('crate',15.0,3.5,1);T('crates',21.1,5.6,1);T('crate',21.3,6.9,0);T('cash',14.8,6.6,1);T('shelf',21.6,1.1,3);T('bucket',21.4,2.3,0)
  row('shelf',22.4,1.2,1,0,1.2,4);T('crate',24.4,.7,0);T('bucket',24.5,1.7,3)
- T('sorter',26.35,.42,0);T('sorter',30.0-.35,.42,0);T('worktable',28,3.7,0);T('mailsack',30.4,6.9,0);T('mailsack',30.5,6.2,2);T('mailsack',29.75,7.2,1);T('mailsack',28.4,3.7,1,.9,{small:1});T('cabinet',25.5,6.6,1);T('cabinet',25.5,6.05,1);T('stool',27.5,4.6,2)
+ T('sorter',26.35,.42,0);T('sorter',30.0-.35,.42,0);T('worktable',28,3.7,0);T('mailsack',30.4,6.9,0);T('mailsack',30.5,6.2,2);T('mailsack',29.75,7.2,1);T('mailsack',27.5,3.7,1,.9,{small:1});T('cabinet',25.5,6.6,1);T('cabinet',25.5,6.05,1);T('stool',27.5,4.6,2)
  row('cabinet',31.5,1.0,1,0,.52,5);T('worktable',33.6,1.0,0);T('stool',33.6,1.9,2);T('safe',35.45,6.9,3);T('safe',35.45,6.1,3);T('shelf',31.4,5.6,1)
  T('counting',38.5,3.4,0);for(const x of [37.8,39.2]){T('stool',x,2.6,0);T('stool',x,4.2,2)}T('cash',40.2,6.6,1);T('cabinet',36.5,.9,1);T('cabinet',36.5,1.42,1);T('safe',40.45,1.1,3);T('safe',40.45,1.95,3)
  row('boxes',42.1,.56,0,1.24,0,7);row('boxes',41.56,1.6,1,0,1.24,5);row('boxes',50.44,1.6,3,0,1.24,5);T('goldstack',46,3.0,0);T('cash',43.7,3.0,1);T('cash',48.3,3.0,3);T('cash',43.8,5.6,0);T('cash',48.3,5.6,2)
@@ -34,9 +34,9 @@ things({T,row,seat,desk}){
  T('plant',35.4,10.0,0);T('cabinet',20.6,8.5,0);T('cabinet',20.08,8.5,0);T('bench',14.6,8.45,0);T('cooler',5.4,10.05,2);T('cash',30.6,10.0-.02,0);T('mailsack',30.0,8.5,0)
  // middle
  T('locker',.44,11.6,1);T('locker',.44,15.2,1);T('coats',3.5,11.0,0);T('bench',3.0+.3,15.0,3)
- T('kitchen',5.1,10.86,0);T('fridge',6.42,10.9,0);T('table',7.6,13.5,0);for(const x of [7.2,8.0]){seat(x,12.75,0);seat(x,14.25,2)}T('mug',7.3,13.4,1,.76,{small:1});T('mug',8.05,13.6,3,.76,{small:1});T('sofa',9.6,15.4,2);T('locker',9.0+.35,10.8,0);T('locker',10.3,10.8,0);T('cooler',4.4,15.6,1);T('plant',6.2,15.5,0)
+ T('kitchen',5.1,10.86,0);T('fridge',6.42,10.9,0);T('table',7.6,13.5,0);for(const x of [7.2,8.0]){seat(x,12.75,0);seat(x,14.25,2)}T('mug',7.3,13.4,1,.755,{small:1});T('mug',8.05,13.6,3,.755,{small:1});T('sofa',9.6,15.4,2);T('locker',9.0+.35,10.8,0);T('locker',10.3,10.8,0);T('cooler',4.4,15.6,1);T('plant',6.2,15.5,0)
  T('monitors',16.7,11.1,0);seat(16.1,12.1,2);seat(17.4,12.1,2);T('rack',13.8,12.2,1);T('rack',13.8,13.25,1);desk(14.6,15.1,2,1);T('cabinet',19.5,11.2,3);T('cabinet',19.5,11.72,3)
- T('locker',21.0,15.6,2);T('locker',21.9,15.6,2);T('locker',22.8,15.6,2);T('table',22.4,13.3,0);seat(22.0,12.55,0);seat(22.8,14.05,2);T('mug',22.6,13.3,0,.76,{small:1});T('rack',24.0,10.8,0);T('cooler',20.4,10.8,1);T('sofa',24.45,15.2-.05,3)
+ T('locker',21.0,15.6,2);T('locker',21.9,15.6,2);T('locker',22.8,15.6,2);T('table',22.4,13.3,0);seat(22.0,12.55,0);seat(22.8,14.05,2);T('mug',22.6,13.3,0,.755,{small:1});T('rack',24.0,10.8,0);T('cooler',20.4,10.8,1);T('sofa',24.45,15.2-.05,3)
  T('switchboard',29.3,10.98,0);T('stool',28.8,11.8,2);T('stool',29.8,11.8,2);T('rack',30.6,13.2,3);T('rack',30.6,14.3,3);T('cabinet',28.0,15.5,2);T('phone',28,15.4,2,1.33,{small:1})
  desk(32.05,12.4,0,1);desk(34.95,12.4,0);desk(32.05,14.4,0);desk(34.95,14.4,0,1);T('cabinet',31.5,10.92,0);T('cabinet',35.5,10.92,0)
  T('column',41,12,0);T('column',51,12,0);desk(53.6,14.7,2,1);T('sofa',37.0,12,1);T('coffee',38.1,12,1);T('plant',36.6,10.6,0);T('plant',55.4,8.6,0);T('plant',36.6,15.4,0);T('plant',42.4,8.75,0);T('plant',49.6,8.75,0);T('cabinet',55.5,12.4,3);T('cabinet',55.5,11.88,3)
@@ -52,7 +52,7 @@ things({T,row,seat,desk}){
  for(const x of [18,23,33,38])T('column',x,28.4);T('founder',28,30,0);T('coincase',20.5,28.3,0);T('firstnote',35.5,28.3,0);T('chequetable',20.5,31.4,0);T('chequetable',35.5,31.4,0);for(const x of [26,27.33,28.67,30])for(const z of [25.6,27])T('stanchion',x,z);T('bench',14.2,28.6-.2,0);T('bench',41.8,34,2);T('bench',14.4,35.2,1);T('plant',12.7,37.3,0);T('plant',24.4,37.3,0);T('plant',31.6,37.3,0);T('plant',43.3,37.3,0);T('plant',12.7,26.6,0);T('plant',43.3,26,0)
  T('sofa',2.2,27.0-.02,0);T('sofa',.72,31.7,1);T('coffee',2.1,31.7,1);T('sofa',3.5,31.7,3);T('booth',11.3,28.0,3);T('booth',11.3,29.0,3);T('coffee',7.8,35,0);T('sofa',7.8,36.3,2);T('sofa',7.8,33.6,0);T('plant',.6,27.0,0);T('plant',.6,37.3,0);T('plant',11.4,37.3,0);T('coats',9.6,26.6,0)
  T('bench',4.6,23.46,0);T('plant',9.2,25.5,0)
- T('bigdesk',47.6,20.6,0);seat(47.6,19.7,0);seat(46.9,21.9,2);seat(48.3,21.9,2);T('deskset',47.2,20.7,0,.794,{small:1});T('phone',48.3,20.6,0,.79,{small:1});T('bookcase',44.38,20.0,1);T('bookcase',44.38,21.45,1);T('safe',50.4,19.1,3);T('sofa',45.4,23.85,2);T('plant',50.4,23.9,0)
+ T('bigdesk',47.6,20.6,0);seat(47.6,19.7,0);seat(46.9,21.9,2);seat(48.3,21.9,2);T('deskset',47.2,20.7,0,.785,{small:1});T('phone',48.3,20.6,0,.785,{small:1});T('bookcase',44.38,20.0,1);T('bookcase',44.38,21.45,1);T('safe',50.4,19.1,3);T('sofa',45.4,23.85,2);T('plant',50.4,23.9,0)
  desk(53.8,20.2,2,1);T('cabinet',55.5,19.0,3);T('cabinet',55.5,19.52,3);T('cabinet',51.5,19.0,1);T('sofa',51.62,23.0,1);T('plant',55.3,23.9,0)
  desk(47.3,26.8,1);desk(47.3,30.2,1);desk(52.6,26.8,3,1);desk(52.6,30.2,3);seat(48.5,26.8,3);seat(48.5,30.2,3);seat(51.4,26.8,1);seat(51.4,30.2,1);T('cabinet',55.5,30.9,3);T('cabinet',55.5,31.42,3);T('plant',55.3,25.1,0);T('plant',44.7,31.4,0);T('bench',50,25.0,0)
  T('conference',50.2,35.2,0);for(const x of [48.8,50.2,51.6]){seat(x,34.15,0);seat(x,36.25,2)}seat(47.6,35.2,1);seat(52.8,35.2,3);T('bookcase',55.62,33.0,3);T('plant',44.7,37.3,0);T('plant',55.3,37.3,0)
@@ -70,7 +70,7 @@ entry:{side:[-3.2,22],back:[20.6,-3.4],roof:[10.7,20.7,-1.57],cellar:[3.6,4.6,0]
 marks:{ask:[[16.7,13.6],[46,13],[28,22]],keys:[['steel key: Otis, Hank',46,18.2],['box keys',47.6,22.6],['phones',29.3,14.2],['screens',16.7,14.2]]},
 say:{alarm:'A teller has pressed the silent alarm',boxes:'The manager keeps the key. A bullet opens it too',steel:'Steel. Otis or the desk guard has the key',night:'Seven guards, fuller vault, 15% more in every bag',day:'Three guards, a full hall, the front doors open'},
 // on the walls: x, z, which way the wall faces, height
-hang:[['painting',43.1,7.62,2,1.9,1,'painting9'],['painting',49.6,7.62,2,1.9,1,'painting7'],['painting',36.17,12.0,1,1.95],['painting',55.68,14.9,3,1.95],['clock',46,15.81,2,2.55,1.4],['painting',42.6,8.37,0,1.95],['painting',48.95,8.37,0,1.95],['painting',24,18.23,2,1.9],['painting',42,18.23,2,1.9],['painting',8.4,16.17,0,1.9],['clock',28,18.57,0,3.3,1.7],['painting',12.17,35.0,1,2.1],['painting',43.83,31.8,3,2.1],['painting',49.5,18.57,0,1.95],['painting',44.17,34.0,1,1.95],['clock',50,37.68,2,2.9],['painting',55.68,23.3,3,1.95],['clock',22.5,15.83,2,2.5],['painting',4.17,14.9,1,1.9],['painting',.32,28.0-.2,1,1.95],['painting',8.9,26.17,0,1.95],['clock',8.0,25.83,2,2.7],['painting',21.5,10.23,2,1.9]],
+hang:[['painting',43.1,7.62,2,1.9,1,'painting9'],['painting',49.6,7.62,2,1.9,1,'painting7'],['painting',36.17,12.0,1,1.95],['painting',55.68,14.9,3,1.95],['clock',46,15.81,2,2.9,1.4],['painting',42.6,8.37,0,1.95],['painting',48.95,8.37,0,1.95],['painting',24,18.23,2,1.9],['painting',42,18.23,2,1.9],['painting',8.4,16.17,0,1.9],['clock',28,18.57,0,3.3,1.7],['painting',12.17,35.0,1,2.1],['painting',43.83,31.8,3,2.1],['painting',49.5,18.57,0,1.95],['painting',44.17,34.0,1,1.95],['clock',50,37.68,2,2.9],['painting',55.68,23.3,3,1.95],['clock',22.5,15.83,2,2.5],['painting',4.17,14.9,1,1.9],['painting',.32,28.0-.2,1,1.95],['painting',8.9,26.17,0,1.95],['clock',8.0,25.83,2,2.7],['painting',21.5,10.23,2,1.9]],
 dress(){
 for(const x of [14.2,23.2,32.8,41.8])for(const [z,q] of [[37.68,2]])stand('pilaster',x+(x<28?-1.0:1.0)*0,z,q*Q,1,0).scale.y=4.8/3.51
 for(const z of [25.2,30.0,36.6])stand('pilaster',12.17,z,Q).scale.y=4.8/3.51;for(const z of [25.6,30.0,33.6])stand('pilaster',43.83,z,-Q).scale.y=4.8/3.51

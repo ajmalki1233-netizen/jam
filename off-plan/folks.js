@@ -5,7 +5,7 @@ const eyeMat=inkMaterial({plain:true}) // lit or not, the meter stays bright
 eyeMat.fragmentShader=eyeMat.fragmentShader.replace(/ o=vec4\(c,/,` c=ink[${KIND.spark}*3]; o=vec4(c,`)
 const EYE={back:eyeShape(.17,.085),fill:eyeShape(.145,.066),dot:new THREE.CircleGeometry(.036,18)}
 // the sculpted shapes are shared; what belongs to one person goes with them
-function leave(b){HEIST.remove(b.g);b.mat.dispose();b.mesh.skeleton.dispose()}
+function leave(b){HEIST.remove(b.g);b.mat.dispose();b.mesh.skeleton.dispose();if(b.band){b.band.geometry.dispose();b.band.slide.geometry.dispose()}}
 const SUITS={teal:null,charcoal:['black','coal','coal'],cream:['cream','sand','teal'],mustard:['mustard','amber','teal'],red:['red','brick','black'],sea:['sea','teal','black']}
 // everybody in town: head, hair, then what matters. suit, tone, dye are colours; body, hat, extra are models
 const CAST={walt:['guard','slick',{dye:'grey',extra:'tache'}],ray:['young','crop',{dye:'brown'}],otis:['boxer','crop',{tone:'brown'}],gus:['round','bald',{dye:'ginger',extra:'tache'}],hank:['gaunt','slick',{}],earl:['thief','part',{tone:'olive',dye:'brown'}],clyde:['elder','bald',{dye:'white'}],

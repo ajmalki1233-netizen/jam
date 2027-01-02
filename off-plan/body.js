@@ -39,7 +39,7 @@ class Body{
    (this.wr||(this.wr={}))[s]=W.clone();this.set(b_+3,palm,B.W,W);const f=palm.clone().multiply(B.hq);this.hold[s].matrix.compose(W,f,ONE)
    this.fingers(s,palm,W)
    // leg: ankle from the foot, knee from the two bones
-   const t=p.foot[s],fq=E(t.pitch,t.yaw,0),A=ankleAt(s,t),Hj=go(HIPS,p.hip,hq,B.H);let d=A.clone().sub(Hj),L=Math.min(d.length(),(thigh+shin)*.999);d.normalize();const a=Math.acos(THREE.MathUtils.clamp((thigh*thigh+L*L-shin*shin)/(2*thigh*L),-1,1)),fwd=V(s*.12+Math.sin(t.yaw)*.6,0,1).applyQuaternion(E(0,p.hipYaw*.6,0)),pole=fwd.addScaledVector(d,-fwd.dot(d)).normalize(),K=Hj.clone().addScaledVector(d,Math.cos(a)*thigh).addScaledVector(pole,Math.sin(a)*thigh)
+   const t=p.foot[s],fq=E(t.pitch,t.yaw,0),A=ankleAt(s,t),Hj=go(HIPS,p.hip,hq,B.H);let d=A.clone().sub(Hj),L=Math.min(d.length(),(thigh+shin)*.999);d.normalize();const a=Math.acos(THREE.MathUtils.clamp((thigh*thigh+L*L-shin*shin)/(2*thigh*L),-1,1)),fwd=V(s*.12+Math.sin(t.yaw)*.6,1.6*clamp((d.z-.55)*4)*clamp((d.y+.62)*4),1).applyQuaternion(E(0,p.hipYaw*.6,0)),pole=fwd.addScaledVector(d,-fwd.dot(d)).normalize(),K=Hj.clone().addScaledVector(d,Math.cos(a)*thigh).addScaledVector(pole,Math.sin(a)*thigh)
    const An=Hj.clone().addScaledVector(d,L);this.set(l,basis(K.clone().sub(Hj),pole).multiply(B.th),B.H,Hj);this.set(l+1,basis(An.clone().sub(K),pole).multiply(B.sh),B.K,K);this.set(l+2,fq,B.A,An);const tq=fq.clone().multiply(E(-(t.toe||0),0,0)),tj2=V(s*.12,.02,.085);this.set(l+3,tq,tj2,go(B.A,An,fq,tj2))}
   this.mesh.skeleton.update();if(this.worn)this.worn(this)}
  fingers(s,palm,W){const B=BIND[s],b=ARMS[s],p=this.p,go=(from,to,q,c)=>c.clone().sub(from).applyQuaternion(q).add(to)
