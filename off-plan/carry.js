@@ -10,7 +10,7 @@ const SWELL=[[.128,.888,.085],[-.128,.888,.085],[.120,.895,-.075],[-.120,.895,-.
  C.chest=g();C.hips=g()
  C.strap=makeStrap(C.root);C.back=new THREE.Group;C.rolls=[0,1,2,3].map(()=>onThief('canvasroll',C.back));
  C.free=makeStrap(new THREE.Group);C.free.slide.visible=false;C.free.at=V();C.bag=makeSatchel(carryMat);C.pouch=C.bag.g;C.root.add(C.pouch);C.show=new THREE.Group;C.show.visible=false;C.pouch.add(C.show);C.sway=pendulum(.17,3.4);C.held=pendulum(.42,2.4);C.roll=pendulum(.30,5);C.ring=pendulum(.05,2.2);C.hang=new THREE.Group;C.back.add(C.hang)
- const belt=(n,x,y,z,ry,rz,s,on)=>{const m=onThief(n,C.hips);m.position.set(x,y,z);m.rotation.set(0,ry,rz,'YXZ');m.scale.setScalar(s);return{m,on}};C.belt=[belt('crowbar',-.045,1.005,-.172,Math.PI/2,0,.80,()=>heist.gear?.has('crow')),belt('tin',-.118,.915,-.150,Math.PI+.55,0,.72,()=>heist.tins>0),belt('keyring',-.172,.925,-.055,0,0,.78,()=>heist.keys?.size>0),belt('charge',-.165,.905,.035,-Q,0,.62,()=>heist.boom>0)];C.belt[2].m.rotation.set(Math.PI/2,0,1.5)}
+ const belt=(n,x,y,z,ry,rz,s,on)=>{const m=onThief(n,C.hips);m.position.set(x,y,z);m.rotation.set(0,ry,rz,'YXZ');m.scale.setScalar(s);return{m,on}};C.belt=[belt('crowbar',-.045,1.005,-.172,Math.PI/2,0,.80,()=>heist.gear?.has('crow')),belt('tin',-.118,.915,-.150,Math.PI+.55,0,.72,()=>heist.tins>0),belt('keyring',-.172,.925,-.055,0,0,.78,()=>heist.keys?.size>0),belt('charge',-.165,.905,.035,-Q,0,.62,()=>heist.boom>0)];C.belt[2].m.rotation.set(Math.PI/2,C.belt[2].out=Math.atan2(-.172,-.055)+Q,1.5)} // the ring lies flat to the hip, not square to the walk
 function wearLoot(b){const C=CARRY;b.g.add(C.root);{const L=thief.load;L.g.add(C.back);L.rolls=C.rolls;L.hang=C.hang}b.belt=strapPath(b);seatBelt(b,C.belt);b.worn=carryPose;SWELL.forEach((q,i)=>b.mat.uniforms.swell.value[i].set(q[0],q[1],q[2],0))}
 const CE=new THREE.Euler
 // called at the end of every pose, so it holds while walking, falling, riding and being carried off
@@ -19,7 +19,7 @@ function carryPose(b){const C=CARRY;C.chest.matrix.compose(b.chest.at,b.chest.q,
  poseLoad(thief,b,clamp(C.roll.x*.16,0,.05),clamp(C.roll.z*.18,-.05,.05))
  // what hangs on the back, the keys on the belt, the big bag on its strap and the one in the hand: each on its own string
  if(!(dt>0))return;const wy=b.g.rotation.y;{BQ.copy(b.chest.at).applyAxisAngle(UP,wy).add(b.g.position);swingIt(C.roll,BQ,wy+Math.PI,dt,-.03)}
- const k=C.belt[2].m;if(k.visible){BQ.setFromMatrixPosition(b.bones[0].matrixWorld).applyAxisAngle(UP,wy).add(b.g.position);swingIt(C.ring,BQ,wy-Math.PI/2,dt,-.1);k.rotation.y=C.ring.z*1.1;k.rotation.x=Math.PI/2-Math.max(0,C.ring.x)*.9}}
+ const k=C.belt[2].m;if(k.visible){BQ.setFromMatrixPosition(b.bones[0].matrixWorld).applyAxisAngle(UP,wy).add(b.g.position);swingIt(C.ring,BQ,wy-Math.PI/2,dt,-.1);k.rotation.y=C.belt[2].out+C.ring.z*1.1;k.rotation.x=Math.PI/2-Math.max(0,C.ring.x)*.9}}
 // a thing taken off its stand comes along as itself: small ones look out of the satchel, flat and long ones hang on the back
 const ONBACK=new Set(['easel','swordwall','shipmodel','lifering']),KEEP=12
 function stowThing(q,geo){let x0=9,y0=9,z0=9,x1=-9,y1=-9,z1=-9;const P=geo.attributes.position,ix=geo.index.array;for(let i=0;i<ix.length;i++){const k=ix[i],x=P.getX(k)/4000,y=P.getY(k)/4000,z=P.getZ(k)/4000;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);z0=Math.min(z0,z);z1=Math.max(z1,z)}if(x1<x0)return

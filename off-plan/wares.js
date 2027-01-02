@@ -76,7 +76,7 @@ const WARES={
    musician:{name:'Band musician',pass:['You are in the band. Nobody asks what is in the case','You are the musician after the last set. Stay off the guards’ toes'],cost:15000,line:'Nobody asks what is in the case',body:'suit',swap:'cream',extra:'tache',near:3.4,bags:1},
    roller:{name:'High roller',pass:['You are the high roller. Guards call you sir','You are the last high roller in the house. Guards hardly look'],cost:26000,line:'Has the staff keys, and guards call him sir',body:'portly',swap:'charcoal',hat:'fedora',extra:'glasses',near:2,keys:1}},
   tools:[
-   {id:'marbles',name:'Two bags of marbles',cost:1000,line:'N sets one down. It spills after three seconds and guards nearby go and look',decoy:{m:'mailsack',n:2,wait:3,reach:18,sound:'chink',rings:3}},
+   {id:'marbles',name:'Two bags of marbles',cost:1000,line:'N sets one down. It spills after three seconds and guards nearby go and look',decoy:{m:'marblebag',n:2,wait:3,reach:18,sound:'chink',rings:3}},
    {id:'spats',name:'Silk-soled spats',cost:1300,line:'Half the noise, and full bags weigh a quarter less',fx:{hush:.5,light:.25}}],
   upgrades:[
    {id:'sleeve',name:'A card sharp’s sleeve',steps:[[13000,'What you take is out of sight twice as fast']],fx:[{calm:1}]},
@@ -86,7 +86,7 @@ const WARES={
    stoker:{name:'Stoker',pass:['You are a stoker. Bags and tools look right below the water','You are the stoker on night watch. Keep clear of the guards'],cost:16500,line:'Bags and tools look right on him below the water',body:'overall',swap:'charcoal',hat:'cap_flat',near:3.6,bags:1,busy:1},
    mate:{name:'Second officer',pass:['You are the second officer. Guards salute you','You are the officer of the night watch. Guards salute in the dark too'],cost:29000,line:'Has the staff keys, and guards salute',body:'uniform',swap:'sea',hat:'cap_kepi',near:1.9,keys:1}},
   tools:[
-   {id:'foghorn',name:'Two foghorn cartridges',cost:1400,line:'N sets one down. Three long blasts draw guards from half the ship',decoy:{m:'fogsignal',n:2,wait:5,reach:34,sound:'bell',rings:3}},
+   {id:'foghorn',name:'Two foghorn cartridges',cost:1400,line:'N sets one down. Three long blasts draw guards from half the ship',decoy:{m:'foghorn',n:2,wait:5,reach:34,sound:'bell',rings:3}},
    {id:'oilskin',name:'An oilskin with a lead lining',cost:1900,line:'Two more armour plates, and wounds no longer slow you',fx:{plates:2,pad:1}}],
   upgrades:[
    {id:'legs',name:'Sea legs',steps:[[15000,'You run a tenth faster']],fx:[{pace:.1}]},
@@ -96,7 +96,7 @@ const WARES={
    captain:{name:'Airline captain',pass:['You are an airline captain. Walk as if you are late','You are the captain off the night flight. Guards doubt you only close up'],cost:21000,line:'Nobody stops a captain who looks late',body:'uniform',swap:'charcoal',hat:'cap_kepi',near:2.2},
    customsman:{name:'Customs officer',pass:['You are the customs officer. Any case is yours to open','You are customs on night duty. With those keys nobody argues'],cost:32000,line:'Has the staff keys, and may open any case he likes',body:'uniform',swap:'sea',hat:'cap_kepi',extra:'glasses',near:1.8,keys:1,busy:1}},
   tools:[
-   {id:'flare',name:'Two runway flares',cost:1700,line:'N sets one down. Everyone who looks is blind for eight seconds',decoy:{m:'flashpan',n:2,wait:2.5,reach:14,sound:'dive',rings:1,blind:8}},
+   {id:'flare',name:'Two runway flares',cost:1700,line:'N sets one down. Everyone who looks is blind for eight seconds',decoy:{m:'runwayflare',n:2,wait:2.5,reach:14,sound:'dive',rings:1,blind:8}},
    {id:'trolley',name:'A folding trolley',cost:2100,line:'Full bags weigh three fifths less',fx:{light:.6}}],
   upgrades:[
    {id:'papers',name:'Real papers',steps:[[18000,'Every disguise holds half a metre closer']],fx:[{face:.5}]},
@@ -106,7 +106,7 @@ const WARES={
    ambassador:{name:'Foreign ambassador',pass:['You are a foreign ambassador. Guards bow before they look','You are the ambassador who stayed after dinner. Guards bow first'],cost:24000,line:'Guards bow before they look',body:'portly',swap:'sea',extra:'tache',near:2},
    equerry:{name:'The king’s equerry',pass:['You are the king’s equerry. One look of yours opens the rest','You are the equerry on a night errand. Few dare stop you'],cost:36000,line:'Has the staff keys, and one look of his opens the rest',body:'uniform',swap:'mustard',hat:'cap_kepi',near:1.6,keys:1,busy:1}},
   tools:[
-   {id:'spurs',name:'Two clockwork mice',cost:2000,line:'N sets one down. Maids scream, guards come from two rooms away',decoy:{m:'alarmclock',n:2,wait:3,reach:22,sound:'chink',rings:5}},
+   {id:'spurs',name:'Two clockwork mice',cost:2000,line:'N sets one down. Maids scream, guards come from two rooms away',decoy:{m:'clockmouse',n:2,wait:3,reach:22,sound:'chink',rings:5}},
    {id:'velvet',name:'Velvet slippers',cost:2400,line:'Your steps make a fifth of the noise',fx:{hush:.8}}],
   upgrades:[
    {id:'collar',name:'A duke who collects',steps:[[25000,'Paintings bring a third more']],fx:[{art:.33}]},
@@ -116,7 +116,7 @@ const WARES={
    cashier:{name:'Paper merchant',pass:['You are the paper merchant. Nobody weighs your rolls','You are the merchant with a late delivery. Heavy rolls look right'],cost:25000,line:'Comes and goes with heavy rolls. Nobody weighs them',body:'suit',swap:'mustard',hat:'bowler',near:2.8,bags:1},
    inspector2:{name:'Treasury inspector',pass:['You are the Treasury inspector. Everybody looks busy','You are the inspector on a night visit. Guards stand up straight'],cost:40000,line:'Has the staff keys, and everybody looks busy when he comes',body:'suit',swap:'charcoal',hat:'bowler',extra:'glasses',near:1.5,keys:1,busy:1}},
   tools:[
-   {id:'buzzer',name:'Two factory bells',cost:2600,line:'N sets one down. Everybody thinks the shift is over and goes to look',decoy:{m:'alarmclock',n:2,wait:5,reach:30,sound:'bell',rings:5}},
+   {id:'buzzer',name:'Two factory bells',cost:2600,line:'N sets one down. Everybody thinks the shift is over and goes to look',decoy:{m:'factorybell',n:2,wait:5,reach:30,sound:'bell',rings:5}},
    {id:'apron',name:'A printer’s lead apron',cost:3000,line:'Three more armour plates',fx:{plates:3}}],
   upgrades:[
    {id:'union',name:'A word with the union',steps:[[28000,'The police always come 25 seconds later']],fx:[{police:25}]},
@@ -126,7 +126,7 @@ const WARES={
    assayer:{name:'Assayer',pass:['You are the assayer. Of course you walk about with bags','You are the assayer weighing late. Bags look right on you'],cost:26000,line:'Weighs the gold, so of course he walks about with bags',body:'suit',swap:'cream',extra:'glasses',near:2.8,bags:1},
    auditor:{name:'Auditor of the treasury',pass:['You are the auditor of the treasury. Every man looks busy','You are the auditor counting after dark. Guards must be very close'],cost:48000,line:'Has the staff keys, and every man in the fort looks busy when he comes',body:'suit',swap:'charcoal',hat:'bowler',extra:'glasses',near:1.4,keys:1,busy:1}},
   tools:[
-   {id:'bugle',name:'Two clocks that sound like a bugle',cost:3200,line:'N sets one down. Half the fort falls in for a parade that is not there',decoy:{m:'alarmclock',n:2,wait:6,reach:34,sound:'bell',rings:6}},
+   {id:'bugle',name:'Two clocks that sound like a bugle',cost:3200,line:'N sets one down. Half the fort falls in for a parade that is not there',decoy:{m:'bugleclock',n:2,wait:6,reach:34,sound:'bell',rings:6}},
    {id:'steelvest',name:'A vest out of the armoury',cost:4200,line:'Four more armour plates',fx:{plates:4}}],
   upgrades:[
    {id:'general',name:'A general who owes you',steps:[[36000,'The police always come 30 seconds later']],fx:[{police:30}]},
@@ -143,10 +143,10 @@ const perk=k=>heist.fx?.[k]||0
 function fitWares(base){const F=heist.fx={},add=o=>{for(const k in o)F[k]=(F[k]||0)+o[k]};for(const u of UPGRADES)if(u.fx)for(let i=0;i<(save.own[u.id]||0);i++)add(u.fx[i]);addTalents(F,save);heist.decoys=[];if(!base)for(const t of TOOLS)if(heist.gear?.has(t.id)){if(t.fx)add(t.fx);if(t.decoy)for(let i=0;i<t.decoy.n;i++)heist.decoys.push(t.decoy)}for(const o of [...decoys,...blasts])HEIST.remove(o.m);decoys.length=blasts.length=0;heist.lives=perk('lives');heist.paint=perk('paint');heist.boom=perk('boom')}
 // ---- N: a decoy at your feet
 const decoys=[],blasts=[]
-function setDecoy(){const t=thief;if(!heist.decoys?.length||t.dead||t.grab||heist.game||heist.over)return;gesture('put');const d=heist.decoys.shift(),m=layer(thing(d.m),1);m.position.set(t.at.x+Math.sin(t.yaw)*.4,rise(t.at.x,t.at.z),t.at.z+Math.cos(t.yaw)*.4);{const p=push(m.position.clone(),.09);m.position.x=p.x;m.position.z=p.z}m.position.y=rise(m.position.x,m.position.z);m.rotation.y=t.yaw+Math.PI;HEIST.add(m);decoys.push({...d,m,u:d.wait});sfx('chink',t.at,.6);tell(heist.decoys.length?`Set. ${heist.decoys.length} left`:'Set. That was the last one',1.8)}
+function setDecoy(){const t=thief;if(!heist.decoys?.length||t.dead||t.grab||heist.game||heist.over)return;const d=heist.decoys.shift();gesture('put',d.m);const m=layer(thing(d.m),1);m.position.set(t.at.x+Math.sin(t.yaw)*.4,rise(t.at.x,t.at.z),t.at.z+Math.cos(t.yaw)*.4);{const p=push(m.position.clone(),.09);m.position.x=p.x;m.position.z=p.z}m.position.y=rise(m.position.x,m.position.z);m.rotation.y=t.yaw+Math.PI;HEIST.add(m);decoys.push({...d,m,u:d.wait});sfx('chink',t.at,.6);tell(heist.decoys.length?`Set. ${heist.decoys.length} left`:'Set. That was the last one',1.8)}
 function lure(at,r){for(const g of folks)if(armed(g)&&awake(g)&&!g.gone&&['walk','seek','search'].includes(g.state)&&farTo(g.at,at)<r){if(g.state!=='search')g.state='seek';g.spot=null;g.last=at.clone();g.wait=.5;g.route=null;g.seekT=0;g.see=Math.max(g.see,.35);sfx('huh',g.at)}}
 function waresFrame(dt){potsFrame(dt);for(const g of folks)if(g.blind>0)g.blind-=dt
- for(let i=decoys.length-1;i>=0;i--){const o=decoys[i],at=o.m.position;if((o.u-=dt)>0){if(o.u<.8&&o.m.children)o.m.rotation.z=.05*Math.sin(o.u*60)*(o.blind?0:1);continue}sfx(o.sound,at);if(o.blind){printMat.uniforms.wash.value.set(1,.96,.82,.55);const p=at.clone().setY(at.y+.3);for(const g of folks)if(awake(g)&&g.at.distanceTo(at)<o.reach&&clearLine(V(g.at.x,g.at.y+1.6,g.at.z),p,true)){g.blind=o.blind;if(armed(g)&&['walk','seek'].includes(g.state)){g.state='seek';g.last=at.clone();g.wait=o.blind;g.route=null}}}else lure(at,o.reach);if(--o.rings>0)o.u=1.1;else if(o.wait>5)o.u=1/0;else{decoys.splice(i,1);HEIST.remove(o.m)}}
+ for(let i=decoys.length-1;i>=0;i--){const o=decoys[i],at=o.m.position;o.m.visible=o.u>1e8||o.rings<(o.r0??(o.r0=o.rings))||o.wait-o.u>.34;if((o.u-=dt)>0){if(o.m0==='mouse'||(o.m0=o.m.geometry===shapes.clockmouse?'mouse':'x')==='mouse'){const a=o.a0??(o.a0=o.m.rotation.y),q=(o.wait-o.u)*2.2;o.m.rotation.y=a+Math.sin(q)*2.2;slabAt.copy(at);slabAt.x+=Math.sin(o.m.rotation.y)*dt*.55;slabAt.z+=Math.cos(o.m.rotation.y)*dt*.55;push(slabAt,.07);at.x=slabAt.x;at.z=slabAt.z;if((o.k_=(o.k_||0)-dt)<0){o.k_=.16;sfx('tick',at,.35)}continue}if(o.u<.8&&o.m.children)o.m.rotation.z=.05*Math.sin(o.u*60)*(o.blind?0:1);continue}sfx(o.sound,at);if(o.blind){printMat.uniforms.wash.value.set(1,.96,.82,.55);const p=at.clone().setY(at.y+.3);for(const g of folks)if(awake(g)&&g.at.distanceTo(at)<o.reach&&clearLine(V(g.at.x,g.at.y+1.6,g.at.z),p,true)){g.blind=o.blind;if(armed(g)&&['walk','seek'].includes(g.state)){g.state='seek';g.last=at.clone();g.wait=o.blind;g.route=null}}}else lure(at,o.reach);if(--o.rings>0)o.u=1.1;else if(o.wait>5)o.u=1/0;else{decoys.splice(i,1);HEIST.remove(o.m)}}
  for(let i=blasts.length-1;i>=0;i--){const o=blasts[i];if((o.u-=dt)>0){const k=Math.ceil(o.u*2);if(k!==o.k){o.k=k;sfx('beep',o.m.position)}continue}blasts.splice(i,1);HEIST.remove(o.m);const at=o.m.position;sfx('shot2',at);sfx('force',at);sfx('thump',at);thief.shake=Math.max(thief.shake||0,1.6*clamp(1.3-thief.at.distanceTo(at)/9));smokes.push({p:at.clone().setY(rise(at.x,at.z)),t:6});if(smokes.length>3)smokes.shift();o.open();hear(at,34);if(Math.hypot(thief.at.x-at.x,thief.at.z-at.z)<1.9){if(heist.game)endGame();hurtThief(V(thief.at.x-at.x,0,thief.at.z-at.z).normalize())}}}
 // ---- X with a charge: what `at` is on goes open three seconds later
 function blast(at,yaw,open){if(!(heist.boom>0)||blasts.some(b=>b.m.position.distanceTo(at)<.5))return;heist.boom--;gesture('press_');const m=layer(thing('charge'),1);m.position.copy(at);m.rotation.y=yaw;HEIST.add(m);blasts.push({m,u:3,open});sfx('bag',at);tell('Three seconds. Get back',2.4)}
@@ -154,7 +154,7 @@ const boomDoor=d=>{const s=d.flat?Math.sign(thief.at.z-d.z)||1:Math.sign(thief.a
 function boomSafe(s){blast(s.dial.clone().addScaledVector(s.n,.03).add(V(0,-.12,0)),s.a,()=>{if(!s.done)openSafe(s,true)})}
 // black paint: thrown at a camera that is looked at, from up to fourteen metres
 const pots=[];function lensFor(){if(!(heist.paint>0))return null;const o=camera.position,d=V(0,0,-1).applyQuaternion(camera.quaternion),from=headOf();let best=null,bd=.11;for(const c of CAMS){if(!c.on||c.dark>1e8||c.potted)continue;const p=c.head.position,v=p.clone().sub(o),l=v.length(),far=p.distanceTo(from);if(far>14||far<.6)continue;const a=Math.acos(clamp(v.dot(d)/l,-1,1));if(a>bd||!clearLine(from,p.clone().lerp(from,.25/far),true))continue;bd=a;best=c}
- return best&&{say:`Throw paint at the camera (${heist.paint} left)`,do(){const t=thief,c=best;heist.paint--;c.potted=true;gesture('toss_');t.b.g.updateMatrixWorld(true);const a=V().setFromMatrixPosition(t.b.hold[1].matrix).applyMatrix4(t.b.g.matrixWorld),m=flatThing(new THREE.IcosahedronGeometry(.045,1),'black');layer(m,1);HEIST.add(m);pots.push({m,c,a,u:0,T:.16+a.distanceTo(c.head.position)/15});sfx('toss',t.at,.7)}}}
+ return best&&{say:`Throw paint at the camera (${heist.paint} left)`,do(){const t=thief,c=best;heist.paint--;c.potted=true;gesture('toss_');t.b.g.updateMatrixWorld(true);const a=V().setFromMatrixPosition(t.b.hold[1].matrix).applyMatrix4(t.b.g.matrixWorld),m=layer(thing('paintpot'),1);HEIST.add(m);pots.push({m,c,a,u:0,T:.16+a.distanceTo(c.head.position)/15});sfx('toss',t.at,.7)}}}
 function potsFrame(dt){for(let i=pots.length-1;i>=0;i--){const o=pots[i],p=o.c.head.position,k=Math.min(1,(o.u+=dt)/o.T);o.m.position.lerpVectors(o.a,p,k);o.m.position.y+=Math.sin(k*Math.PI)*.06*o.T*12;o.m.rotation.x+=dt*11;if(k<1)continue;pots.splice(i,1);HEIST.remove(o.m);const c=o.c;c.dark=1e9;c.see=0;sfx('thud',p,.8);sfx('toss',p,.5)
   // over the lens, down the case, and a burst of drops
   const g=c.blot=new THREE.Group,to=o.a.clone().sub(p).applyQuaternion(c.head.quaternion.clone().invert()).normalize();for(const [s,x,y,z] of [[.30,0,0,.155],[.16,.07,-.10,.16],[.12,-.08,-.13,.165],[.10,.02,-.20,.17]]){const q=flatThing(ragged(21,.42,(s*999|0)+i),'black');q.scale.set(s,s*(y<-.05?1.5:1),1);q.position.set(x,y,0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0,0,1),to)).addScaledVector(to,z);q.quaternion.setFromUnitVectors(V(0,0,1),to);q.layers.set(2);g.add(q)}c.head.add(g);for(let n=0;n<12;n++)throwBit(specks,p,V(rnd(-1.4,1.4),rnd(-.4,1.6),rnd(-1.4,1.4)),rnd(.012,.030),false);if(!heist.over)tell('That one sees nothing any more',2)}}

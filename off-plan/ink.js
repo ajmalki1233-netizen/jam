@@ -104,7 +104,7 @@ void main(){
  if(k==${KIND.skin}){dark+=.16;light=min(light,smoothstep(.50,.66,ao)*1.02);if(ao<.42)dark=0.;}float far=length(cameraPosition-vp);vec2 foot=abs(pX)+abs(pY);
  if(k==${KIND.floor}){vec2 q=vp.xz/.8;vec2 f=fract(q);bool odd=mod(floor(q.x)+floor(q.y),2.)>.5;dark=odd?.8:.2;if(odd&&light>.3)light=raw;if(!odd&&light>.62){k=${KIND.gold};if(h2(floor(q))>.72){float v=abs(vnoise(vec3(q*vec2(1.3,3.1)+floor(q)*9.+q.yx*1.1,1.))-.5);if(v<.013)light=0.,dark=.8;}}if(joint(min(f,1.-f)*.8,foot,.006,vec2(.8))&&light>.5)light=0.,dark=.1;}
  if(k==${KIND.wood}){vec3 w=abs(n.x)>abs(n.z)?vp.zyx:vp;float g=vnoise(vec3(w.x*3.+w.y*30.,w.y*3.,w.z*30.)); // the grain runs along the face: on a side face it broke into blotches
- if(abs(g-.5)<.05)dark-=.2;}
+ if(far<7.&&abs(g-.5)<.020+.004*min(far,4.))dark-=.2;}
  if(k==${KIND.beam}&&light>.5&&vp.y<.01){float g=vnoise(vec3(vp.x*2.6,1.,vp.z*92.));if(abs(g-.5)<.028&&vnoise(vec3(vp.x*5.,4.,vp.z*20.))>.42)k=${KIND.gold},light=0.,dark=.8;}
  if(own==1&&k==${KIND.glow})k=${KIND.trim};
  if(k>=${KIND.plaster}&&k<=${KIND.city}){bool flat_=abs(n.y)>.5;vec2 q=flat_?vp.xz:vec2(abs(n.x)>.5?vp.z:vp.x,vp.y);float cutL=0.,lineW=.006+.0011*far;
@@ -113,7 +113,8 @@ void main(){
   else if(k==${KIND.plate}){vec2 g=q/vec2(1.24,flat_?1.24:.9),f=fract(g)-.5,e=(.5-abs(f))*vec2(1.24,flat_?1.24:.9);if(min(e.x,e.y)<lineW*1.3)cutL=1.;else if(far<9.){vec2 v=(fract(q/.155)-.5)*.155;if(min(e.x,e.y)<.09&&min(e.x,e.y)>.03&&length(vec2(e.x<e.y?e.x-.06:v.x,e.x<e.y?v.y:e.y-.06))<.013)cutL=.6;if(flat_&&abs(fract((q.x+q.y)*7.)-.5)>.42&&fract(q.x*3.)>.5&&min(e.x,e.y)>.12)cutL=.6;}}
   else if(k==${KIND.stone}){float r=floor(q.y/.55);vec2 g=vec2(q.x/1.1+mod(r,2.)*.5,q.y/.55),f=fract(g);vec2 e=min(f,1.-f)*vec2(1.1,.55);if(min(e.x,e.y)<.012+lineW)cutL=1.;else if(vnoise(vec3(q*5.,2.))>.91)light=min(light,.44);if(moon>.5&&light<.28&&n.z>.7&&abs(vp.z-${MAP.h.toFixed(1)})<1.){float x=vp.x-vp.y*.55;if(vp.y>roofs(x)){k=${KIND.sea};light=1.;dark=.8;}}}
   else if(k==${KIND.boards}){float r=floor(q.x/.17);float z=q.y/2.1+h1(r+4.);vec2 f=vec2(fract(q.x/.17),fract(z));float id=h2(vec2(r,floor(z)));if(joint(min(f,1.-f)*vec2(.17,2.1),foot,.004,vec2(.17,2.1)))cutL=1.;else{if(id>.72)light=min(light,.62);float g=vnoise(vec3(q.x*26.,q.y*1.7,id*30.));if(far<7.&&id>.45&&abs(g-.5)<.028)cutL=.5;}if(id<.16&&light>.6)k=${KIND.gold},light=light;}
-  else if(k==${KIND.concrete}||k==${KIND.asphalt}){vec2 f=abs(fract(q/2.4)-.5);if(k==${KIND.concrete}&&max(f.x,f.y)>.496)cutL=1.;float g=vnoise(vec3(q*9.,1.));if(far<9.&&vnoise(vec3(q*31.,5.))>.955)cutL=.6;if(g>.88)light=min(light,.40);}
+  else if(k==${KIND.concrete}||k==${KIND.asphalt}){vec2 f=abs(fract(q/2.4)-.5);if(own==2&&flat_)light=1.; // the town's ground has the day, like its houses
+  if(k==${KIND.concrete}&&max(f.x,f.y)>.496)cutL=1.;float g=vnoise(vec3(q*9.,1.));if(far<9.&&vnoise(vec3(q*31.,5.))>.955)cutL=.6;if(g>.88)light=min(light,.40);}
   else if(k==${KIND.lino}){vec2 g=q/.6,f=abs(fract(g)-.5);if(mod(floor(g.x)+floor(g.y),2.)>.5)k=${KIND.trim};if(far<14.&&max(f.x,f.y)>.5-lineW*.8)cutL=1.;}
   else if(k==${KIND.carpet}){vec2 g=q/vec2(1.)+vec2(0.,mod(floor(q.x),2.)*.5),f=abs(fract(g)-.5);float a=f.x+f.y,w=max(foot.x,foot.y);if(w<.035&&(abs(a-.34)<max(.016,w*.6)||a<.06))light=0.,dark=.0,k=${KIND.gold},light=light;}
   else if(k==${KIND.paving}){vec2 g=vec2(q.x/.9+mod(floor(q.y/.8),2.)*.5,q.y/.8),f=fract(g);vec2 e=min(f,1.-f)*vec2(.9,.8);if(joint(e,foot,.008,vec2(.9,.8)))cutL=1.;else if(h2(floor(g))>.8)light=min(light,.5);}
@@ -152,9 +153,13 @@ if(q.a<.5)discard; // no define of its own: a new kind of shader means a hitch o
  // bullet marks live on the body itself: a torn hole and a soaked stain in cloth, a wound that runs on skin
  for(int i=0;i<4;i++){
   vec4 q=hits[i+part];
-  if(q.w<=0.)continue;vec3 v=vb-q.xyz;float d=length(v);if(d>.2)continue;float wob=vnoise(vb*95.)-.5,r=d*(1.+wob*.9);bool skin=k==${KIND.skin}||k==${KIND.blush};float run=step(abs(v.x+.004*sin(v.y*90.))+abs(v.z)*.35,.0042)*step(v.y,0.)*step(-v.y,q.w*(skin?2.2:1.5)*(1.+wob));
-  if(skin){if(r<q.w*.42||run>.5&&t<2)c=ink[${KIND.blood}*3];if(r<.0105)c=ink[${KIND.blood}*3+1];if(r<.0062)c=ink[${KIND.hole}*3];}
-  else{float s=r/q.w;if(s<.62||run>.5)c=ink[${KIND.blood}*3+(t>0?1:0)];else if(s<1.&&dots(gl_FragCoord.xy,1.2-s)>.5)c=ink[${KIND.blood}*3+1];if(d<.0135*(1.+wob*1.6))c=ink[${KIND.cream}*3+1];if(d<.0088*(1.+wob*1.2))c=ink[${KIND.hole}*3];}}
+  if(q.w==0.)continue;vec3 v=vb-q.xyz;float d=length(v);if(d>.36)continue;vec2 O_=normalize(q.xz+vec2(0.,1e-4));float u=dot(v.xz,vec2(-O_.y,O_.x)),deep_=dot(v.xz,O_);bool skin=k==${KIND.skin}||k==${KIND.blush};
+  // dressed: a square of gauze with the ink just coming through
+  if(q.w<0.){if(d<.075&&max(abs(u),abs(v.y))<.034){c=ink[${KIND.cream}*3+(t>0?1:0)];if(max(abs(u),abs(v.y))>.031||abs(fract(u/.011)-.5)>.46&&abs(v.y)>.016)c=ink[${KIND.cream}*3+1];if(length(vec2(u,v.y))<.011+.004*vnoise(vb*190.))c=ink[${KIND.blood}*3];}continue;}
+  float wob=vnoise(vb*95.)-.5,r=d*(1.+wob*.9),run=0.;
+  if(v.y<0.&&abs(deep_)<.11)for(int j=0;j<3;j++){float h=h1(float(j)*7.+q.x*91.+q.y*37.),h_=h1(float(j)*13.+q.z*71.),len=q.w*(1.1+3.2*h_*h_)*(skin?1.25:1.),x=(h-.5)*q.w*1.15+.0035*sin(v.y*70.+h*9.),w=.0028+.0042*h_;if(v.y>-len&&abs(u-x)<w||length(vec2(u-x,v.y+len))<w*1.45)run=1.;}
+  if(skin){if(r<q.w*.40||run>.5)c=ink[${KIND.blood}*3+(t>1?1:0)];if(r<.0105)c=ink[${KIND.blood}*3+1];if(r<.0062)c=ink[${KIND.hole}*3];}
+  else{float s=r/q.w;vec3 g=mat3(.8,.6,0.,-.48,.64,.6,.36,-.48,.8)*vb/.0135;if(s<.60||run>.5)c=ink[${KIND.blood}*3+(t>0?1:0)];else if(s<1.35&&far<9.&&length(fract(g)-.5)<(1.42-s)*.74)c=ink[${KIND.blood}*3+(t>0?1:0)];if(d<.0135*(1.+wob*1.6))c=ink[${KIND.cream}*3+1];if(d<.0088*(1.+wob*1.2))c=ink[${KIND.hole}*3];}}
 #endif
  o=vec4(c,float(k+1)/64.);
 #ifdef PERSON
@@ -264,7 +269,8 @@ uniform float size,lean;uniform vec2 slab;uniform vec4 groundAt;void main(){vec3
 #ifdef USE_INSTANCING
  m=m*instanceMatrix;
 #endif
- vec4 w=m*vec4(p,1.);float h=(w.y-slab.x)/(slab.y-slab.x);vec2 q=(w.xz+(h-.5)*.16*vec2(1.,lean)-groundAt.xy)*groundAt.zw;gl_Position=vec4(q*2.-1.,h*2.-1.,1.);}`,uniforms:{size:{value:1},lean:{value:1},slab:{value:new THREE.Vector2},chan:{value:new THREE.Vector3},groundAt:U.groundAt},fragmentShader:'uniform vec3 chan;void main(){gl_FragColor=vec4(chan,1.);}',side:THREE.DoubleSide,depthTest:false,depthWrite:false,blending:THREE.CustomBlending,blendEquation:THREE.MaxEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor});footMat.onBeforeRender=(r,s,c,g)=>{footMat.uniforms.size.value=g.attributes.position.array instanceof Int16Array?1/4000:1;footMat.uniformsNeedUpdate=true}
+ vec4 w=m*vec4(p,1.);float h=(w.y-slab.x)/(slab.y-slab.x);vec2 q=(w.xz+(h-.5)*.16*vec2(1.,lean)-groundAt.xy)*groundAt.zw;gl_Position=vec4(q*2.-1.,h*2.-1.,1.);}`,uniforms:{size:{value:1},thin:{value:1},lean:{value:1},slab:{value:new THREE.Vector2},chan:{value:new THREE.Vector3},groundAt:U.groundAt},fragmentShader:'uniform vec3 chan;uniform float thin;void main(){gl_FragColor=vec4(chan*thin,1.);}',side:THREE.DoubleSide,depthTest:false,depthWrite:false,blending:THREE.CustomBlending,blendEquation:THREE.MaxEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor});footMat.onBeforeRender=(r,s,c,g)=>{footMat.uniforms.size.value=g.attributes.position.array instanceof Int16Array?1/4000:1;footMat.uniforms.thin.value=g===shapes.rail?.7:1; // thin feet on the floor, not a hole in it
+ footMat.uniformsNeedUpdate=true}
 const blurMat=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,depthTest:false,depthWrite:false,uniforms:{pic:{value:null},px:{value:new THREE.Vector2},gain:{value:1}},vertexShader:passV,fragmentShader:'precision highp float;in vec2 u;out vec4 o;uniform sampler2D pic;uniform vec2 px;uniform float gain;void main(){vec4 s=vec4(0.);float n=0.;for(int i=-3;i<4;i++){float w=exp(-float(i*i)*.28);s+=texture(pic,u+float(i)*px)*w;n+=w;}o=min(s/n*gain,1.);}'})
 const footing={old:true,gone:null,map:null,cam:new THREE.OrthographicCamera(-1e3,1e3,1e3,-1e3,0,2e3)};footing.cam.position.y=1e3;footing.cam.rotation.x=-Math.PI/2
 // whatever drives off leaves no dark patch behind
