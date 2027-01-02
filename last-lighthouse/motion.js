@@ -81,7 +81,7 @@ function splash(p,big=1){
 }
 // Foam trail behind each ship: a widening V with churn between the arms.
 const wakeMat=new T.ShaderMaterial({
- transparent:true,depthWrite:false,uniforms:{time:oceanUniform.time,night:oceanUniform.night},
+ transparent:true,depthWrite:false,uniforms:{corners,time:oceanUniform.time,night:oceanUniform.night},
  vertexShader:'varying vec2 u;void main(){u=vec2(3.-position.x,position.z);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:`varying vec2 u;uniform float time;uniform float night;
  ${noise}

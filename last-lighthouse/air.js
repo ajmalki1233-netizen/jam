@@ -10,8 +10,12 @@ const quadVertex='varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0
 const pass=(uniforms,fragmentShader)=>new T.ShaderMaterial({uniforms,vertexShader:quadVertex,fragmentShader,depthTest:false,depthWrite:false,toneMapped:false})
 const canvasFor=(o={})=>new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,depthBuffer:false,...o})
 const shot=canvasFor({samples:4,depthBuffer:true,depthTexture:new T.DepthTexture(4,4,T.UnsignedIntType)}),haze=canvasFor(),glow=[canvasFor(),canvasFor(),canvasFor(),canvasFor()]
+// The drifting noise is read from a small picture of random numbers: one look instead of four long sums.
+const mistDice=(()=>{const n=256,d=new Uint8Array(n*n),h=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)};for(let y=0;y<n;y++)for(let x=0;x<n;x++)d[y*n+x]=h(x,y)*256;const t=new T.DataTexture(d,n,n,T.RedFormat);t.wrapS=t.wrapT=T.RepeatWrapping;t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true;return t})()
+air.dice={value:mistDice}
 const airPass=pass(air,`varying vec2 u;uniform sampler2D depth;uniform mat4 view,unproj;uniform vec3 eye,ray;uniform vec2 px;uniform float time,night,power,tight,mist,steps,room;uniform vec2 cone;
- ${noise}
+ uniform sampler2D dice;float vn(vec2 p){vec2 i=floor(p),f=p-i;return texture2D(dice,(i+f*f*(3.-2.*f)+.5)/256.).r;}
+ float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return s;}
  vec3 local(vec2 q){vec4 p=unproj*vec4(q*2.-1.,texture2D(depth,q).r*2.-1.,1.);return p.xyz/p.w;}
  float bank(vec3 p){
   if(abs(p.x)<3.4&&p.z>3.9&&p.z<12.4&&p.y<5.||dot(p.xz,p.xz)<14.)return 0.;
@@ -33,8 +37,8 @@ const airPass=pass(air,`varying vec2 u;uniform sampler2D depth;uniform mat4 view
   float far=min(len,95.),clear=1.;vec3 glow=vec3(0.);
   vec3 lamp=vec3(0.,11.51,0.),apex=lamp-ray*.42/max(.02,tan(acos(cone.x)));
   vec3 fogTint=mix(vec3(.60,.66,.67),vec3(.012,.019,.026),night);
-  for(int i=0;i<9;i++){float t=far*(float(i)+grain)/9.;t=t*t/far;float w=far*2.*sqrt(t/far)/9.;vec3 p=eye+d*t;float m=bank(p)*mist;if(m<=0.)continue;
-   float inside=smoothstep(cone.x,cone.y,dot(normalize(p-apex),ray))*power;
+  if(mist>0.)for(int i=0;i<9;i++){float t=far*(float(i)+grain)/9.;t=t*t/far;float w=far*2.*sqrt(t/far)/9.;vec3 p=eye+d*t;float m=bank(p)*mist;if(m<=0.)continue;
+   float inside=0.;if(power>0.)inside=smoothstep(cone.x,cone.y,dot(normalize(p-apex),ray))*power;
    float a=1.-exp(-m*w*.055);glow+=clear*a*(fogTint+vec3(1.,.80,.52)*inside*mix(.10,.26,tight));clear*=1.-a;}
   // The beam itself: only the stretch of this sight line that is inside the cone of light.
   if(power>.01){

@@ -1,5 +1,9 @@
 'use strict'
 const T=THREE,rad=Math.PI/180,tau=Math.PI*2
+// A lamp that does not reach a spot, or shines on its back, is skipped there together with its soft shadow. three.js works all of them out for every pixel; the picture is the same.
+const lampSkip=(k,...l)=>{for(const [a,b] of l){if(!T.ShaderChunk[k].match(a))console.error('three.js changed: '+k);T.ShaderChunk[k]=T.ShaderChunk[k].replace(a,b)}}
+lampSkip('lights_fragment_begin',[/(get(?:Point|Spot|Directional)LightInfo\([^;]*;)/g,'$1 directLight.visible=directLight.visible&&dot(geometryNormal,directLight.direction)>0.;'],[/directLight\.color \*= \( directLight\.visible && receiveShadow \) \? (get\w*Shadow\(.*\)) : 1\.0;/g,'if(directLight.visible&&receiveShadow)directLight.color*=$1;'],[/(RE_Direct\( directLight,)/g,'if(directLight.visible)$1'])
+lampSkip('shadowmap_pars_fragment',[/texture2D\( depths, uv \)/g,'textureLod( depths, uv, 0. )'],[/texture2D\( shadow, uv \)/g,'textureLod( shadow, uv, 0. )'])
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(69,innerWidth/innerHeight,.065,490)
 camera.rotation.order='YXZ'
 let renderer
@@ -8,6 +12,8 @@ const graphics=!!renderer
 if(graphics){
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true
+ // Nearest first, so what stands in front hides the rest before it is painted.
+ renderer.setOpaqueSort((a,b)=>a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||a.z-b.z||a.id-b.id)
  document.body.prepend(renderer.domElement)
 }
 scene.fog=new T.FogExp2(0x8ea5a4,.009)
@@ -54,7 +60,9 @@ function finish(m,{tile,size=1,mono=0,bump=.0025,moss=0}={}){
   .replace('#include <map_fragment>',`float relief=0.;
    #ifdef USE_MAP
     vec3 q=vP*tileSize,w=abs(cross(dFdx(vP),dFdy(vP)));w=pow(w/max(length(w),1e-9),vec3(5.));w/=w.x+w.y+w.z;
-    vec3 t=texture2D(map,q.zy).rgb*w.x+texture2D(map,q.xz).rgb*w.y+texture2D(map,q.xy).rgb*w.z;
+    // Most surfaces face one side of the texture box: a side that hardly counts is not looked up.
+    vec3 qx=dFdx(q),qy=dFdy(q);w*=step(.02,w);w/=w.x+w.y+w.z;vec3 tx=vec3(0.),ty=tx,tz=tx;
+    if(w.x>0.)tx=textureGrad(map,q.zy,qx.zy,qy.zy).rgb;if(w.y>0.)ty=textureGrad(map,q.xz,qx.xz,qy.xz).rgb;if(w.z>0.)tz=textureGrad(map,q.xy,qx.xy,qy.xy).rgb;vec3 t=tx*w.x+ty*w.y+tz*w.z;
     float broad=dot(texture2D(map,(q.xy+q.zx)*.137).rgb,vec3(.3,.59,.11))/mean;
     relief=dot(t,vec3(.3,.59,.11))/mean;
     diffuseColor.rgb*=mix(t,vec3(relief),mono)*mix(.75,1.2,clamp(broad*.6,0.,1.))*(.86+.26*vSeed.x);
@@ -67,7 +75,7 @@ function finish(m,{tile,size=1,mono=0,bump=.0025,moss=0}={}){
      // Heights a texel or a pixel apart on the side of the texture box that faces us: smooth at any distance.
      vec3 gx=dFdx(q),gy=dFdy(q);bool X=w.x>w.y&&w.x>w.z,Y=w.y>w.z;vec2 uv=X?q.zy:Y?q.xz:q.xy,ux=X?gx.zy:Y?gx.xz:gx.xy,uy=X?gy.zy:Y?gy.xz:gy.xy;
      float texel=1./float(textureSize(map,0).x),kx=max(1.,texel/max(length(ux),1e-7)),ky=max(1.,texel/max(length(uy),1e-7));const vec3 L=vec3(.3,.59,.11);
-     float h=dot(textureGrad(map,uv,ux,uy).rgb,L),hx=(dot(textureGrad(map,uv+ux*kx,ux,uy).rgb,L)-h)/kx,hy=(dot(textureGrad(map,uv+uy*ky,ux,uy).rgb,L)-h)/ky;
+     float h=dot(X?tx:Y?ty:tz,L),hx=(dot(textureGrad(map,uv+ux*kx,ux,uy).rgb,L)-h)/kx,hy=(dot(textureGrad(map,uv+uy*ky,ux,uy).rgb,L)-h)/ky;
      if(fine>0.){vec2 v2=uv*4.3+.37,a=ux*4.3,b=uy*4.3;float kk=max(kx/4.3,1.),k2=max(ky/4.3,1.),n=dot(textureGrad(map,v2,a,b).rgb,L);diffuseColor.rgb*=mix(1.,.45+.55*n/mean,near*fine);
       hx+=.3*(dot(textureGrad(map,v2+a*kk,a,b).rgb,L)-n)/kk;hy+=.3*(dot(textureGrad(map,v2+b*k2,a,b).rgb,L)-n)/k2;}
      vec3 nn=normal-sign(det)*bump*near/mean*(hx*r1+hy*r2)/max(abs(det),1e-14);float big=dot(nn,nn);if(big>.01&&big<400.)normal=nn/sqrt(big);}
@@ -137,15 +145,17 @@ function sign(text,x,y,z,w=2,r=0,tint=''){
  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace
  mesh(new T.PlaneGeometry(w,w*.25),new T.MeshStandardMaterial({map:tex,emissive:0xffffff,emissiveMap:tex,emissiveIntensity:.22,roughness:.8}),x,y,z).rotation.y=r
 }
-const noise=`float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+// Random numbers for the sea and the sky in a table: each entry holds the four corners of its square, so one look replaces four long sums.
+const corners=(()=>{const n=256,d=new Uint16Array(n*n*4),h=(x,y)=>{const v=Math.sin((x&255)*127.1+(y&255)*311.7)*43758.5453;return T.DataUtils.toHalfFloat(v-Math.floor(v))};for(let y=0,k=0;y<n;y++)for(let x=0;x<n;x++,k+=4)d.set([h(x,y),h(x+1,y),h(x,y+1),h(x+1,y+1)],k);const t=new T.DataTexture(d,n,n,T.RGBAFormat,T.HalfFloatType);t.needsUpdate=true;return{value:t}})()
+const noise=`uniform sampler2D corners;
+float vn(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);vec4 h=texelFetch(corners,ivec2(i)&255,0);return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return s;}`
 const horizonDay='vec3(.52,.62,.65)',horizonNight='vec3(.0065,.0125,.020)' // linear, matches the fog below
 // Swell: amplitude, x, z, speed.
 const swell=[[.27,.11,.07,.9],[.17,-.19,.13,1.25],[.09,.31,.29,-1.7]]
 const seaLevel=-2.3,sea=(x,z,t)=>seaLevel+swell.reduce((h,[a,u,v,w])=>h+a*Math.sin(x*u+z*v+t*w),0)
 const swellCode=swell.map(([a,u,v,w])=>'{float q=v.x*'+u.toFixed(3)+'+v.y*'+v.toFixed(3)+'+time*'+w.toFixed(3)+';h+='+a.toFixed(3)+'*sin(q);g+='+a.toFixed(3)+'*cos(q)*vec2('+u.toFixed(3)+','+v.toFixed(3)+');}').join('')
-const oceanUniform={time:{value:0},night:{value:0},ray:{value:new T.Vector3(0,-.12,-1)},sweep:{value:0},cone:{value:new T.Vector2(.93,.96)},tight:{value:0}}
+const oceanUniform={corners,time:{value:0},night:{value:0},ray:{value:new T.Vector3(0,-.12,-1)},sweep:{value:0},cone:{value:new T.Vector2(.93,.96)},tight:{value:0}}
 const water=new T.ShaderMaterial({
  uniforms:oceanUniform,
  vertexShader:`varying vec3 p;uniform float time;
@@ -187,7 +197,7 @@ const water=new T.ShaderMaterial({
 const seaGrid=new T.PlaneGeometry(2,2,150,150);{const a=seaGrid.attributes.position.array;for(let i=0;i<a.length;i++)if(i%3<2)a[i]=Math.sign(a[i])*Math.abs(a[i])**1.7*425}
 const ocean=mesh(seaGrid,water,0,seaLevel,0);ocean.frustumCulled=false;ocean.renderOrder=1; // sea, then sky, after everything solid: painted only where they show
 ocean.rotation.x=-Math.PI/2
-const skyU={night:oceanUniform.night,time:oceanUniform.time}
+const skyU={corners,night:oceanUniform.night,time:oceanUniform.time}
 mesh(new T.SphereGeometry(415,36,20),new T.ShaderMaterial({
  side:T.BackSide,depthWrite:false,uniforms:skyU,
  vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',

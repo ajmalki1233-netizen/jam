@@ -254,7 +254,7 @@ function options(back){
    const row=document.createElement('label'),input=document.createElement('input')
    input.type=typeof settings[k]==='boolean'?'checkbox':'range';input.checked=!!settings[k];input.value=settings[k]
    row.append(label,input);menu.firstChild.append(row)
-   input.oninput=()=>{settings[k]=input.type==='checkbox'?input.checked:+input.value;if(k==='graphics')fit=1;resize();persistSettings();share(k)}
+   input.oninput=()=>{settings[k]=input.type==='checkbox'?input.checked:+input.value;if(k==='graphics'){fit=1;if(shot.samples<4){shot.samples=4;shot.dispose()}}resize();persistSettings();share(k)}
  }
  button('Back',back,true)
 }
@@ -910,8 +910,8 @@ let fit=1,slowTime=0,slowFrames=0,slowRuns=0
 function keepUp(ms){
  if(ms>250||screen!=='play')return
  slowTime+=ms;if(++slowFrames<60)return
- slowRuns=slowTime/60>21?slowRuns+1:0
- if(slowRuns>2&&fit>.5){slowRuns=0;fit=Math.max(.5,fit*.82);resize()}
+ slowRuns=slowTime/60>18.5?slowRuns+1:0
+ if(slowRuns>2&&fit>.5){slowRuns=0;if(fit===1)fit=.84;else if(shot.samples>2){shot.samples=2;shot.dispose()}else fit=Math.max(.5,fit*.82);resize()} // .84: one picture dot per screen dot
  slowTime=slowFrames=0
 }
 function resize(){

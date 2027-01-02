@@ -29,7 +29,7 @@ function planLadder(o,p){let near=null,bd=1.3;for(const q of ladders()){const y=
 // the model, bent along its path and cut to length
 function bendLadder(o,g){const s=shape('ladder'),P=s.attributes.position,N=s.attributes.normal;if(!g){g=new THREE.BufferGeometry;g.setAttribute('position',P.clone());g.setAttribute('normal',N.clone());g.setAttribute('tint',s.attributes.tint);g.boundingSphere=new THREE.Sphere(new V3,6)}
  const a=g.attributes.position,b=g.attributes.normal,top=ladderTop(o)-o.y,ix=[];for(let i=0;i<P.count;i++){const y=P.getY(i)/4000,c=outAt(o,o.y+y),k=(outAt(o,o.y+y+.08)-outAt(o,o.y+y-.08))/.16,ny=N.array[i*3+1]-k*N.array[i*3+2],nz=N.array[i*3+2],l=127/Math.hypot(N.array[i*3],ny,nz);a.array[i*3+2]=P.array[i*3+2]+c*4000;b.array[i*3]=N.array[i*3]*l;b.array[i*3+1]=ny*l;b.array[i*3+2]=nz*l}
- const I=s.index.array,Q=P.array;for(let i=0;i<I.length;i+=3)if(Math.max(Q[I[i]*3+1],Q[I[i+1]*3+1],Q[I[i+2]*3+1])<=top*4000+240)ix.push(I[i],I[i+1],I[i+2]);g.setIndex(ix);a.needsUpdate=b.needsUpdate=true;return g}
+ const I=s.index.array,Q=P.array;for(let i=0,n=s.light?s.light[0]:I.length;i<n;i+=3)if(Math.max(Q[I[i]*3+1],Q[I[i+1]*3+1],Q[I[i+2]*3+1])<=top*4000+240)ix.push(I[i],I[i+1],I[i+2]);g.setIndex(ix);a.needsUpdate=b.needsUpdate=true;return g}
 // ladders from older saves are straight: fit them to their wall the first time you come near
 function mendLadders(){for(const o of ladders())if(!o.path&&Math.hypot(o.x-me.p.x,o.y-me.p.y,o.z-me.p.z)<10&&nearReady(tmp.set(o.x,o.y+1.5,o.z))){const y=o.y+1.5;fitLadder(o,y,0,1.5,1.5);if(o.path.length<8){o.y=y-1.5;o.path=Array(21).fill(.02)}o.g.children[0].geometry=bendLadder(o);o.g.position.y=o.y;o.src.y=o.y;o.src.path=o.path}}
 

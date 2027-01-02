@@ -4,6 +4,10 @@ THREE.ColorManagement.enabled=false
 // a browser may refuse storage, and a save may be damaged: then the game simply starts fresh
 const recall=k=>{try{const v=JSON.parse(localStorage[k]||'null');return v&&typeof v==='object'?v:null}catch{return null}}
 const renderer=new THREE.WebGLRenderer({antialias:false,depth:false,stencil:false,powerPreference:'high-performance'});document.body.prepend(renderer.domElement)
+// far models are drawn from the light list behind the full one (things.js), as soon as the difference is smaller than .7 of a dot on the screen
+{const draw_=renderer.renderBufferDirect;renderer.renderBufferDirect=function(c,s,g,m,o,q){const l=g.light;if(l&&!o.isInstancedMesh){const e=o.modelViewMatrix.elements,k=Math.hypot(e[0],e[1],e[2])||1,d=Math.hypot(e[12],e[13],e[14])-g.boundingSphere.radius*k,far=d>0&&l[2]*k*c.projectionMatrix.elements[5]*renderer.domElement.height*.5<.7*d;g.drawRange.start=far?l[0]:0;g.drawRange.count=far?l[1]:l[0]}draw_.call(this,c,s,g,m,o,q)}}
+// nearest first, so what stands in front hides the rest before it is painted
+renderer.setOpaqueSort((a,b)=>a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||a.z-b.z||a.id-b.id)
 renderer.outputColorSpace=THREE.LinearSRGBColorSpace;renderer.autoClear=false
 const scene=new THREE.Scene,camera=new THREE.PerspectiveCamera(75,1,.05,900),ink=makeInk();scene.add(ground,camera);ink.mat.uniforms.far.value=900
 // the graphics slider, 0 to 1: .5 is one drawn pixel for each on the screen, 1 is half as many again each way
