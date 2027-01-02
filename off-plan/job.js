@@ -2,7 +2,7 @@
 // The job: doors and locks, keys, cameras, the vault, bags, the truck, the police, and how it ends
 const WORTH={cash:9500,goldstack:16000},PILES=THINGS.filter(t=>WORTH[t.n]&&!isOut(t.room)),bagsDown=[]
 // the truck waits with its back doors open to the pavement side
-ROOM.street.add(truck);const TRUCKBLOCK={y0:0,y1:2.6},LOAD=V(),DRIVE=V();inHash(TRUCKBLOCK)
+ROOM.street.add(truck);const TRUCKBLOCK={y0:0,y1:2.6,solid:truck},LOAD=V(),DRIVE=V();inHash(TRUCKBLOCK)
 function parkTruck(back,home){const [x,z,yaw,into]=parkAt(back,home),f=V(Math.sin(yaw),0,Math.cos(yaw));truck.position.set(x,0,z);truck.rotation.set(0,yaw,0);truck.updateMatrixWorld(true);ROOM[into].add(truck);for(const s of [...HASH.values()]){const i=s.indexOf(TRUCKBLOCK);if(i>=0)s.splice(i,1)}Object.assign(TRUCKBLOCK,rideBlock(x,z,f));inHash(TRUCKBLOCK);solid3.pop();nav.park(TRUCKBLOCK);loadSpot(x,z,f);DRIVE.set(x+1.7*(f.x-f.z),0,z+1.7*(f.z-f.x))}
 parkTruck(false)
 const NIGHT=MAP.night,DAY=MAP.day
@@ -17,9 +17,9 @@ function resetJob(base){lastEye.on=null;heist.by=heist.eyeOn=thief.reach=null;he
  thief.again=false;heist.strikes=0;zoneWas='';heist.away=0;heist.thingsIn=0;pickRide(save.ride[LINE]);truck.visible=true;parkTruck(!base&&plan.entry==='back'&&!MAP.ways,base);smokes.length=0;for(const q of puffs)q.visible=false;Object.assign(heist,{hire:base?{}:heist.hire||{},smokesLeft:heist.gear?.has('smoke')?3:0,skel:heist.gear?.has('skel')?3:0});if(!base&&(heist.hire.lou||guiseOf()?.keys))heist.keys.add('staff');resetMates(base);thiefFrame(.001,0);printMat.uniforms.pain.value=0}
 const restart=()=>{resetJob();eyeFrame(.016,true);hud()},tell=(s,t=4)=>{heist.note=s;heist.noteT=t}
 // ---- a shot, whoever stands in it
-function shoot(from,dir,mine,at){let best=cast(from,dir,60,false,true),who=null,hit=null,cam=null;for(const g of folks){if(g.at.distanceTo(from)>45)continue;const h=(g.b.g.visible||!mine&&awake(g)&&!g.gone&&poseHidden(g,from,dir))&&g.b.strike(from,dir);if(h){const d=h.at.distanceTo(from);if(d<best.d){best={d,n:h.n};who=g;hit=h}}}
+function shoot(from,dir,mine,at){const glass=[];let best=shotCast(from,dir,60,glass),who=null,hit=null,cam=null;for(const g of folks){if(g.at.distanceTo(from)>45)continue;const h=(g.b.g.visible||!mine&&awake(g)&&!g.gone&&poseHidden(g,from,dir))&&g.b.strike(from,dir);if(h){const d=h.at.distanceTo(from);if(d<best.d){best={d,n:h.n};who=g;hit=h}}}
  for(const c of CAMS){if(!c.on)continue;const v=c.head.position.clone().sub(from),k=v.dot(dir);if(k>0&&k<best.d+.4&&v.addScaledVector(dir,-k).length()<.17){best={d:k,n:dir.clone().negate()};cam=c;who=null}}
- const to=from.clone().addScaledVector(dir,best.d);bang(at,to);if(mine)nearMiss(from,to,who);if(cam){cam.on=false;cam.head.rotation.x=.9;for(let i=0;i<12;i++)throwBit(bits,to,V(rnd(-2,2),rnd(0,2),rnd(-2,2)),rnd(.01,.03),false);sfx('chip',to);return}
+ const to=from.clone().addScaledVector(dir,best.d);bang(at,to);for(const [p,n] of glass)if(p.distanceTo(from)<best.d)mark(p,n);if(mine)nearMiss(from,to,who);if(cam){cam.on=false;cam.head.rotation.x=.9;for(let i=0;i<12;i++)throwBit(bits,to,V(rnd(-2,2),rnd(0,2),rnd(-2,2)),rnd(.01,.03),false);sfx('chip',to);return}
  if(who){who.b.mark(hit);spray(hit.at,dir,hit.n,hit.part==='head');sfx('thud',hit.at);hurtFolk(who,hit,dir,mine&&kit.hard?1:0)}else if(best.n){mark(to,best.n);if(mine)for(const l of LOCKERS)if(!l.open&&Math.abs(l.at.y-to.y)<.12&&l.at.distanceTo(to)<.19)openBox(l,true);const d=best.what&&best.what.door;if(d&&d.key&&(d.key==='staff'||d.key==='night')&&++d.hits>=2)unlock(d,'The lock is gone.')}}
 function unlock(d,s){d.key=null;nav.set(d,0);if(s)tell(s,2.5)}
 // ---- telephone, police

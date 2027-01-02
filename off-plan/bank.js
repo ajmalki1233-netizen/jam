@@ -78,7 +78,7 @@ for(const w of PLAN.windows){const g=seen2(w.a,w.b),f=surround('wood',w.w,w.y0,w
 // ---- everything that stands about, one batch per kind per room
 const BATCH={},stand=(name,x,z,ry=0,s=1,y=0,to)=>{const m=thing(name);m.position.set(x,y,z);m.rotation.y=ry;m.scale.setScalar(s);(to||ROOM[roomAt(x,z)]||FRAME).add(m);return m}
 const SHIFT={boxes:.19,truck:0},OWN=new Set(['truck']),M4=new THREE.Matrix4
-for(const t of THINGS){const b=t.small?null:boxOf(t.n,t.x,t.z,t.q);if(b)t.block={x0:b.x0,x1:b.x1,z0:b.z0,z1:b.z1,y0:t.y,y1:t.y+b.h,low:b.h<1.3,thing:t};const a=t.q*Q,k=SHIFT[t.n]||0,id=roomAt(t.x,t.z);t.room=id;(BATCH[id+'|'+t.n]||(BATCH[id+'|'+t.n]=[])).push([t,new THREE.Matrix4().makeRotationY(a).setPosition(t.x+Math.sin(a)*k,t.y,t.z+Math.cos(a)*k)])}
+for(const t of THINGS){const b=t.small?null:boxOf(t.n,t.x,t.z,t.q);if(b)t.block={x0:b.x0,x1:b.x1,z0:b.z0,z1:b.z1,y0:t.y,y1:t.y+b.h,low:b.h<1.3,thing:t};const a=t.q*Q,k=SHIFT[t.n]||0,id=roomAt(t.x,t.z);t.room=id;(BATCH[id+'|'+t.n]||(BATCH[id+'|'+t.n]=[])).push([t,t.M=new THREE.Matrix4().makeRotationY(a).setPosition(t.x+Math.sin(a)*k,t.y,t.z+Math.cos(a)*k)])}
 // One batch per kind per room. t.mesh holds every piece at its own slot and is never seen itself: it throws the shadows of still lamps (layer 5) and a light copy on the same
 // places those of torches (layer 6). What is seen are two lists made from it for each picture (named _low, so the prop check does not count pieces twice): pieces nearer than about eight metres in full, the others light, hidden ones not at all
 const FURN={};let lodAt=null // no longer needed; others still clear it when they take a piece away
@@ -159,15 +159,15 @@ function lookRound(all){visible.clear();const c=camera.position,home=roomAt(c.x,
 // ---- what stops a body or a bullet, kept in two metre squares
 const HASH=new Map,inHash=s=>{for(let i=Math.floor(s.x0/2);i<=Math.floor(s.x1/2);i++)for(let j=Math.floor(s.z0/2);j<=Math.floor(s.z1/2);j++){const k=i*4096+j;HASH.has(k)?HASH.get(k).push(s):HASH.set(k,[s])}solid3.push(s)}
 const LOW=WELLS.length?-9:0,HIGH=WELLS.length?20:TOPS // stairs go under the floor and over the ceiling, so walls do too
-for(const w of WALLS)w.on=1;for(const s of solids)inHash({x0:s.x0,x1:s.x1,z0:s.z0,z1:s.z1,y0:LOW,y1:HIGH,wall:true});for(const s of wellRails)inHash({...s,y0:0,y1:1.06,low:true})
+for(const w of WALLS)w.on=1;for(const s of solids)inHash({x0:s.x0,x1:s.x1,z0:s.z0,z1:s.z1,y0:LOW,y1:HIGH,wall:true});for(const s of wellRails)inHash({...s,y0:0,y1:1.06,low:true,rail:true})
 for(const d of DOORS)if(d.k!=='flap')inHash(d.flat?{x0:d.x-d.w/2,x1:d.x+d.w/2,z0:d.z-d.t,z1:d.z+d.t,y0:d.head,y1:TOPS,wall:true}:{x0:d.x-d.t,x1:d.x+d.t,z0:d.z-d.w/2,z1:d.z+d.w/2,y0:d.head,y1:TOPS,wall:true})
 for(const d of DOORS)if(d.block)inHash(d.block);for(const t of THINGS)if(t.block)inHash(t.block);for(const s of STUBS){inHash({...s,y0:0,y1:1.1,low:true})}inHash(vault.block)
 {const f=new Faces;for(const s of STUBS)f.box('dado',s.x0,0,s.z0,s.x1,1.0,s.z1,'d'),f.box('marble',s.x0-.02,1.0,s.z0-.06,s.x1+.02,1.045,s.z1+.06);if(STUBS[0])ROOM[roomAt(STUBS[0].x1+.3,STUBS[0].z1+.3)].add(f.mesh())}
 let stampNo=0
 // the first thing a line meets: distance, the way that side faces, and what it was. skipLow looks over desks, clear passes glass
-function cast(o,d,max=60,skipLow,clear){let best=max,nx=0,ny=0,nz=0,hit=false,what=null;stampNo++
+function cast(o,d,max=60,skipLow,clear,skip){let best=max,nx=0,ny=0,nz=0,hit=false,what=null;stampNo++
  let i=Math.floor(o.x/2),j=Math.floor(o.z/2),t=0;const si=d.x>0?1:-1,sj=d.z>0?1:-1,ix=Math.abs(d.x)<1e-7?1e9:1/Math.abs(d.x),iz=Math.abs(d.z)<1e-7?1e9:1/Math.abs(d.z);let tx=ix>=1e9?1e9:((si>0?(i+1)*2:i*2)-o.x)/d.x,tz=iz>=1e9?1e9:((sj>0?(j+1)*2:j*2)-o.z)/d.z
- for(let g=0;g<90&&t<=best;g++){const l=HASH.get(i*4096+j);if(l)for(const s of l){if(s.stamp===stampNo)continue;s.stamp=stampNo;if(s.off||skipLow&&s.low||clear&&s.clear)continue;let a=0,b=best,ax=0,sg=0;for(let k=0;k<3;k++){const p=k===0?o.x:k===1?o.y:o.z,v=k===0?d.x:k===1?d.y:d.z,lo=k===0?s.x0:k===1?s.y0:s.z0,hi=k===0?s.x1:k===1?s.y1:s.z1;if(Math.abs(v)<1e-7){if(p<lo||p>hi){b=-1;break}continue}let t0=(lo-p)/v,t1=(hi-p)/v,q=-1;if(t0>t1){const w=t0;t0=t1;t1=w;q=1}if(t0>a){a=t0;ax=k+1;sg=q}if(t1<b)b=t1;if(a>b)break}if(a<=b&&ax&&a<best){best=a;hit=true;nx=ax===1?sg:0;ny=ax===2?sg:0;nz=ax===3?sg:0;what=s}}
+ for(let g=0;g<90&&t<=best;g++){const l=HASH.get(i*4096+j);if(l)for(const s of l){if(s.stamp===stampNo)continue;s.stamp=stampNo;if(s.off||skipLow&&s.low||clear&&s.clear||skip&&skip.has(s))continue;let a=0,b=best,ax=0,sg=0;for(let k=0;k<3;k++){const p=k===0?o.x:k===1?o.y:o.z,v=k===0?d.x:k===1?d.y:d.z,lo=k===0?s.x0:k===1?s.y0:s.z0,hi=k===0?s.x1:k===1?s.y1:s.z1;if(Math.abs(v)<1e-7){if(p<lo||p>hi){b=-1;break}continue}let t0=(lo-p)/v,t1=(hi-p)/v,q=-1;if(t0>t1){const w=t0;t0=t1;t1=w;q=1}if(t0>a){a=t0;ax=k+1;sg=q}if(t1<b)b=t1;if(a>b)break}if(a<=b&&ax&&a<best){best=a;hit=true;nx=ax===1?sg:0;ny=ax===2?sg:0;nz=ax===3?sg:0;what=s}}
   if(tx<tz){t=tx;tx+=2*ix;i+=si}else{t=tz;tz+=2*iz;j+=sj}}
  if(d.y<0){const w=WELLS.length&&wellAt(o.x,o.z),q=((w?rise(o.x,o.z)-1.2:0)-o.y)/d.y;if(q>=0&&q<best){best=q;hit=true;nx=nz=0;ny=1;what=null}}else if(d.y>0){const at=roomAt(o.x+d.x*Math.min(best,40),o.z+d.z*Math.min(best,40)),H=at?ROOMS[at][2]:99,q=(H-o.y)/d.y;if(q>=0&&q<best){best=q;hit=true;nx=nz=0;ny=-1;what=null}}return{d:best,n:hit?V(nx,ny,nz):null,what}}
 const clearLine=(a,b,skipLow)=>{const d=b.clone().sub(a),l=d.length();return cast(a,d.divideScalar(l),l-.001,skipLow,true).n===null}
