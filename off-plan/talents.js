@@ -16,7 +16,7 @@ const TALENT=[
     {id:'goneagain',name:'Gone again',line:'Once out of sight, a chase ends in half the time.'}]},
    {name:'Paws',skills:[{id:'lightfingers',name:'Light fingers',line:'Pockets small things without slowing down.'},
     {id:'nowhere',name:'Out of nowhere',line:'While melted, she can take a guard down from the front.'},
-    {id:'counter',name:'Over the counter',line:'Slides over desks and counters.'}]}],
+    {id:'counter',name:'Over the counter',line:'Space: she slides over desks and counters.'}]}],
   crown:{id:'secondskin',name:'Second skin',line:'A clean takedown refills Melt away at once.'}},
  {id:'ear',name:'The Ear',tag:'Safecracker',price:0,passive:'While his hands are in a lock or safe, a ring at the edge of the picture shows who is coming and from where.',ability:{name:'Listen',line:'For eight seconds he sees everyone near him through the walls, as they move, while still free to act.'},paths:[
    {name:'Hearing',skills:[{id:'thinwalls',name:'Thin walls',line:'Listen reaches twice as far and through floors.'},
@@ -52,7 +52,7 @@ const TALENT=[
   crown:{id:'nottoday',name:'Not today',line:'The first time he would die, he drops to one knee, time slows, and he fights on.'}}]
 const SKILLCOST=[100,150,200,250,300,400,500] // by how many the class already has
 const CLASSREADY={bull:1,cat:1,ear:1,face:1} // who can be picked: the four free ones ALWAYS (Abraham). The others stand in the line-up but are not in town yet
-const KNACKREADY={bull:1},HABITREADY={bull:1,cat:1} // whose ability and skills work, and whose passive
+const KNACKREADY={bull:1,cat:1},HABITREADY={bull:1,cat:1} // whose ability and skills work, and whose passive
 const habit=c=>HABITREADY[c.id]?c.passive:'Comes with the next update.'
 const classInfo=id=>TALENT.find(c=>c.id===id)
 const classMine=(save,id)=>{const c=classInfo(id);return!!c&&(!c.price||!!save.owned&&Object.hasOwn(save.owned,id)&&save.owned[id]===1)}

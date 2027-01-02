@@ -58,8 +58,8 @@ function huntFrame(g,s,dt,t){const b=g.b,m=b.m,T=thief,d=g.at.distanceTo(T.at),f
  const mf=mateFoe(g,can,dt);if(mf){armsOut(g);fightMate(g,mf,dt);return g.v<.05}
  if(!heist.called&&(g.callT=(g.callT||0)+dt)>2.5){g.callT=0;caller()}
  if(can){g.lost=0;g.last=T.at.clone();g.route=null;report(g,dt);return lethal()?gunFrame(g,d,dt):holdFrame(g,d,dt)}
- g.aim=0;g.cool=Math.max(g.cool,.45);g.lost=(g.lost||0)+dt;if(T.dead){still_(g,dt);return true}if(g.lost<1.2&&g.saw===L)g.last=T.at.clone() // which way they went is still clear
- if(g.lost>1.2&&g.lost-dt<=1.2)bark(g,'lost');if(g.last&&g.lost<11&&!reached(g)&&!walkTo(g,[g.last.x,g.last.z],g.kind==='cop'?2.7:2.5,dt))return false
+ g.aim=0;g.cool=Math.max(g.cool,.45);g.lost=(g.lost||0)+dt;const fade=goneBy();if(T.dead){still_(g,dt);return true}if(g.lost<1.2&&g.saw===L)g.last=T.at.clone() // which way they went is still clear
+ if(g.lost>1.2&&g.lost-dt<=1.2)bark(g,'lost');if(g.last&&g.lost<11/fade&&!reached(g)&&!walkTo(g,[g.last.x,g.last.z],g.kind==='cop'?2.7:2.5,dt))return false
  g.state='search';g.wait=rnd(.5,1.2);g.done=0;g.spot=null;g.route=null;return true}
 function aimAt(g,dt){const T=thief,c=chestOf().sub(V(g.at.x,g.at.y+1.42,g.at.z));face(g,T.at,9,dt);g.aim=1;g.b.m.pitch=near(g.b.m.pitch,-Math.atan2(c.y,Math.hypot(c.x,c.z)),8,dt)}
 // a few steps while looking at the thief; round whatever is in the way
@@ -86,12 +86,12 @@ function nextSpot(g){let b=null,bd=1e9;const f=g.from||g.at;for(const p of sweep
 function calm(g){g.state=g.kind==='cop'?'search':'walk';g.route=null;g.see=0;g.done=0;if(g.kind==='guard'){g.aim=0;if(inDark(g))giveTorch(g);g.b.gun.visible=false;g.b.m.hold=g.b.torch?'torch':null;g.b.m.ready=0}}
 function searchFrame(g,s,dt,t){const b=g.b,m=b.m,dark=inDark(g);if(dark)giveTorch(g);if(b.torch){b.gun.visible=false;m.hold='torch'}else{b.gun.visible=true;m.hold='pistol';m.ready=1}g.aim=0;if(!heist.called&&(g.callT=(g.callT||0)+dt)>3){g.callT=0;caller();if(g.state!=='search')return true}
  if(g.away){if(walkTo(g,g.away,1.5,dt)||g.noWay>0)g.gone=true;return false}
- if(g.wait>0){g.wait-=dt;still_(g,dt);if(g.last)face(g,g.last,5,dt);g.lookAt=Math.sin(t*1.9+g.at.x)*1.05;return true}
- if(g.last){if((g.lastT=(g.lastT||0)+dt)<28&&!reached(g)&&!walkTo(g,[g.last.x,g.last.z],2.5,dt)&&!(g.noWay>0))return false;g.from=g.last;g.last=null;g.lastT=0;g.route=null;g.wait=rnd(1.3,2.4);if(!heist.called||rnd()<.5)bark(g,'nobody');return true}
+ if(g.wait>0){g.wait-=dt*goneBy();still_(g,dt);if(g.last)face(g,g.last,5,dt);g.lookAt=Math.sin(t*1.9+g.at.x)*1.05;return true}
+ if(g.last){if((g.lastT=(g.lastT||0)+dt)<28/goneBy()&&!reached(g)&&!walkTo(g,[g.last.x,g.last.z],2.5,dt)&&!(g.noWay>0))return false;g.from=g.last;g.last=null;g.lastT=0;g.route=null;g.wait=rnd(1.3,2.4);if(!heist.called||rnd()<.5)bark(g,'nobody');return true}
  if(g.post){if(Math.hypot(g.post[0]-g.at.x,g.post[1]-g.at.z)>.6&&!walkTo(g,g.post,2,dt)&&!(g.noWay>0))return false;still_(g,dt);g.yaw=turnTo(g.yaw,Math.PI+Math.sin(t*.23+g.at.x)*1.2,1.5,dt);g.lookAt=Math.sin(t*.7)*.8;return true}
  // the second of a pair stays close and watches the back
  const p=g.pal;if(p&&awake(p)&&p.state==='search'&&!p.post&&!p.away){const d=farTo(p.at,g.at);if(d>2.3)return walkTo(g,[p.at.x-Math.sin(p.yaw)*1.4,p.at.z-Math.cos(p.yaw)*1.4],clamp(d*.75,1.2,2.8),dt);still_(g,dt);g.yaw=turnTo(g.yaw,p.yaw+2.4,1.4,dt);g.lookAt=Math.sin(t*1.3)*.8;return true}
- if(!g.spot){if(g.kind==='guard'&&g.done>=(heist.called?9:5)){bark(g,'nothing');calm(g);return true}g.spot=nextSpot(g);g.spotT=0;g.noWay=0;g.route=null;if(!g.spot){g.wait=3;return true}}
+ if(!g.spot){if(g.kind==='guard'&&g.done>=(heist.called?9:5)/goneBy()){bark(g,'nothing');calm(g);return true}g.spot=nextSpot(g);g.spotT=0;g.noWay=0;g.route=null;if(!g.spot){g.wait=3;return true}}
  const q=g.spot;if((g.spotT+=dt)>30||g.noWay>0){q.t=heist.t;g.spot=null;return true}g.lookAt=Math.sin(t*1.4+g.at.z)*.55;if(!walkTo(g,[q.x,q.z],1.7,dt))return false;q.t=heist.t;g.spot=null;g.done++;g.wait=rnd(1,2.1);if(rnd()<.35)bark(g,heist.called?'clear':'nobody');return true}
 // ---- the public and the staff. Everybody has a nerve of their own
 const NERVES=['run','run','floor','floor','freeze','call','call','stub'],STAFFNERVES=['floor','floor','freeze','call','run'],nerveOf=g=>g.nerve||(g.nerve=(g.path.staff?STAFFNERVES:NERVES)[Math.floor(rnd()*(g.path.staff?5:8))])
