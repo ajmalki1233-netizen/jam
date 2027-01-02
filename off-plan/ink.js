@@ -103,7 +103,8 @@ void main(){
 #endif
  if(k==${KIND.skin}){dark+=.16;light=min(light,smoothstep(.50,.66,ao)*1.02);if(ao<.42)dark=0.;}float far=length(cameraPosition-vp);vec2 foot=abs(pX)+abs(pY);
  if(k==${KIND.floor}){vec2 q=vp.xz/.8;vec2 f=fract(q);bool odd=mod(floor(q.x)+floor(q.y),2.)>.5;dark=odd?.8:.2;if(odd&&light>.3)light=raw;if(!odd&&light>.62){k=${KIND.gold};if(h2(floor(q))>.72){float v=abs(vnoise(vec3(q*vec2(1.3,3.1)+floor(q)*9.+q.yx*1.1,1.))-.5);if(v<.013)light=0.,dark=.8;}}if(joint(min(f,1.-f)*.8,foot,.006,vec2(.8))&&light>.5)light=0.,dark=.1;}
- if(k==${KIND.wood}){float g=vnoise(vec3(vp.x*3.+vp.y*30.,vp.y*3.,vp.z*30.));if(abs(g-.5)<.05)dark-=.2;}
+ if(k==${KIND.wood}){vec3 w=abs(n.x)>abs(n.z)?vp.zyx:vp;float g=vnoise(vec3(w.x*3.+w.y*30.,w.y*3.,w.z*30.)); // the grain runs along the face: on a side face it broke into blotches
+ if(abs(g-.5)<.05)dark-=.2;}
  if(k==${KIND.beam}&&light>.5&&vp.y<.01){float g=vnoise(vec3(vp.x*2.6,1.,vp.z*92.));if(abs(g-.5)<.028&&vnoise(vec3(vp.x*5.,4.,vp.z*20.))>.42)k=${KIND.gold},light=0.,dark=.8;}
  if(own==1&&k==${KIND.glow})k=${KIND.trim};
  if(k>=${KIND.plaster}&&k<=${KIND.city}){bool flat_=abs(n.y)>.5;vec2 q=flat_?vp.xz:vec2(abs(n.x)>.5?vp.z:vp.x,vp.y);float cutL=0.,lineW=.006+.0011*far;

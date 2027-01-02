@@ -36,5 +36,5 @@ function slideFrame(dt){const p=thief,b=p.b,m=b.m,S=p.slide,u=S.u=Math.min(1,S.u
  b.g.position.set(p.at.x,p.at.y+lift,p.at.z);b.g.rotation.y=p.yaw
  // the hand stays on one spot of the top while the body goes past it
  const hk=ease(clamp(u/.22))*ease(clamp((.80-u)/.22)),c=Math.cos(p.yaw),s_=Math.sin(p.yaw),hx=S.from.x+n.x*(S.a+Math.min(.30,(S.b-S.a)*.5))+c*o*.30,hz=S.from.z+n.z*(S.a+Math.min(.30,(S.b-S.a)*.5))-s_*o*.30,X=hx-p.at.x,Z=hz-p.at.z;P.hand[o]={...P.hand[o],at:V(c*X-s_*Z,S.H+.035-lift,s_*X+c*Z),way:V(-o*.25,-.1,1),back:V(0,1,.05),pole:V(o,.2,-.6),mix:hk};P.curl[o]=[.05,.05,.1]
- P.hand[-o]={...P.hand[-o],at:V(-o*.46,H+.52,-.10),way:V(-o*.7,.1,.5),back:V(0,.8,-.4),pole:V(-o*.6,.3,-1),mix:k*.85};P.curl[-o]=[.4,.4,.3];b.solve();showBags(b);p.lit=lightOn(chestOf())
+ P.hand[-o]={...P.hand[-o],out:(P.hand[-o].out||0)+.40*Math.min(1,k*3),at:V(-o*.46,H+.52,-.10),way:V(-o*.7,.1,.5),back:V(0,.8,-.4),pole:V(-o*.6,.3,-1),mix:k*.85};P.curl[-o]=[.4,.4,.3];b.solve();showBags(b);p.lit=lightOn(chestOf())
  if(!S.put&&u>.2){S.put=1;sfx('bag',p.at,.6)}if(u>=1){p.slide=null;p.low=S.low;m.low=.6;sfx('step',p.at,.5);if(!S.low&&!melted())hear(p.at,2.3,true)}}

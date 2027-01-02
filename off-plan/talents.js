@@ -34,7 +34,7 @@ const TALENT=[
     {id:'twoexcuses',name:'Two excuses',line:'The passive works twice per job.'},
     {id:'forgetface',name:'Forget my face',line:'Once per job, a witness loses his description.'}]}],
   crown:{id:'quickchange',name:'Quick change',line:'Once per job he puts on the uniform of a guard he took down.'}},
- {id:'conjurer',name:'The Conjurer',tag:'Stage magician',price:30000,passive:'The first two bodies in every job vanish under her cape, so nobody ever finds them.',ability:{name:'The double',line:'Leaves a cut-out of herself behind. For eight seconds everybody who was after her goes for that.'},paths:[
+ {id:'conjurer',name:'The Conjurer',tag:'Stage magician',price:150000,passive:'The first two bodies in every job vanish under her cape, so nobody ever finds them.',ability:{name:'The double',line:'Leaves a cut-out of herself behind. For eight seconds everybody who was after her goes for that.'},paths:[
    {name:'Stage',skills:[{id:'papercrowd',name:'Paper crowd',line:'The double lasts 14 seconds.'},
     {id:'finale',name:'Grand finale',line:'It bursts into smoke when somebody reaches it.'},
     {id:'encore',name:'Encore',line:'Two doubles before she has to recharge.'}]},
@@ -42,7 +42,7 @@ const TALENT=[
     {id:'upsleeve',name:'Up the sleeve',line:'Everybody is slower to notice what she steals.'},
     {id:'dove',name:'Dove',line:'A dove flies out of a takedown, and heads near her turn to look at it.'}]}],
   crown:{id:'trade',name:'Trade places',line:'Press again while the double stands, and she swaps places with it.'}},
- {id:'major',name:'The Major',tag:'Old soldier',price:60000,passive:'In cover he starts to heal at once and reloads twice as fast.',ability:{name:'Steady now',line:'Time slows to a third for four seconds while he aims.'},paths:[
+ {id:'major',name:'The Major',tag:'Old soldier',price:500000,passive:'In cover he starts to heal at once and reloads twice as fast.',ability:{name:'Steady now',line:'Time slows to a third for four seconds while he aims.'},paths:[
    {name:'Trigger',skills:[{id:'deepbreath',name:'Deep breath',line:'Steady now lasts six seconds.'},
     {id:'everyround',name:'Every round',line:'Shots in slow time go exactly where he points.'},
     {id:'onemore',name:'One more',line:'Each enemy put down gives half a second back.'}]},

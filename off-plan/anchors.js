@@ -1,0 +1,8 @@
+'use strict'
+// Where a satchel or a duffel hangs on anybody, read off the clothes they wear, so it fits every build and every disguise ('suit@bull' too). Points and directions are in the rest pose, each with its bone:
+//   A=anchorsOf(b.mesh.geometry.nm||name); point in the person's space now: A.back.p.clone().applyMatrix4(b.bones[A.back.bone].matrixWorld)
+// shoulder[1|-1]: top of the left | right shoulder, where a strap lies. hip[1|-1]: side of the hip, for a satchel. back, small: between the shoulder blades and the small of the back, for a duffel. chest: front, where the strap crosses
+const ANCHORS={};function anchorsOf(name){if(ANCHORS[name])return ANCHORS[name];const g=shape(name),P=g.attributes.position.array,I=g.attributes.skinIndex.array,W=g.attributes.skinWeight.array,T=[];for(let i=0;i<P.length/3;i++){let arm=0;for(let k=0;k<4;k++){const b=I[i*4+k];if(b>5&&b<23&&b!==14||b>39)arm+=W[i*4+k]}if(arm<110)T.push([P[i*3]/4000,P[i*3+1]/4000,P[i*3+2]/4000])}
+ const far=(ok,val)=>{let m=-9,q=null;for(const v of T)if(ok(v)){const d=val(v);if(d>m){m=d;q=v}}return q},A={shoulder:{},hip:{}},pt=(x,y,z,nx,ny,nz,bone)=>({p:V(x,y,z),n:V(nx,ny,nz).normalize(),bone})
+ for(const s of [1,-1]){const t=far(v=>Math.abs(v[0]-s*.118)<.014&&Math.abs(v[2]+.015)<.035,v=>v[1])||[s*.118,1.45,-.015],h=far(v=>Math.abs(v[1]-.985)<.03&&Math.abs(v[2])<.06,v=>s*v[0])||[s*.18,.985,0];A.shoulder[s]=pt(s*.118,t[1],-.015,s*.25,1,0,2);A.hip[s]=pt(h[0],.985,0,s,0,0,0)}
+ const z=(y,w,s)=>{const q=far(v=>Math.abs(v[1]-y)<.03&&Math.abs(v[0])<w,v=>s*v[2]);return q?q[2]:s*.12};A.back=pt(0,1.30,z(1.30,.10,-1),0,0,-1,2);A.small=pt(0,1.06,z(1.06,.10,-1),0,0,-1,1);A.chest=pt(0,1.28,z(1.28,.12,1),0,0,1,2);return ANCHORS[name]=A}

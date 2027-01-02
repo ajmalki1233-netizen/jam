@@ -9,22 +9,23 @@ function placeOpen(p){const i=PLACES.indexOf(p);return i<1||PLACES.slice(i-1).so
 function goTo(p){save.map=p.id;persist();try{sessionStorage.offPlanGo='1'}catch{}const u=new URL(location.href);u.searchParams.delete('map');sfx('dive');const wait=sheetFor(p);carryBand().then(()=>setTimeout(()=>location.replace(u),wait))}
 const persist=()=>{try{localStorage[SAVEKEY]=JSON.stringify(save)}catch{}},cashText=n=>'$'+Math.round(n).toLocaleString('en-US')
 const UPGRADES=[
- {id:'bag',name:'A bigger bag',steps:[[6000,'A sixth row in every bag'],[14000,'A seventh row']]},
- {id:'strong',name:'Carrying straps',steps:[[5000,'A full bag slows you less'],[12000,'Carry two bags at once']]},
- {id:'soft',name:'Crepe soles',steps:[[4000,'Your steps carry half as far']]},
- {id:'mags',name:'Sewn-in pockets',steps:[[3000,'Five spare magazines, not three']]},
- {id:'ear',name:'A better listening box',steps:[[5000,'The vault needle jumps sooner']]},
- {id:'slots',name:'A deeper coat',steps:[[6000,'Take four tools along, not three'],[13000,'Take five tools along'],[24000,'Take six tools along']]},
- {id:'pick',name:'Finer picks',after:1,steps:[[4500,'A lock gives over a wider angle']]},
- {id:'satchel',name:'A bigger satchel',after:1,steps:[[4000,'Holds 14 boxes of jewels, not 8']]},
- {id:'steady',name:'A fitted grip',steps:[[5500,'Shots go twice as straight from the hip']]},
- {id:'quick',name:'A flared magazine well',after:1,steps:[[6500,'A new magazine goes in a third faster']]},
- {id:'hard',name:'Heavier cartridges',after:2,steps:[[11000,'Every hit counts double']]},
- {id:'fence',name:'A quieter fence',steps:[[7000,'Pays in full for marked bills, not half']]},
- {id:'vest',name:'A lined waistcoat',steps:[[9000,'It stops one more bullet']]},
+ {id:'bag',name:'A bigger bag',steps:[[6000,'A sixth row in every bag'],[45000,'A seventh row']]},
+ {id:'strong',name:'Carrying straps',steps:[[5000,'A full bag slows you less'],[30000,'Carry two bags at once']]},
+ {id:'soft',name:'Crepe soles',steps:[[8000,'Your steps carry half as far']]},
+ {id:'mags',name:'Sewn-in pockets',steps:[[5000,'Five spare magazines, not three']]},
+ {id:'ear',name:'A better listening box',steps:[[12000,'The vault needle jumps sooner']]},
+ {id:'slots',name:'A deeper coat',steps:[[8000,'Take four tools along, not three'],[50000,'Take five tools along'],[200000,'Take six tools along']]},
+ {id:'pick',name:'Finer picks',after:1,steps:[[10000,'A lock gives over a wider angle']]},
+ {id:'satchel',name:'A bigger satchel',after:1,steps:[[12000,'Holds 14 boxes of jewels, not 8']]},
+ {id:'steady',name:'A fitted grip',steps:[[20000,'Shots go twice as straight from the hip']]},
+ {id:'quick',name:'A flared magazine well',after:1,steps:[[25000,'A new magazine goes in a third faster']]},
+ {id:'hard',name:'Heavier cartridges',after:2,steps:[[80000,'Every hit counts double']]},
+ {id:'fence',name:'A quieter fence',steps:[[30000,'Pays in full for marked bills, not half']]},
+ {id:'vest',name:'A lined waistcoat',steps:[[50000,'It stops one more bullet']]},
  ...waresOf('upgrades')]
 for(const k in save.own){const n=UPGRADES.find(q=>q.id===k)?.steps.length||0;save.own[k]=clamp(Math.floor(+save.own[k])||0,0,n)}
 const FACTS=[
+ {id:'scores',name:'A tip-off',cost:2000,line:'Where the big money is: gold stars on the plan, and in focus (Tab) it glows gold through every wall. Without it you only feel it close by'},
  {id:'cams',name:'Where the cameras look',cost:2500,line:'Inside, press Tab: every camera and what it sees'},
  {id:'rounds',name:'The guards and their rounds',cost:3000,line:'Inside, press Tab: the guards and their rounds'},
  {id:'keys',name:'Keys and telephones',cost:1500,line:'Who holds the steel key, where the box keys lie'},
@@ -35,16 +36,16 @@ const FACTS=[
 for(const f of FACTS)f.cost=Math.round(f.cost*(MAP.price||1)/50)*50
 const TOOLS=[
  {id:'coins',name:'Five coins',cost:200,line:'T throws one. Guards go and look'},
- {id:'crow',name:'Crowbar',cost:400,line:'X forces a wooden door in a second. Loud'},
- {id:'tin',name:'First aid tin',cost:600,line:'H patches you up, twice'},
- {id:'plate',name:'Body armour',cost:900,line:'Three plates. Each one stops a bullet'},
- {id:'smoke',name:'Three smoke tins',cost:700,after:1,line:'Z throws one. Nobody sees through it for 14 seconds'},
- {id:'skel',name:'Skeleton keys',cost:800,after:1,line:'Three wooden doors open without picking'},
- {id:'wedge',name:'Three door wedges',cost:300,line:'V jams a door shut behind you. The police need a while to force it'},
- {id:'quiet',name:'Silencer',cost:1200,line:'Shots carry seven metres, not thirty'},
+ {id:'crow',name:'Crowbar',cost:500,line:'X forces a wooden door in a second. Loud'},
+ {id:'tin',name:'First aid tin',cost:1000,line:'H patches you up, twice'},
+ {id:'plate',name:'Body armour',cost:3000,line:'Three plates. Each one stops a bullet'},
+ {id:'smoke',name:'Three smoke tins',cost:1500,after:1,line:'Z throws one. Nobody sees through it for 14 seconds'},
+ {id:'skel',name:'Skeleton keys',cost:2000,after:1,line:'Three wooden doors open without picking'},
+ {id:'wedge',name:'Three door wedges',cost:400,line:'V jams a door shut behind you. The police need a while to force it'},
+ {id:'quiet',name:'Silencer',cost:5000,line:'Shots carry seven metres, not thirty'},
  ...waresOf('tools')]
-const HIRES=[{id:'moe',name:'Moe, at the wheel',cost:1200,cut:10,after:1,line:'Drives instead of Sal. The police come 40 seconds later'},{id:'lou',name:'Lou, on the night staff',cost:1500,cut:8,after:2,line:'Slips you keys to every staff door'}],shutUp=o=>(save.wins||0)<(o.after||0)&&!save.team.includes(o.id)||save.held?.[o.id]>save.jobs,opensAt=o=>save.held?.[o.id]>save.jobs?'Back after one job':`After ${o.after} won job${o.after>1?'s':''}`
-const CREW={cost:1000,cut:8,name:'Ines, on the lines',line:'Two marks on the plan. The cameras near one go dark for 25 seconds when you reach it. The police are called later too'}
+const HIRES=[{id:'moe',name:'Moe, at the wheel',cost:5000,cut:10,after:1,line:'Drives instead of Sal and takes the back roads: the police come 40 seconds later'},{id:'lou',name:'Lou, on the night staff',cost:12000,cut:8,after:2,line:'Works there at night. You start with the keys to every staff door'}],shutUp=o=>(save.wins||0)<(o.after||0)&&!save.team.includes(o.id)||save.held?.[o.id]>save.jobs,opensAt=o=>save.held?.[o.id]>save.jobs?'Back after one job':`After ${o.after} won job${o.after>1?'s':''}`
+const CREW={cost:6000,cut:8,name:'Ines, on the lines',line:'Cuts cameras by telephone. At the planning table, H marks two spots: walk over one in the job and every camera within 14 metres is dark for 25 seconds. The call to the police takes longer too'}
 for(const k of Object.keys(save.own)){const u=UPGRADES.find(u=>u.id===k),n=save.own[k];if(!u||!Number.isInteger(n)||n<0)delete save.own[k];else save.own[k]=Math.min(n,u.steps.length)}save.gear=TOOLS.map(g=>g.id).filter(g=>save.gear.includes(g));save.tools=TOOLS.map(g=>g.id).filter(g=>save.tools?.includes(g)||save.gear.includes(g)) // bought once, kept: tools is what is his, gear what he takes along
 // the crew is hired once too: team is who works for him, hire and crew who comes along. Every job used to send them all away; whoever played before that gets them back
 if(!save.team){save.team=[...Object.keys(save.hire),...(save.crew?['crew']:[])];if(save.jobs){save.team=['dutch','vera','moe','lou','crew'];for(const k of save.team.slice(0,4))save.hire[k]=1;save.crew=true;save.tools=TOOLS.map(g=>g.id).filter(g=>save.tools.includes(g)||['coins','crow','tin','plate','smoke','skel','wedge','quiet'].includes(g));if(!save.gear.length)save.gear=['crow','tin','plate']}}
@@ -65,7 +66,7 @@ const onBoard={};{const at=(id,n,x,y,z,ry,rx=0,rz=0)=>{const m=thing(n);m.positi
  at('crow','crowbar',20.385,1.80,-20.22,Q,0,.0);at('quiet','silencer',20.367,1.985,-19.80,Q,-Q);at('tin','tin',20.42,1.312,-20.28,Q);for(let i=0;i<5;i++)at('coins','coin',20.41+.02*(i%2),1.313+.0032*i,-19.80+.004*i,i)}
 const tableSheet=(()=>{const g=stripUV(new THREE.PlaneGeometry(1.75,1.75*SHEET.H/SHEET.W));g.rotateX(-Q);const m=flatThing(g,'paper',paperMat(sheetTex));m.position.set(25.5,.864,-19.2);m.layers.set(2);ROOM.base.add(m);return m})()
 {const g=thing('pistol');const s=thing('slide');g.add(s);g.position.set(26.42,.878,-18.95);g.rotation.set(0,2.2,Q,'YXZ');ROOM.base.add(g);const k=stand('mug',24.62,-18.75,.6,1,.86,ROOM.base)}
-function countMoney(){moneyPile.clear();const n=Math.min(36,Math.ceil(save.money/2500));for(let i=0;i<n;i++){const m=thing('wad'),a=i%9;m.position.set(28.25+(a%3)*.118+.006*Math.sin(i*5),.765+.0495*(i/9|0),-22.78+(a/3|0)*.118);m.rotation.y=.09*Math.sin(i*7);moneyPile.add(m)}moneyPile.traverse(o=>o.layers.set(0));for(const l of fixed)if(l.rooms.has('base'))l.fresh=false}
+function countMoney(){moneyPile.clear();const n=Math.min(36,Math.ceil(Math.sqrt(save.money)/50));for(let i=0;i<n;i++){const m=thing('wad'),a=i%9;m.position.set(28.25+(a%3)*.118+.006*Math.sin(i*5),.765+.0495*(i/9|0),-22.78+(a/3|0)*.118);m.rotation.y=.09*Math.sin(i*7);moneyPile.add(m)}moneyPile.traverse(o=>o.layers.set(0));for(const l of fixed)if(l.rooms.has('base'))l.fresh=false}
 const STATIONS=[
  {id:'plan',say:'Plan the job',x:25.5,z:-19.2,r:2.4,eye:[25.2,2.15,-17.5],to:[25.75,.86,-19.25],fov:44,stand:[25.5,-17.7,Math.PI]},
  {id:'intel',say:'Look at the wall of facts',x:25.5,z:-23.1,r:2.1,eye:[25.95,1.72,-20.9],to:[26.1,1.68,-23.2],fov:50,stand:[24.3,-21.6,Math.PI-.5]},
@@ -84,7 +85,7 @@ const spend=n=>{if(save.money<n)return false;save.money-=n;return true}
 function rowsOf(id){const m=save.money
  if(id==='plan'&&shop.where)return PLACES.map(p=>{const on=p===PLACE,open=placeOpen(p),n=save.done[p.id]||0;return{t:p.name,d:p.line,p:on?'Chosen':!open?`After ${PLACES[PLACES.indexOf(p)-1].name}`:n?`${n} won`:'New',on,off:!open,go:true,act(){shop.where=false;if(!on)goTo(p);return'paper'}}})
  if(id==='plan'){const own=myGuises();return[...(PLACES.length>1?[{t:PLACE.name,d:PLACE.line,p:'Change',go:true,act(){shop.where=true;return'paper'}}]:[]),...[['Night',MAP.say.night,true],['Day',MAP.say.day,false]].map(([t,d,v])=>({t,d,p:(plan.night!==false)===v?'Chosen':'',on:(plan.night!==false)===v,act(){plan.night=v;return'paper'}})),...Object.entries(HOWS).map(([k,h])=>({t:h.name,d:h.line,p:plan.how===k?'Chosen':'',on:plan.how===k,act(){plan.how=k;return'paper'}})),...(own.length?own:[null]).map(g=>{const on=!!g&&inSuit()&&save.guise===g;return{t:g?'In disguise: '+GUISES[g].name.toLowerCase():'In disguise',d:g?SUITLINE:'The tailor sells disguises',p:on?'Worn':g?'Put on':'',on,off:!g,act(){plan.suit=!on;save.guise=g;return'paper'}}})]}
- if(id==='upgrades')return shelves([...Object.entries(GUISES).map(([k,g])=>save.guises[k]?{t:'Disguise: '+g.name.toLowerCase(),d:g.line,p:'Yours',done:true}:{at:g.at,t:'Disguise: '+g.name.toLowerCase(),d:g.line,p:cashText(g.cost),off:m<g.cost,act(){if(spend(g.cost)){save.guises[k]=1;if(fits(k)){save.guise=k;plan.suit=true}return'cash'}}}),...UPGRADES.map(u=>{const n=save.own[u.id]||0,s=u.steps[n];return s&&shutUp(u)?{at:u.at,t:u.name,d:s[1],p:opensAt(u),off:true}:s?{at:u.at,t:u.name,d:s[1],p:cashText(s[0]),off:m<s[0],act(){if(spend(s[0])){save.own[u.id]=n+1;fitKit();return'cash'}}}:{t:u.name,d:u.steps[u.steps.length-1][1],p:'Yours',done:true}})])
+ if(id==='upgrades')return shelves([...Object.entries(GUISES).map(([k,g])=>save.guises[k]?{t:'Disguise: '+g.name.toLowerCase(),d:g.line,p:'Yours',done:true}:{at:g.at,t:'Disguise: '+g.name.toLowerCase(),d:g.line,p:cashText(g.cost),off:m<g.cost,act(){if(spend(g.cost)){save.guises[k]=1;if(fits(k)){save.guise=k;plan.suit=true}return'cash'}}}),...UPGRADES.map(u=>{const n=save.own[u.id]||0,s=u.id==='strong'&&n===1&&save.cls==='bull'?[u.steps[1][0],'The Bull already carries two bags. With these he carries three']:u.steps[n];return s&&shutUp(u)?{at:u.at,t:u.name,d:s[1],p:opensAt(u),off:true}:s?{at:u.at,t:u.name,d:s[1],p:cashText(s[0]),off:m<s[0],act(){if(spend(s[0])){save.own[u.id]=n+1;fitKit();return'cash'}}}:{t:u.name,d:u.steps[u.steps.length-1][1],p:'Yours',done:true}})])
  if(id==='intel')return FACTS.map(f=>save.intel[f.id]?{t:f.name,d:f.line,p:'Known',done:true}:{t:f.name,d:f.line,p:cashText(f.cost),off:m<f.cost,act(){if(spend(f.cost)){save.intel[f.id]=1;dressSheet();return'cash'}}})
  if(id==='gear')return shelves(TOOLS.map(g=>{const has=save.gear.includes(g.id),full=save.gear.length>=slots(),own=save.tools.includes(g.id);if(shutUp(g)&&!has&&!own)return{at:g.at,t:g.name,d:g.line,p:opensAt(g),off:true};return{at:g.at,t:g.name,d:g.line,p:has?'Packed':own?'Yours':cashText(g.cost),on:has,off:!has&&(full||!own&&m<g.cost),act(){if(has)save.gear=save.gear.filter(x=>x!==g.id);else if(!full&&(own||spend(g.cost))){save.gear.push(g.id);if(!own)save.tools.push(g.id)}else return;for(const o of onBoard[g.id]||[])o.visible=has;for(const l of fixed)if(l.rooms.has('base'))l.fresh=false;return has?'keys':'bag'}}}))
  if(id==='crew')return[{t:CREW.name,d:CREW.line,p:save.crew?'Comes along':save.team.includes('crew')?'Stays home':cashText(CREW.cost)+` + ${CREW.cut}%`,on:save.crew,off:!save.crew&&!save.team.includes('crew')&&m<CREW.cost,act(){if(save.crew){save.crew=false;plan.hack.length=0}else if(save.team.includes('crew'))save.crew=true;else if(spend(CREW.cost)){save.crew=true;save.team.push('crew')}else return;return'dial'}},...HIRES.map(h=>{const has=!!save.hire[h.id],own=save.team.includes(h.id);return shutUp(h)?{t:h.name,d:h.line,p:opensAt(h),off:true}:{t:h.name,d:h.line,p:has?'Comes along':own?'Stays home':cashText(h.cost)+` + ${h.cut}%`,on:has,off:!has&&!own&&m<h.cost,act(){if(has)delete save.hire[h.id];else if(own)save.hire[h.id]=1;else if(spend(h.cost)){save.hire[h.id]=1;save.team.push(h.id)}else return;return'dial'}}})]
@@ -113,16 +114,19 @@ function dressSheet(){sheets.forEach((s,f)=>{s.words=[];dressFloor(s,f);if(s.far
 function dressFloor({tex,bare,words},f,plain){SHEET.f=f;const big=plain?Math.max(1,SPAN/75):1;const c=tex.image,g=c.getContext('2d'),k=SHEET.per,col=n=>'#'+INK[n].toString(16).padStart(6,'0'),P=toSheet;g.drawImage(bare,0,0);const X=tex.more;g.fillStyle=g.strokeStyle=col('teal');X.van(plan.entry==='back'&&!MAP.ways);const word=(t,x,z,s=1.6,ink='teal',fixed)=>{s*=big;g.font=`900 ${s*k}px Cut,sans-serif`;const w=g.measureText(t).width/k+.4,free=y=>!words.some(q=>!!q[4]===!!plain&&Math.abs(q[0]-x)<(q[2]+w)/2&&Math.abs(q[1]-y)<(q[3]+s)/2);if(!fixed)z+=[0,-1,1,2.4,-2,3.4,-3].map(n=>n*s).find(o=>free(z+o))??0;const [a,b]=P(x,z);words.push([x,z,w,s,plain]);g.textAlign='center';g.textBaseline='middle';g.lineWidth=.42*k;g.lineJoin='round';g.strokeStyle=col('cream');g.strokeText(t,a,b);g.fillStyle=ink[0]==='#'?ink:col(ink);g.fillText(t,a,b);g.fillStyle=g.strokeStyle=col('teal')}
  if(WELLS.length){const A=MAP.areas[f];word(A.name,f?(A.x0+A.x1)/2:MAP.w/2,f?A.z0+.8:-3,plain?3.1/big:2.6,'teal',true);for(const l of LINKS)if(!plain&&l.fa===f)word(l.up?'Up':'Down',l.a[0],l.a[1]+(l.up?-.55:.55),1.1,'teal',true)}
  for(const [x,z] of plan.hack){if(!onSheet(x,z))continue;const [a,b]=P(x,z);g.strokeStyle=col('red');g.lineWidth=.24*k;for(const r of [.7,1.25]){g.beginPath();g.arc(a,b,r*k,0,7);g.stroke()}}
+ if(save.intel.scores)for(const s of bigScores()){if(!onSheet(s.x,s.z))continue;const [a,b]=P(s.x,s.z),r=(plain?1.5:1.15)*big*k;g.beginPath();for(let i=0;i<10;i++){const q=i*Math.PI/5-Math.PI/2,l=i%2?r*.46:r;g[i?'lineTo':'moveTo'](a+Math.cos(q)*l,b+Math.sin(q)*l)}g.closePath();g.lineJoin='round';g.lineWidth=.5*k;g.strokeStyle=col('black');g.stroke();g.fillStyle=col('mustard');g.fill()}
  tex.needsUpdate=true}
 function hackMark(){if(!save.crew)return false;const b=fromPaper(plan.pen);if(!roomAt(...b)||floorOf(...b)!==plan.floor)return false;const i=plan.hack.findIndex(h=>Math.hypot(h[0]-b[0],h[1]-b[1])<2);if(i>=0)plan.hack.splice(i,1);else{if(plan.hack.length>1)plan.hack.shift();plan.hack.push(b)}plan.changed=true;dressSheet();return true}
 // ---- the job, written down
 function tally(){if(!plan.changed&&tally.was===plan.night+plan.how+inSuit()+plan.entry+plan.hack.length+save.crew)return;plan.changed=false;tally.was=plan.night+plan.how+inSuit()+plan.entry+plan.hack.length+save.crew;const rows=[[(plan.night===false?'By day':'By night'),'T'],[HOWS[plan.how].name+(inSuit()?', in disguise':''),'']];const ways=Object.keys(ENTRY).filter(mayEnter);rows.push([ENTRY[plan.entry].name,ways.length>1?'1 to '+ways.length:'']);if(save.crew)rows.push([`Ines: ${plan.hack.length} of 2 marks`,'H'])
  $('#tally').replaceChildren(...rows.map(([t,k])=>{const p=document.createElement('p');p.textContent=t;if(k){const b=document.createElement('kbd');b.textContent=k;p.append(b)}return p}))}
 // ---- in the bank: Ines, the tools in the pocket
-const SAL={name:'Sal, at the wheel',cut:5},extra=take=>Math.min(6,Math.floor(take/15000)),shares=take=>[heist.hire?.moe?HIRES[0]:SAL,...(heist.crew?[CREW]:[]),...HIRES.slice(1).filter(h=>heist.hire?.[h.id]&&!heist.lost?.includes(h.id))].map(c=>{const k=c.cut+extra(take);return[c.name,k,Math.round(take*k/1000)*10]})
+const SAL={name:'Sal, at the wheel',cut:5},extra=take=>Math.min(6,Math.floor(take/60000)),shares=take=>[heist.hire?.moe?HIRES[0]:SAL,...(heist.crew?[CREW]:[]),...HIRES.slice(1).filter(h=>heist.hire?.[h.id]&&!heist.lost?.includes(h.id))].map(c=>{const k=c.cut+extra(take);return[c.name,k,Math.round(take*k/1000)*10]})
 function packJob(){heist.gear=new Set(save.gear);heist.crew=save.crew;heist.hire={...save.hire};persist()}
 function startMarks(){Object.assign(heist,{hacks:heist.crew?plan.hack.map(h=>[...h]):[],coins:heist.gear?.has('coins')?5+perk('coins'):0,tins:heist.gear?.has('tin')?2+perk('tins'):0,coin:[]})}
-function planFrame(dt){const t=thief,D=q=>Math.hypot(q[0]-t.at.x,q[1]-t.at.z);for(let i=0;i<heist.hacks.length;i++)if(D(heist.hacks[i])<1.8){const [x,z]=heist.hacks.splice(i,1)[0];for(const c of CAMS)if(Math.hypot(c.x-x,c.z-z)<14)c.dark=heist.t+25;tell('Ines: cameras near you are dark for 25 seconds',4);sfx('beep');break}
+// where Ines cuts the lines: a chalk cross in a ring on the floor, gone once it has been walked over
+const chalk=[0,1].map(()=>{const g=new THREE.Group,r=flatThing(new THREE.RingGeometry(.34,.39,40),'glow');g.add(r);for(const a of [.785,-.785]){const b=flatThing(new THREE.PlaneGeometry(.50,.05),'glow');b.rotation.z=a;g.add(b)}g.rotation.x=-Math.PI/2;g.traverse(m=>m.layers.set(2));g.visible=false;HEIST.add(g);return g});function hackMarks(){chalk.forEach((g,i)=>{const h=heist.hacks?.[i];g.visible=!!h&&!heist.base;if(h)g.position.set(h[0],rise(...h)+.014,h[1])})}
+function planFrame(dt){if(heist.hacks&&heist.chalked!==heist.hacks){heist.chalked=heist.hacks;hackMarks()}const t=thief,D=q=>Math.hypot(q[0]-t.at.x,q[1]-t.at.z);for(let i=0;i<heist.hacks.length;i++)if(D(heist.hacks[i])<1.8){const [x,z]=heist.hacks.splice(i,1)[0];for(const c of CAMS)if(Math.hypot(c.x-x,c.z-z)<14&&!(c.dark>heist.t+25)){c.dark=heist.t+25;if(Math.hypot(c.x-t.at.x,c.z-t.at.z)<14)sparks(c.head.position,9)}hackMarks();tell('Ines: cameras near you are dark for 25 seconds',4);sfx('beep');break}
  for(const c of heist.coin||[])if(c.t>0&&(c.t-=dt)<=0)hear(c.m.position.clone(),10)}
 function throwCoin(){const t=thief;if(!heist.coins||t.dead||heist.game||t.grab)return;heist.coins--;gesture('toss_');t.b.g.updateMatrixWorld(true);const m=layer(thing('coin'),1),d=V(0,0,-1).applyQuaternion(camera.quaternion);m.position.setFromMatrixPosition(t.b.hold[1].matrix).applyMatrix4(t.b.g.matrixWorld);m.scale.setScalar(1.6);HEIST.add(m);d.y+=.22;toss(m,d.normalize().multiplyScalar(9.5));heist.coin.push({m,t:1.0});tell(heist.coins+(heist.coins===1?' coin':' coins')+' left',1.5)}
 function useTin(){const t=thief,full=5+kit.vest;if(!heist.tins||t.dead||heist.game||t.grab||t.hp>=full)return;heist.tins--;gesture('patch');t.hp=Math.min(full,t.hp+2);if(t.b.m)t.b.m.lame=0;sfx('bag');tell(heist.tins?'Patched up. Enough left for once more':'Patched up. The tin is empty',2);hud()}

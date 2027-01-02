@@ -1,8 +1,8 @@
 'use strict'
 // How a job is done: quiet, dressed as somebody else, or loud. Disguises, being noticed, taking people down, cover, armour
-const GUISES={clerk:{at:'bank',name:'Bank clerk',pass:['You are the bank clerk. Cameras look past you, guards know better up close','You are the clerk working late. Stay out of reach of the guards'],cost:3500,line:'Staff and cameras look past you. Guards know better up close',body:'clerk',swap:'charcoal',extra:'glasses',near:5.5},
- guard:{name:'Night guard',pass:['You are on the guard rota. Guards only notice within three metres','You are the night watchman. Guards look twice up close'],cost:9000,line:'Works everywhere. Guards only notice within three metres',body:'guard',hat:'cap',near:3},
- officer:{name:'Police officer',pass:['You are a police officer. The real ones take a second look','You are an officer on a night call. Guards only doubt you close up'],cost:18000,line:'Works everywhere. The police take a second look before they shoot',body:'cop',hat:'cap_cop',near:2.4}}
+const GUISES={clerk:{at:'bank',name:'Bank clerk',pass:['You are the bank clerk. Cameras look past you, guards know better up close','You are the clerk working late. Stay out of reach of the guards'],cost:8000,line:'Staff and cameras look past you. Guards know better up close',body:'clerk',swap:'charcoal',extra:'glasses',near:5.5},
+ guard:{name:'Night guard',pass:['You are on the guard rota. Guards only notice within three metres','You are the night watchman. Guards look twice up close'],cost:30000,line:'Works everywhere. Guards only notice within three metres',body:'guard',hat:'cap',near:3},
+ officer:{name:'Police officer',pass:['You are a police officer. The real ones take a second look','You are an officer on a night call. Guards only doubt you close up'],cost:90000,line:'Works everywhere. The police take a second look before they shoot',body:'cop',hat:'cap_cop',near:2.4}}
 for(const [k,g] of waresOf('guises'))GUISES[k]=g
 // quiet or loud, and a disguise with either of them or without (plan.suit). Day or night goes with all of it
 const HOWS={quiet:{name:'Quiet',line:'In the dark or the crowd, unseen. 20% more if no alarm is raised'},loud:{name:'Loud',line:'Mask on, gun out. Two armour plates and two magazines on the house'}},SUITLINE='Walk in as one of them, quiet or loud, night or day. 15% more if nobody sees through it',inSuit=()=>!!plan.suit&&!!save.guise
@@ -20,20 +20,12 @@ const plainly=()=>thief.grab||heist.theft>0?5:1
 function markFor(){const t=thief,A=t.at;if(t.dead||heist.over||t.grab||t.drag||t.slide||heist.game||heist.base||t.reload>0)return null;let b=null,bd=1.45;const sly=melted()&&perk('sk_nowhere');for(const g of folks){if(!awake(g)||g.gone||g.state==='held')continue;const x=g.at.x-A.x,z=g.at.z-A.z,d=Math.hypot(x,z);if(d>bd||!facingMe(g.at.x,g.at.z,1.1))continue;const back=Math.abs(angleTo(yawOf(-x,-z),g.yaw)),ok=g.state==='hunt'?back>1.35:armed(g)?back>1.2||g.see<.15&&back>.8||g.quiz:true;if(ok||sly&&!blocked(g.at.x-Math.sin(g.yaw)*.3,g.at.z-Math.cos(g.yaw)*.3,.18)){bd=d;b=g}}return b}
 const nameOf=g=>armed(g)?g.name:'them'
 function takeDown(){const g=markFor();if(g){leaveCover();grab(g)}}
-// ---- space: back against the nearest wall, desk or crate. Slide along it, aim to lean out, space or walking off to leave
-const RAYS=[...Array(12)].map((_,i)=>V(Math.sin(i*Math.PI/6),0,Math.cos(i*Math.PI/6)))
-function toCover(){const t=thief;if(t.cover){leaveCover();return}if(t.dead||t.grab||t.drag||heist.game||heist.base)return;let b=null,bd=1.25;for(const d of RAYS){const k=cast(V(t.at.x,t.at.y+.55,t.at.z),d,bd);if(k.n&&Math.abs(k.n.y)<.3&&k.d<bd){bd=k.d;b={n:k.n.clone().setY(0).normalize(),d}}}if(!b){tell('Nothing to hide behind here',1.4);return}
- const p=V(t.at.x,0,t.at.z).addScaledVector(b.d,bd),h=cast(V(p.x+b.n.x*.3,t.at.y+1.35,p.z+b.n.z*.3),b.n.clone().negate(),.6);t.cover={n:b.n,p,tall:!!h.n,out:0};t.low=!h.n;sfx('step',t.at,.6)}
-function leaveCover(){thief.cover=null}
-// keeps the wish to move on the line of the wall; pushing away from it for a moment leaves
-function coverMove(w,dt){const t=thief,c=t.cover;if(!c)return w;const out=w.x*c.n.x+w.z*c.n.z;if(out>.6){if((c.out+=dt)>.22){leaveCover();return w}}else c.out=0;w.x-=out*c.n.x;w.z-=out*c.n.z;const k=cast(V(t.at.x,t.at.y+(c.tall?1.2:.55),t.at.z),c.n.clone().negate(),.85);if(!k.n){if(t.aim<.2&&Math.hypot(w.x,w.z)>.1&&(c.off=(c.off||0)+dt)>.12)leaveCover()}else{c.off=0;const pull=(k.d-.31)*7;w.x-=c.n.x*pull;w.z-=c.n.z*pull}return w}
-const covered=()=>!!thief.cover&&thief.aim<.25
 // ---- the eye at the top: how close anybody is to knowing
 function noticeFrame(dt){heist.theft=Math.max(0,(heist.theft||0)-dt*(1+perk('calm')+1.5*perk('sk_upsleeve')));let s=0;for(const g of folks)if(awake(g)&&!g.gone&&!['hunt','phone','panic','floor'].includes(g.state))s=Math.max(s,g.see);s=Math.max(s,heist.watched||0);heist.notice=near(heist.notice||0,s,9,dt);if(heist.guise&&heist.known.has(heist.wear))blow()}
 // plates take the hit first
 function plate(){const t=thief;if(!(t.plates>0))return false;t.plates--;sfx('chip',t.at);t.shake=1.6;t.sting=.35;t.calm=0;hud();return true}
 // ---- the getaway: the truck pulls off while the camera stays behind on the kerb
-const HOP=1.65,AWAY=()=>3.6+HOP+(heist.wait||0)+(heist.ram?1.25:0);
+const HOP=1.65,AWAY=()=>(heist.ram?1.7:0)+3.6+HOP+(heist.wait||0)+(heist.ram?1.25:0);
 // their car is hit on the corner, goes up and over and slides away on its roof
 function ramCar(dt,s,f,r){const R=heist.ram,c=R.m;if(!R.t){const nose=truck.position.clone().addScaledVector(f,RIDE.nose-.1);if(heist.awayBack&&R.v>0){R.v=Math.max(0,R.v-9*dt);R.at.x+=R.v*dt;c.position.copy(R.at)}if(nose.distanceTo(V(R.at.x,0,R.at.z))>2.45)return;R.t=.001;R.f=f.clone();R.side=Math.sign((R.at.x-truck.position.x)*r.x+(R.at.z-truck.position.z)*r.z)||1;R.r=r.clone().multiplyScalar(R.side);R.yaw=c.rotation.y;if(R.block)for(const h of HASH.values()){const i=h.indexOf(R.block);if(i>=0)h.splice(i,1)}
   sfx('crash');heist.dip=1;const p=nose.clone().addScaledVector(R.r,.5).setY(.8);for(let i=0;i<34;i++)throwBit(bits,p.clone().add(V(rnd(-.7,.7),rnd(-.4,.5),rnd(-.7,.7))),R.f.clone().multiplyScalar(rnd(1,8)).addScaledVector(R.r,rnd(-3,5)).add(V(0,rnd(1,5.5),0)),rnd(.05,.17),true);for(let i=0;i<Math.min(16,heist.loaded.length*5);i++)throwBit(notes,truck.localToWorld(V(rnd(-.7,.7),1.2,-2.5)),V(rnd(-2,2),rnd(1.5,4),rnd(-2,2)).addScaledVector(f,-1),1,false,.16)}

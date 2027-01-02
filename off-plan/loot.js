@@ -7,7 +7,7 @@ const refresh=r=>{for(const l of fixed)if(l.rooms.has(r))l.fresh=false},earn=(w,
 const TUBES=2,PURSE={manager:[260,520],banker:[180,420],widow:[120,300],doctor:[120,260]}
 function resetLoot(){heist.small=heist.rolls=heist.marked=0;for(const t of TILLS){t.left=Math.round((BANK.night?rnd(4,16):rnd(38,95))*(1+perk('till')))*10;t.open.visible=false;t.shut.visible=true}
  nextSafe=null;for(const s of SAFES){for(const l of s.loot)HEIST.remove(l.g);Object.assign(s,{wheels:null,done:false,item:null,loot:[],need:Math.max(1,2+(rnd()<.4)-perk('dial'))});s.open.visible=false;s.t.mesh.setMatrixAt(s.t.slot,s.t.mat);s.t.mesh.instanceMatrix.needsUpdate=true;lodAt=null}
- for(const r of TILLS){for(const l of r.items||[])HEIST.remove(l.g);r.items=null}for(const f of FRAMES){f.gone=false;f.cuts=null;f.m.visible=true;f.frame.visible=false;f.worth=Math.round((f.rich?rnd(420,620):rnd(80,240))*(1+perk('art')))*10}for(const p of PILES)if(p.block)p.block.off=false}
+ for(const r of TILLS){for(const l of r.items||[])HEIST.remove(l.g);r.items=null}for(const f of FRAMES){f.gone=false;f.cuts=null;f.m.visible=true;f.frame.visible=false;f.worth=Math.round((f.rich?rnd(420,620):rnd(80,240))*Math.max(1,MAP.rate||1)*(1+perk('art')))*10}for(const p of PILES)if(p.block)p.block.off=false}
 // the furniture batches are redrawn from their own list, so an opened safe has to leave that list too
 function hideThing(t){const z=new THREE.Matrix4().makeScale(0,0,0);t.mesh.setMatrixAt(t.slot,z);t.mesh.instanceMatrix.needsUpdate=true}
 const SAFELOOT=[['bonds','the bonds',.15,2,.043,[70,140],'paper'],['wad','the cash',0,3,.0495,[45,95],'cash'],['jewels','the jewels',-.14,2,.002,[50,115],'chink']];let nextSafe=null

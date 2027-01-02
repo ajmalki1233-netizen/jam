@@ -16,12 +16,12 @@ const JOINTS_=(()=>{const x=V(1,0,0),up=V(0,1,0),l=[[0,1,V(0,1.07,-.01),up,x,[-.
 // the places others ask for, by number: hips 0 1, shoulders 2 3, neck 4, head 5, elbows 6 7, wrists 8 9
 const SHOW_=[[0,HIP,1],[0,HIP,-1],[1,SHO,1],[1,SHO,-1],[1,[0,1.475,-.018],1],[2,[0,1.665,.005],1],[4,ELB,1],[9,ELB,-1],[4,WRI,1],[9,WRI,-1]].map(([i,q,s])=>[i,at(q,s).sub(PARTS_[i][2])])
 // arms against the trunk, knee against knee: two round places that may not share room [part, place, part, place]
-const APART=[[4,0,0,0],[4,0,0,2],[4,0,1,2],[4,1,0,0],[4,1,1,2],[9,0,0,1],[9,0,0,2],[9,0,1,2],[9,1,0,1],[9,1,1,2],[3,0,1,2],[8,0,1,2],[5,1,10,1],[6,0,11,0],[5,1,11,0],[10,1,6,0]]
+const APART=[[4,0,0,0],[4,0,0,2],[4,0,1,2],[4,1,0,0],[4,1,1,2],[9,0,0,1],[9,0,0,2],[9,0,1,2],[9,1,0,1],[9,1,1,2],[3,0,1,2],[8,0,1,2],[5,1,10,1],[6,0,11,0],[5,1,11,0],[10,1,6,0],[4,0,1,0],[4,1,1,0],[9,0,1,1],[9,1,1,1],[4,0,1,5],[4,1,1,5],[9,0,1,6],[9,1,1,6],[4,1,0,2],[9,1,0,2],[3,0,1,5],[8,0,1,6]]
 const turnBy=(q,x,y,z)=>{const a=q.x,b=q.y,c=q.z,d=q.w;q.set(a+.5*(x*d+y*c-z*b),b+.5*(y*d+z*a-x*c),c+.5*(z*d+x*b-y*a),d-.5*(x*a+y*b+z*c)).normalize()}
 class Limp{
  // push: {at, dir, power} in the world; v: how fast the body was going
  constructor(b,v,push){this.b=b;this.t=0;this.still=0;this.tips=0;this.acc=0;this.X=SHOW_.map(()=>V());b.g.updateMatrixWorld(true);const G=b.g.quaternion,one=V()
-  this.P=PARTS_.map(([bone,m,c,r,touch])=>{const q=new THREE.Quaternion,x=V();b.bones[bone].matrixWorld.decompose(x,q,one);x.copy(c).applyMatrix4(b.bones[bone].matrixWorld).applyMatrix4(b.g.matrixWorld);q.premultiply(G);return{x,q,px:x.clone(),pq:q.clone(),v:v?v.clone():V(),w:V(),m:1/m,i:1/(m*r*r),c,touch:touch.map(t=>({p:V(t[0],t[1],t[2]).sub(c),r:t[3],grip:t[4]}))}})
+  this.P=PARTS_.map(([bone,m,c,r,l],n)=>{const touch=ragTouch(b,n,l),q=new THREE.Quaternion,x=V();b.bones[bone].matrixWorld.decompose(x,q,one);x.copy(c).applyMatrix4(b.bones[bone].matrixWorld).applyMatrix4(b.g.matrixWorld);q.premultiply(G);return{x,q,px:x.clone(),pq:q.clone(),v:v?v.clone():V(),w:V(),m:1/m,i:1/(m*r*r),c,touch:touch.map(t=>({p:V(t[0],t[1],t[2]).sub(c),r:t[3],grip:t[4]}))}})
   this.J=JOINTS_.map(j=>({...j,rest:this.P[j.a].q.clone().invert().multiply(this.P[j.b].q),hold:j.hold*rnd(.7,1.35)})) // never both legs at the same moment
   // where the hands and collar bones were, compared with the parts that carry them: they ease off
   this.ease=[1,-1].map(s=>{const q=i=>new THREE.Quaternion().setFromRotationMatrix(b.bones[i].matrixWorld);return[q(ARMS[s]+2).invert().multiply(q(ARMS[s]+3)),q(2).invert().multiply(q(ARMS[s]))]})

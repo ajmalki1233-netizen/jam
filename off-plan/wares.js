@@ -12,16 +12,16 @@
 const WARES={
  any:{guises:{},
   tools:[
-   {id:'cosh',name:'A leather cosh',cost:500,line:'Takedowns take half the time',fx:{cosh:1}},
-   {id:'clock',name:'Two alarm clocks',cost:450,line:'N sets one down. It rings six seconds later and guards go and look',decoy:{m:'alarmclock',n:2,wait:6,reach:16,sound:'bell',rings:4}},
-   {id:'paint',name:'Three pots of black paint',cost:650,line:'Look at a camera and throw from across the room. It sees nothing after that. Enough for three',fx:{paint:3}},
-   {id:'belt',name:'A cartridge belt',cost:500,line:'Two more magazines',fx:{mags:2}},
-   {id:'radio',name:'A police radio',cost:1000,after:1,line:'The police come 25 seconds later',fx:{police:25}},
-   {id:'gel',name:'Two blasting charges',cost:1600,after:2,line:'X blows open a steel door or a small safe. Very loud',fx:{boom:2}}],
+   {id:'cosh',name:'A leather cosh',cost:1500,line:'Takedowns take half the time',fx:{cosh:1}},
+   {id:'clock',name:'Two alarm clocks',cost:1000,line:'N sets one down. It rings six seconds later and guards go and look',decoy:{m:'alarmclock',n:2,wait:6,reach:16,sound:'bell',rings:4}},
+   {id:'paint',name:'Three pots of black paint',cost:1500,line:'Look at a camera and throw from across the room. It sees nothing after that. Enough for three',fx:{paint:3}},
+   {id:'belt',name:'A cartridge belt',cost:1500,line:'Two more magazines',fx:{mags:2}},
+   {id:'radio',name:'A police radio',cost:6000,after:1,line:'The police come 25 seconds later',fx:{police:25}},
+   {id:'gel',name:'Two blasting charges',cost:5000,after:2,line:'X blows open a steel door or a small safe. Very loud',fx:{boom:2}}],
   upgrades:[
-   {id:'wind',name:'Second wind',steps:[[5000,'You start to mend after four seconds, not seven']],fx:[{wind:3}]},
-   {id:'pad',name:'Horsehair padding',steps:[[7500,'Wounds no longer slow you down']],fx:[{pad:1}]},
-   {id:'wave',name:'A man at the exchange',after:2,steps:[[9500,'The police always come 15 seconds later'],[17000,'Another 15 seconds']],fx:[{police:15},{police:15}]}]},
+   {id:'wind',name:'Second wind',steps:[[15000,'You start to mend after four seconds, not seven']],fx:[{wind:3}]},
+   {id:'pad',name:'Horsehair padding',steps:[[30000,'Wounds no longer slow you down']],fx:[{pad:1}]},
+   {id:'wave',name:'A man at the exchange',after:2,steps:[[40000,'The police always come 15 seconds later'],[120000,'Another 15 seconds']],fx:[{police:15},{police:15}]}]},
  hardware:{
   guises:{shophand:{name:'Shop hand',pass:['You are the shop hand. Registers and locks are your job','You are the shop hand, back for stock. Keep clear of the watchman'],cost:1500,line:'Staff let you work at registers and locks',body:'overall',swap:'red',near:5.5,busy:1},
    salesman:{name:'Travelling salesman',pass:['You are a travelling salesman. Nobody minds a full case','You are a salesman who stayed late. Let nobody look close'],cost:2500,line:'His cases are always full. Nobody minds a bag',body:'suit',swap:'cream',hat:'bowler',near:4.8,bags:1}},
@@ -131,7 +131,9 @@ const WARES={
   upgrades:[
    {id:'general',name:'A general who owes you',steps:[[36000,'The police always come 30 seconds later']],fx:[{police:30}]},
    {id:'porter',name:'The back of a gold porter',steps:[[34000,'Every load weighs a quarter less']],fx:[{light:.25}]}]}}
-const waresOf=k=>Object.entries(WARES).flatMap(([at,w])=>k==='guises'?Object.entries(w.guises||{}).map(([id,g])=>[id,{...g,at}]):(w[k]||[]).map(o=>({...o,at})))
+// what a place adds costs by what the place pays: disguises and upgrades, and tools, which were cheap, three times that
+const DEAR={bank:1.2,station:1.6,museum:2,studio:2.6,casino:3.5,liner:4.5,airport:6,palace:8,mint:10,reserve:12},dear=(n,at,k=1)=>{if(!DEAR[at])return n;n*=DEAR[at]*k;const s=10**Math.max(1,Math.floor(Math.log10(n))-1);return Math.round(n/s)*s}
+const waresOf=k=>Object.entries(WARES).flatMap(([at,w])=>k==='guises'?Object.entries(w.guises||{}).map(([id,g])=>[id,{...g,cost:dear(g.cost,at),at}]):(w[k]||[]).map(o=>({...o,...(o.steps?{steps:o.steps.map(([c,l])=>[dear(c,at),l])}:{cost:dear(o.cost,at,3)}),at})))
 // ---- on sale: the plain goods first, then the place you are planning for, then the others that are open
 const placeOf=id=>PLACES.find(p=>p.id===id),onSale=at=>!at||at==='any'||!!placeOf(at)&&(at===PLACE.id||placeOpen(placeOf(at))),fits=k=>!!GUISES[k]&&(!GUISES[k].at||GUISES[k].at===PLACE.id)
 const myGuises=()=>Object.keys(save.guises).filter(fits)
