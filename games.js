@@ -15,7 +15,7 @@ const games = [
     text: ['Freeze time, line up your hits, then let go and watch them all land at once.', 'Twelve waves of clockwork beasts stand between you and the end of the clock.'],
     keys: [['WASD', 'Move'], ['Mouse', 'Aim and fire'], ['Right click', 'Freeze, again to release'], ['Space', 'Dash']],
     cover: 'time-breaker.png', sets: { graphics: 1, volume: .45, shake: 1 } },
-  { id: 'off-plan', title: 'Off Plan', genre: 'Third-person heist', glow: '#8a5a12', updated: '2027-01-02.3', news: 'The Cat is in town. Press 3 and she melts away: no sound, and eyes need three times as long to find her. Seven skills to learn, like sliding over counters.',
+  { id: 'off-plan', title: 'Off Plan', genre: 'Third-person heist', glow: '#8a5a12', updated: '2027-01-02.4', news: 'A sharper poster look: a big paper moon over the gardens, long roof shadows on the street fronts, cleaner floors and calmer light.',
     text: ['Plan the job at the big table and draw your way in. Then walk it for real: find the keys, crack the vault, fill the bags, and get them to the truck.', 'Spend the money on better gear, or on finding out what the guards do. Go in quietly, or be ready for the police.'],
     keys: [['WASD', 'Move'], ['Shift', 'Run'], ['C', 'Sneak'], ['Space', 'Take cover'], ['Q', 'Take down'], ['E', 'Use, grab, take'], ['Right mouse', 'Aim'], ['Left mouse', 'Draw the plan, shoot'], ['R', 'Reload'], ['F', 'Everybody down'], ['G', 'Drop a bag'], ['T', 'Throw a coin'], ['Z', 'Throw smoke'], ['3', 'Your own trick']],
     cover: 'off-plan.webp', sets: { graphics: 1, volume: .8, music: .6, mouse: 1, shake: 1, invert: false }, size: 8811762 }

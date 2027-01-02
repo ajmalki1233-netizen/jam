@@ -16,9 +16,9 @@ const LAMPS=4,TILE=1024,WELLAMPS=(MAP.wells||[]).reduce((n,w)=>n+w.at.length*3,0
 const shade=atlas(TILE*2,TILE*2),still3=atlas(FT*FW,FT*FH),folk=atlas(TILE*4,TILE*2)
 const fixData=new Float32Array(FIX*8*4),fixTex=new THREE.DataTexture(fixData,8,FIX,THREE.RGBAFormat,THREE.FloatType),cellTex=new THREE.DataTexture(new Uint8Array(4),1,1)
 const inks=`const vec3 ink[${tones().length}]=vec3[${tones().length}](${tones().map(c=>`vec3(${c.toArray().map(v=>v.toFixed(9))})`)});const vec3 hot[${hots().length}]=vec3[${hots().length}](${hots().map(c=>`vec3(${c.toArray().map(v=>v.toFixed(9))})`)});` // part of the shader: as a uniform it was sent again for every drawing
-const U={lamp:{value:[...Array(LAMPS)].map(()=>new THREE.Vector4(0,-99,0,0))},aim:{value:[...Array(LAMPS)].map(()=>new THREE.Vector4(0,-1,0,.5))},lampMat:{value:[...Array(LAMPS)].map(()=>new THREE.Matrix4)},shade:{value:shade.depthTexture},still3:{value:still3.depthTexture},folk:{value:folk.depthTexture},fixTex:{value:fixTex},cells:{value:cellTex},ground:{value:cellTex},groundAt:{value:new THREE.Vector4(0,0,0,0)},cellAt:{value:new THREE.Vector4(0,0,0,0)},time:{value:0},fill:{value:new THREE.Vector3(.35,.8,.45).normalize()},rim:{value:new THREE.Vector3(-.5,.45,-.7).normalize()},cell:{value:3.2}}
+const U={lamp:{value:[...Array(LAMPS)].map(()=>new THREE.Vector4(0,-99,0,0))},aim:{value:[...Array(LAMPS)].map(()=>new THREE.Vector4(0,-1,0,.5))},lampMat:{value:[...Array(LAMPS)].map(()=>new THREE.Matrix4)},shade:{value:shade.depthTexture},still3:{value:still3.depthTexture},folk:{value:folk.depthTexture},fixTex:{value:fixTex},cells:{value:cellTex},ground:{value:cellTex},groundAt:{value:new THREE.Vector4(0,0,0,0)},cellAt:{value:new THREE.Vector4(0,0,0,0)},time:{value:0},moon:{value:0},fill:{value:new THREE.Vector3(.35,.8,.45).normalize()},rim:{value:new THREE.Vector3(-.5,.45,-.7).normalize()},cell:{value:3.2}}
 const glsl=`precision highp float;precision highp int;
-${inks}uniform vec4 lamp[${LAMPS}],aim[${LAMPS}];uniform mat4 lampMat[${LAMPS}];uniform highp sampler2DShadow shade,still3,folk;uniform sampler2D fixTex,cells,ground;uniform vec4 cellAt,groundAt;uniform float time,cell;uniform vec3 fill,rim;
+${inks}uniform vec4 lamp[${LAMPS}],aim[${LAMPS}];uniform mat4 lampMat[${LAMPS}];uniform highp sampler2DShadow shade,still3,folk;uniform sampler2D fixTex,cells,ground;uniform vec4 cellAt,groundAt;uniform float time,cell,moon;uniform vec3 fill,rim;
 float h1(float n){n=fract(n*.1031);n*=n+33.33;n*=n+n;return fract(n);}float h2(vec2 p){return fract(sin(dot2(p))*43758.547);}
 float vnoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float n=i.x+i.y*57.+i.z*113.;return mix(mix(mix(h1(n),h1(n+1.),f.x),mix(h1(n+57.),h1(n+58.),f.x),f.y),mix(mix(h1(n+113.),h1(n+114.),f.x),mix(h1(n+170.),h1(n+171.),f.x),f.y),f.z);}
 // irregular printed dots: one per cell, pushed about, as large as the ink wants
@@ -26,6 +26,10 @@ float vnoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float n=i.x+i.y*
 float dots(vec2 px,float amount){vec2 g=px/cell,c=floor(g);amount*=.95;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 q=c+vec2(x,y),m=max(abs(g-q-.5)-.181,0.);if(dot(m,m)>amount*amount*1.45)continue;vec2 o=vec2(h2(q),h2(q+37.))*.36+.32;float r=.9+.3*h2(q+11.);if(length(g-q-o)/r<=amount)return 1.;}return 0.;}
 // printed dots that lie on the surface instead of on the glass, so they never crawl when the camera moves: two grids, the finer one fades in as you come closer.
 // seen too flat for a dot to be drawn whole, the edge is simply hard
+// a joint of a tiled surface: e = metres to the nearest joint each way, w = metres one pixel covers each way. Never thinner than a pixel, gone before the joints run together
+bool joint(vec2 e,vec2 w,float half_,vec2 size){vec2 h=max(vec2(half_),.55*w);return e.x<h.x&&w.x<size.x*.16||e.y<h.y&&w.y<size.y*.16;}
+// roofs of a street as steps, some with a chimney
+float roofs(float x){float i=floor(x/4.3),f=fract(x/4.3),h=1.5+2.3*h1(i+31.),c=.15+.55*h1(i+7.);return h+(f>c&&f<c+.10?.75:0.)+(h1(i+50.)>.6?.9*max(0.,1.-abs(f-.5)*2.):0.);}
 vec2 pq,pX,pY;void prime(vec2 q,vec2 X,vec2 Y){pq=q;pX=X;pY=Y;}
 float print(float a){if(a<=.02)return 0.;if(a>=.98)return 1.;vec2 X=pX,Y=pY;float s=sqrt(abs(X.x*Y.y-X.y*Y.x))+1e-7,m=max(length(X),length(Y)),l;if(s*cell<2.9*m)return step(.5,a);l=log2(s*cell*1.15);float e=fract(l),R=a*.74;vec2 p=mat2(.7071,.7071,-.7071,.7071)*pq/exp2(floor(l));return length(p-floor(p+.5))<R*(1.-e)||2.*length(p*.5-floor(p*.5+.5))<R*(1.+e)?1.:0.;}
 const vec2 tap[4]=vec2[4](vec2(-.75,-.35),vec2(.35,-.75),vec2(.75,.35),vec2(-.35,.75));
@@ -97,8 +101,8 @@ void main(){
  // where things stand on the floor, lean on a wall or two walls meet, no lamp gets in
  if(groundAt.z>0.)if(!(light<.01&&dark<.3)){float c=0.;if(n.y>.7&&abs(vp.y)<.02)c=smoothstep(.08,.36,textureLod(ground,(vp.xz-groundAt.xy)*groundAt.zw,0.).r);else if((k>=${KIND.wall}&&k<=${KIND.ceil}||k>=${KIND.plaster}&&k<=${KIND.stone})&&(abs(n.y)<.3||n.y<-.7))c=smoothstep(.15,.42,textureLod(ground,(vp.xz+n.xz*.26-groundAt.xy)*groundAt.zw,0.).g);if(c>0.){light=min(light,1.-c);raw=min(raw,1.-c);warm*=1.-c;dark*=1.-.75*c;}}
 #endif
- if(k==${KIND.skin}){dark+=.16;light=min(light,smoothstep(.50,.66,ao)*1.02);if(ao<.42)dark=0.;}float far=length(cameraPosition-vp);
- if(k==${KIND.floor}){vec2 q=vp.xz/.8;vec2 f=fract(q);bool odd=mod(floor(q.x)+floor(q.y),2.)>.5;float seam=min(min(f.x,1.-f.x),min(f.y,1.-f.y));dark=odd?.8:.2;if(odd&&light>.3)light=raw;if(!odd&&light>.62){k=${KIND.gold};float v=abs(vnoise(vec3(q*vec2(1.3,3.1)+floor(q)*9.+q.yx*1.1,1.))-.5);if(v<.013)light=0.,dark=.8;}if(seam<.012&&light>.5)light=0.,dark=.1;}
+ if(k==${KIND.skin}){dark+=.16;light=min(light,smoothstep(.50,.66,ao)*1.02);if(ao<.42)dark=0.;}float far=length(cameraPosition-vp);vec2 foot=abs(pX)+abs(pY);
+ if(k==${KIND.floor}){vec2 q=vp.xz/.8;vec2 f=fract(q);bool odd=mod(floor(q.x)+floor(q.y),2.)>.5;dark=odd?.8:.2;if(odd&&light>.3)light=raw;if(!odd&&light>.62){k=${KIND.gold};if(h2(floor(q))>.72){float v=abs(vnoise(vec3(q*vec2(1.3,3.1)+floor(q)*9.+q.yx*1.1,1.))-.5);if(v<.013)light=0.,dark=.8;}}if(joint(min(f,1.-f)*.8,foot,.006,vec2(.8))&&light>.5)light=0.,dark=.1;}
  if(k==${KIND.wood}){float g=vnoise(vec3(vp.x*3.+vp.y*30.,vp.y*3.,vp.z*30.));if(abs(g-.5)<.05)dark-=.2;}
  if(k==${KIND.beam}&&light>.5&&vp.y<.01){float g=vnoise(vec3(vp.x*2.6,1.,vp.z*92.));if(abs(g-.5)<.028&&vnoise(vec3(vp.x*5.,4.,vp.z*20.))>.42)k=${KIND.gold},light=0.,dark=.8;}
  if(own==1&&k==${KIND.glow})k=${KIND.trim};
@@ -106,12 +110,12 @@ void main(){
   if(k==${KIND.tile}){vec2 g=q/(flat_?.2:.15);vec2 f=abs(fract(g)-.5);if(flat_&&mod(floor(g.x)+floor(g.y),2.)>.5){k=${KIND.lino};}if(far<8.&&max(f.x,f.y)>.5-lineW/(flat_?.4:.3))cutL=1.;}
   else if(k==${KIND.brick}){float r=floor(q.y/.1);vec2 g=vec2(q.x/.3+mod(r,2.)*.5,q.y/.1),f=fract(g);float id=h2(floor(g)+3.);if(far<24.){float w=min(far,11.);if(min(f.y,1.-f.y)<.07+.012*w||min(f.x,1.-f.x)<.025+.004*w)cutL=1.;else if(id>.86)dark=.2,light=min(light,.42);}}
   else if(k==${KIND.plate}){vec2 g=q/vec2(1.24,flat_?1.24:.9),f=fract(g)-.5,e=(.5-abs(f))*vec2(1.24,flat_?1.24:.9);if(min(e.x,e.y)<lineW*1.3)cutL=1.;else if(far<9.){vec2 v=(fract(q/.155)-.5)*.155;if(min(e.x,e.y)<.09&&min(e.x,e.y)>.03&&length(vec2(e.x<e.y?e.x-.06:v.x,e.x<e.y?v.y:e.y-.06))<.013)cutL=.6;if(flat_&&abs(fract((q.x+q.y)*7.)-.5)>.42&&fract(q.x*3.)>.5&&min(e.x,e.y)>.12)cutL=.6;}}
-  else if(k==${KIND.stone}){float r=floor(q.y/.55);vec2 g=vec2(q.x/1.1+mod(r,2.)*.5,q.y/.55),f=fract(g);vec2 e=min(f,1.-f)*vec2(1.1,.55);if(min(e.x,e.y)<.012+lineW)cutL=1.;else if(vnoise(vec3(q*5.,2.))>.80)light=min(light,.44);}
-  else if(k==${KIND.boards}){float r=floor(q.x/.17);float z=q.y/2.1+h1(r+4.);vec2 f=vec2(fract(q.x/.17),fract(z));float id=h2(vec2(r,floor(z)));if(far<13.&&(min(f.x,1.-f.x)<lineW*3.4||min(f.y,1.-f.y)<.0022))cutL=1.;else{if(id>.72)light=min(light,.62);float g=vnoise(vec3(q.x*26.,q.y*1.7,id*30.));if(far<7.&&id>.45&&abs(g-.5)<.028)cutL=.5;}if(id<.16&&light>.6)k=${KIND.gold},light=light;}
+  else if(k==${KIND.stone}){float r=floor(q.y/.55);vec2 g=vec2(q.x/1.1+mod(r,2.)*.5,q.y/.55),f=fract(g);vec2 e=min(f,1.-f)*vec2(1.1,.55);if(min(e.x,e.y)<.012+lineW)cutL=1.;else if(vnoise(vec3(q*5.,2.))>.91)light=min(light,.44);if(moon>.5&&light<.28&&n.z>.7&&abs(vp.z-${MAP.h.toFixed(1)})<1.){float x=vp.x-vp.y*.55;if(vp.y>roofs(x)){k=${KIND.sea};light=1.;dark=.8;}}}
+  else if(k==${KIND.boards}){float r=floor(q.x/.17);float z=q.y/2.1+h1(r+4.);vec2 f=vec2(fract(q.x/.17),fract(z));float id=h2(vec2(r,floor(z)));if(joint(min(f,1.-f)*vec2(.17,2.1),foot,.004,vec2(.17,2.1)))cutL=1.;else{if(id>.72)light=min(light,.62);float g=vnoise(vec3(q.x*26.,q.y*1.7,id*30.));if(far<7.&&id>.45&&abs(g-.5)<.028)cutL=.5;}if(id<.16&&light>.6)k=${KIND.gold},light=light;}
   else if(k==${KIND.concrete}||k==${KIND.asphalt}){vec2 f=abs(fract(q/2.4)-.5);if(k==${KIND.concrete}&&max(f.x,f.y)>.496)cutL=1.;float g=vnoise(vec3(q*9.,1.));if(far<9.&&vnoise(vec3(q*31.,5.))>.955)cutL=.6;if(g>.88)light=min(light,.40);}
   else if(k==${KIND.lino}){vec2 g=q/.6,f=abs(fract(g)-.5);if(mod(floor(g.x)+floor(g.y),2.)>.5)k=${KIND.trim};if(far<14.&&max(f.x,f.y)>.5-lineW*.8)cutL=1.;}
-  else if(k==${KIND.carpet}){vec2 g=q/.5,f=abs(fract(g)-.5);float a=f.x+f.y;if(far<13.&&(abs(a-.36)<.022||a<.07))light=0.,dark=.0,k=${KIND.gold},light=light;}
-  else if(k==${KIND.paving}){vec2 g=vec2(q.x/.9+mod(floor(q.y/.8),2.)*.5,q.y/.8),f=fract(g);vec2 e=min(f,1.-f)*vec2(.9,.8);if(min(e.x,e.y)<lineW*1.5)cutL=1.;else if(h2(floor(g))>.8)light=min(light,.5);}
+  else if(k==${KIND.carpet}){vec2 g=q/vec2(1.)+vec2(0.,mod(floor(q.x),2.)*.5),f=abs(fract(g)-.5);float a=f.x+f.y,w=max(foot.x,foot.y);if(w<.035&&(abs(a-.34)<max(.016,w*.6)||a<.06))light=0.,dark=.0,k=${KIND.gold},light=light;}
+  else if(k==${KIND.paving}){vec2 g=vec2(q.x/.9+mod(floor(q.y/.8),2.)*.5,q.y/.8),f=fract(g);vec2 e=min(f,1.-f)*vec2(.9,.8);if(joint(e,foot,.008,vec2(.9,.8)))cutL=1.;else if(h2(floor(g))>.8)light=min(light,.5);}
   else if(k==${KIND.city}){if(own==2){k=${KIND.sea};light=n.x>.5||n.z>.5?0.:1.;dark=.9;}vec2 g=q/vec2(1.9,2.9),f=fract(g)-.5;vec2 e=vec2(abs(f.x)*1.9,abs(f.y)*2.9);if(q.y>.6&&e.x<.5&&e.y<.85){bool on=own<2&&h2(floor(g)+7.)>.80;if(e.x>.44||e.y>.79||e.x<.025||abs(f.y*2.9-.1)<.025)cutL=1.;else k=on?${KIND.beam}:own==2?(f.y>.02&&h2(floor(g)+3.)>.35?${KIND.cream}:${KIND.teal}):${KIND.night},light=1.,dark=1.;}else if(abs(f.y*2.9+1.0)<.05&&e.x<.62)light=1.;}
   if(cutL>0.){dark=light<.3&&dark>.5?.1:.8;light=0.;}}
 #ifdef RELIEF
@@ -125,7 +129,7 @@ void main(){
  int t=k==${KIND.paper}?0:toneOf(light,dark);vec3 c=ink[k*3+t];bool crest=t==0&&warm>.5,form=t==1&&dark>.86;
 #else
  // the dots are looked up once per pixel, for the one edge that matters there
- bool up=light>.5,mid=!up&&light>.284,hit=print(up?(warm-.1)/.8:mid?(light-.28)/.22:(dark-.40)*10.)>.5;
+ bool up=light>.5,mid=!up&&light>.284,hit=print(up?(warm-.3)/.4:mid?(light-.36)/.14:(dark-.40)*10.)>.5;
  int t=k==${KIND.paper}||up||mid&&hit?0:mid?(dark>.45?1:2):hit?1:2;vec3 c=up&&hit&&k!=${KIND.paper}?hot[k]:ink[k*3+t];
 #endif
 #ifdef LIT
@@ -182,17 +186,25 @@ let sheet,lined
 const FINE=!!renderer.getContext().getExtension('EXT_texture_norm16');renderer.getContext().RGBA16=0x805B
 const full=new THREE.Mesh(new THREE.PlaneGeometry(2,2)),flat=new THREE.Scene,flatCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);full.frustumCulled=false;flat.add(full)
 const passV='out vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}'
-const lineMat=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,depthTest:false,depthWrite:false,uniforms:{pic:{value:null},deep:{value:null},px:{value:new THREE.Vector2},near:{value:.05},far:{value:120},fat:{value:1},waver:{value:null}},vertexShader:passV,fragmentShader:`precision highp float;in vec2 u;out vec4 o;uniform highp sampler2D pic;uniform sampler2D deep,waver;uniform vec2 px;uniform float near,far,fat;${inks}
+const lineMat=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,depthTest:false,depthWrite:false,uniforms:{pic:{value:null},deep:{value:null},px:{value:new THREE.Vector2},near:{value:.05},far:{value:120},fat:{value:1},waver:{value:null},night:{value:0},gaze:{value:new THREE.Matrix3}},vertexShader:passV,fragmentShader:`precision highp float;in vec2 u;out vec4 o;uniform highp sampler2D pic;uniform sampler2D deep,waver;uniform vec2 px;uniform float near,far,fat,night;uniform mat3 gaze;${inks}
+float h2(vec2 p){return fract(sin(p.x*127.1+p.y*311.7)*43758.547);}
+// strips of cloud with round ends, one row of them every step of height
+float cloud(vec2 p){float r=0.;for(int k=0;k<3;k++){float y=.20+float(k)*.085,x=p.x/.9+float(k)*.37,i=floor(x),w=.16+.2*h2(vec2(i,float(k)+3.)),c=.5+(h2(vec2(i,float(k)+9.))-.5)*.3;if(h2(vec2(i,float(k)+20.))<.45)continue;for(int s=0;s<2;s++){vec2 q=vec2((x-i-c)*.9-(s==0?0.:.07),p.y-y-(s==0?0.:.021)),h=vec2(w*(s==0?.9:.5),.0);q.x=max(abs(q.x)-h.x,0.);if(length(q)<.0125)r=1.;}}return r;}
+vec3 skyAt(vec2 u){vec3 v=normalize(gaze*vec3(u*2.-1.,1.)),m=normalize(vec3(.36,.30,-.94));vec3 c=ink[${KIND.night}*3+2];if(v.y<.02)return c;vec2 p=vec2(atan(v.x,-v.z),asin(v.y));
+ float a=acos(clamp(dot(v,m),-1.,1.));bool on=cloud(p)>.5;
+ if(a<.105){c=ink[${KIND.cream}*3];if(acos(clamp(dot(v,normalize(m+vec3(-.030,.022,0.))),-1.,1.))>.105)c=ink[${KIND.cream}*3+1];if(on)c=ink[${KIND.teal}*3+1];return c;}
+ if(on)return ink[${KIND.teal}*3+1];
+ vec2 g=p*vec2(13.*cos(p.y),13.),i=floor(g);if(h2(i+5.)>.80&&length(g-i-.25-.5*vec2(h2(i),h2(i+40.)))<.022+.03*h2(i+70.))c=ink[${KIND.cream}*3+1];return c;}
 vec4 inkAt(vec2 p){uvec4 q=uvec4(texture(pic,p)*65535.+.5);return vec4(q.r&255u,q.r>>8,q.g&255u,q.g>>8)/255.;}vec3 wayAt(vec2 p){uvec4 q=uvec4(texture(pic,p)*65535.+.5);return vec3(q.b&255u,q.b>>8,q.a&255u)/255.;}bool body(vec2 p){return uint(texture(pic,p).a*65535.+.5)>255u;}float lum(vec3 c){return dot(c,vec3(.3,.6,.1));}
 float z(vec2 p){float d=texture(deep,p).r;if(d<.1)d*=10.;return near*far/(far-d*(far-near));}
 void main(){vec2 q=u+(texelFetch(waver,ivec2(gl_FragCoord.xy),0).rg-.5)*px*.6*fat; // the knife is never quite steady
- uvec4 Q_=uvec4(texture(pic,q)*65535.+.5);vec4 c=vec4(Q_.r&255u,Q_.r>>8,Q_.g&255u,Q_.g>>8)/255.;vec2 e=px*fat*.9;float d=z(q),i=1./d;bool who=Q_.a>255u;o=vec4(c.rgb,who?0.:1.);
+ uvec4 Q_=uvec4(texture(pic,q)*65535.+.5);vec4 c=vec4(Q_.r&255u,Q_.r>>8,Q_.g&255u,Q_.g>>8)/255.;vec2 e=px*fat*.9;float d=z(q),i=1./d;bool who=Q_.a>255u;o=vec4(c.rgb,who?0.:1.);if(night>.5&&d>=50.&&texture(deep,q).r>=1.){o.rgb=skyAt(q);return;}
  // a narrow edge of light on the lamp's side of people, and a dark one on the other, only where they would melt into what is behind them
- if(who&&d<30.){float w=fat*clamp(7./d,1.1,2.6),l=lum(c.rgb);for(int s=0;s<2;s++){vec2 b=q+(s==0?vec2(-.66,.75):vec2(.9,.1))*w*px;if(body(b)||z(b)<d+.25)continue;float m=lum(inkAt(b).rgb);if(abs(m-l)>.26)continue;if(s==0&&m<.42){o.rgb=l>.30?ink[${KIND.cream}*3]:hot[${KIND.sea}];return;}if(m>=.42){o.rgb=ink[${KIND.teal}*3+1];return;}}}
+ if(who&&d<30.){float w=fat*clamp(7./d,1.1,2.6),l=lum(c.rgb);for(int s=0;s<2;s++){vec2 b=q+(s==0?vec2(-.66,.75):vec2(.9,.1))*w*px;if(z(b)<d+.25)continue;float m=lum(inkAt(b).rgb);if(abs(m-l)>.26)continue;if(s==0&&m<.42){o.rgb=l>.30?ink[${KIND.cream}*3]:hot[${KIND.sea}];return;}if(m>=.42){o.rgb=ink[${KIND.teal}*3+1];return;}}}
  if(d>=50.||abs(c.a*64.-${KIND.beam+1}.)<.5)return;
  float step_=max(abs(1./z(q+vec2(e.x,0.))+1./z(q-vec2(e.x,0.))-2.*i),abs(1./z(q+vec2(0.,e.y))+1./z(q-vec2(0.,e.y))-2.*i))*d;
  float turn=0.;if(d<16.&&step_<.05)turn=max(length(wayAt(q+vec2(e.x,0.))-wayAt(q-vec2(e.x,0.))),length(wayAt(q+vec2(0.,e.y))-wayAt(q-vec2(0.,e.y))));
- float line=max(smoothstep(.02,.05,step_),smoothstep(.42,.7,turn)*(1.-smoothstep(9.,16.,d)));if(line<=0.)return;
+ float line=max(smoothstep(.02,.05,step_),smoothstep(.50,.78,turn)*(1.-smoothstep(8.,14.,d)));if(line<=0.)return;
  vec4 A=inkAt(q+vec2(e.x,0.)),B=inkAt(q-vec2(e.x,0.)),C=inkAt(q+vec2(0.,e.y)),D=inkAt(q-vec2(0.,e.y));float same=1.-smoothstep(.10,.22,max(max(length(A.rgb-c.rgb),length(B.rgb-c.rgb)),max(length(C.rgb-c.rgb),length(D.rgb-c.rgb))));
  line*=same*(1.-smoothstep(24.,50.,d));
  float lum=dot(c.rgb,vec3(.3,.6,.1));vec3 pen=lum>.42?ink[1*3]:lum>.17?ink[0*3+1]:lum>.10?ink[2*3]:ink[1*3+0];
@@ -217,7 +229,7 @@ void main(){vec4 m4=texture(pic,u);float bare=m4.a;vec3 m=m4.rgb,nw=texture(pic,
  o=vec4(col,1.);}`})
 const grainMat=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,depthTest:false,depthWrite:false,uniforms:{px:printMat.uniforms.px,fat:printMat.uniforms.fat},vertexShader:passV,fragmentShader:`precision highp float;in vec2 u;out vec4 o;uniform vec2 px;uniform float fat;
 float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*97.13);}float soft(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+1.),f.x),f.y);}
-void main(){vec2 g=u/px/fat;float patchy=soft(g*.018)*.6+soft(g*.06)*.4,n=h2(floor(g*.8)+5.);o=vec4(h2(floor(g)+17.),soft(g*.9),step(.9955-.004*patchy,n),step(.988-.010*patchy,n));}`})
+void main(){vec2 g=u/px/fat;float patchy=soft(g*.018)*.6+soft(g*.06)*.4,n=h2(floor(g*.8)+5.);o=vec4(h2(floor(g)+17.),soft(g*.9),step(.9975-.003*patchy,n),step(.994-.006*patchy,n));}`})
 const waverMat=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,depthTest:false,depthWrite:false,uniforms:{px:printMat.uniforms.px},vertexShader:passV,fragmentShader:'precision highp float;in vec2 u;out vec4 o;uniform vec2 px;float h2(vec2 p){return fract(sin(p.x*127.1+p.y*311.7)*43758.547);}float soft(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+1.),f.x),f.y);}void main(){vec2 g=u/px;o=vec4(soft(g*.11),soft(g*.11+91.),0.,1.);}'})
 let paperGrain=null,waver=null;function bakeGrain(){waverMat.uniforms.px.value=grainMat.uniforms.px.value=printMat.uniforms.px.value;const t=renderer.getRenderTarget();full.material=waverMat;renderer.setRenderTarget(waver);renderer.render(flat,flatCam);lineMat.uniforms.waver.value=waver.texture;full.material=grainMat;renderer.setRenderTarget(paperGrain);renderer.render(flat,flatCam);renderer.setRenderTarget(t);printMat.uniforms.grain.value=paperGrain.texture}
 let sharp=1
@@ -266,7 +278,7 @@ const PANE_M=new THREE.Matrix4,paneSame=()=>{if(!BANK.visible||!paneM)return fal
 const SKYBITS=new Float32Array(4);let folkLamps=null;const sky=new THREE.Color(INK.coal).setHex(INK.coal,THREE.LinearSRGBColorSpace)
 // rooms out of sight are placed when somebody looks, or when a lamp is drawn that reaches them (around)
 function placeAll(){for(const o of scene.children)if(o===HEIST){if(o.visible)for(const g of o.children)g.visible&&g.updateMatrixWorld()}else if(o!==BANK)o.updateMatrixWorld();else if(o.visible)for(const g of o.children)if(g.visible||!g.both&&!(g.name in ROOM)){g.updateMatrixWorld();g.late=false}else g.late=true}
-function draw(){placeAll();scene.matrixWorldAutoUpdate=false;{const on=U.cellAt.value.z>0;if(on&&footing.old)drawGround();U.groundAt.value.w=on?1/(WORLD.z1-WORLD.z0):0;U.groundAt.value.z=on?1/(WORLD.x1-WORLD.x0):0;const o=footing.gone;if(on&&o&&Math.hypot(o.o.position.x-o.x,o.o.position.z-o.z)+o.o.position.y>.15){footing.gone=null;wipeGround(o)}}drawShadows(folkLamps);paneOn=paneSame();lod();renderer.setRenderTarget(sheet);renderer.clear(false,true,true);{const [a,b,c]=[sky.r,sky.g,sky.b].map(v=>Math.round(v*255));SKYBITS.set([(a+b*256)/65535,(c+255*256)/65535,(a+b*256)/65535,c/65535]);renderer.state.buffers.color.setMask(true);renderer.getContext().clearBufferfv(6144,0,SKYBITS)}renderer.render(scene,camera);paneOn=false;scene.matrixWorldAutoUpdate=true;full.material=lineMat;lineMat.uniforms.near.value=camera.near;lineMat.uniforms.far.value=camera.far;renderer.setRenderTarget(lined);renderer.render(flat,flatCam);full.material=printMat;renderer.setRenderTarget(null);renderer.render(flat,flatCam);if(typeof focus!=='undefined'&&focus.k)renderer.render(focus.scene,camera)}
+function draw(){placeAll();scene.matrixWorldAutoUpdate=false;{const on=U.cellAt.value.z>0;if(on&&footing.old)drawGround();U.groundAt.value.w=on?1/(WORLD.z1-WORLD.z0):0;U.groundAt.value.z=on?1/(WORLD.x1-WORLD.x0):0;const o=footing.gone;if(on&&o&&Math.hypot(o.o.position.x-o.x,o.o.position.z-o.z)+o.o.position.y>.15){footing.gone=null;wipeGround(o)}}drawShadows(folkLamps);paneOn=paneSame();lod();renderer.setRenderTarget(sheet);renderer.clear(false,true,true);{const [a,b,c]=[sky.r,sky.g,sky.b].map(v=>Math.round(v*255));SKYBITS.set([(a+b*256)/65535,(c+255*256)/65535,(a+b*256)/65535,c/65535]);renderer.state.buffers.color.setMask(true);renderer.getContext().clearBufferfv(6144,0,SKYBITS)}renderer.render(scene,camera);paneOn=false;scene.matrixWorldAutoUpdate=true;full.material=lineMat;{const t=Math.tan(camera.fov*Math.PI/360)/camera.zoom,e=camera.matrixWorld.elements,a=t*camera.aspect;U.moon.value=lineMat.uniforms.night.value=BANK.visible&&BANK.night?1:0;lineMat.uniforms.gaze.value.set(e[0]*a,e[4]*t,-e[8],e[1]*a,e[5]*t,-e[9],e[2]*a,e[6]*t,-e[10])}lineMat.uniforms.near.value=camera.near;lineMat.uniforms.far.value=camera.far;renderer.setRenderTarget(lined);renderer.render(flat,flatCam);full.material=printMat;renderer.setRenderTarget(null);renderer.render(flat,flatCam);if(typeof focus!=='undefined'&&focus.k)renderer.render(focus.scene,camera)}
 
 // ---- sculpted models
 const shapes={},bytes=s=>s instanceof ArrayBuffer?s:Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer
