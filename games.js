@@ -15,7 +15,7 @@ const games = [
     text: ['Freeze time, line up your hits, then let go and watch them all land at once.', 'Twelve waves of clockwork beasts stand between you and the end of the clock.'],
     keys: [['WASD', 'Move'], ['Mouse', 'Aim and fire'], ['Right click', 'Freeze, again to release'], ['Space', 'Dash']],
     cover: 'time-breaker.png', sets: { graphics: 1, volume: .45, shake: 1 } },
-  { id: 'off-plan', title: 'Off Plan', genre: 'Third-person heist', glow: '#8a5a12', updated: '2027-01-03.3', news: 'Keys on the screen, bodies dragged properly, paint thrown at cameras, disguise with quiet or loud, bags that weigh what is in them, and a crew with bags, seats and sense.',
+  { id: 'off-plan', title: 'Off Plan', genre: 'Third-person heist', glow: '#8a5a12', updated: '2027-01-03.4', news: 'Your partners never open fire on people who do not know you.',
     text: ['Plan the job at the big table and draw your way in. Then walk it for real: find the keys, crack the vault, fill the bags, and get them to the truck.', 'Spend the money on better gear, or on finding out what the guards do. Go in quietly, or be ready for the police.'],
     keys: [['WASD', 'Move'], ['Shift', 'Run'], ['C', 'Sneak'], ['Space', 'Take cover'], ['Q', 'Take down'], ['E', 'Use, grab, take'], ['Right mouse', 'Aim'], ['Left mouse', 'Draw the plan, shoot'], ['R', 'Reload'], ['F', 'Everybody down'], ['G', 'Drop a bag'], ['T', 'Throw a coin'], ['Z', 'Throw smoke'], ['3', 'Your own trick'], ['1, 2', 'Orders for your crew']],
     cover: 'off-plan.webp', sets: { graphics: 1, volume: .8, music: .6, mouse: 1, shake: 1, invert: false }, size: 8817622 }

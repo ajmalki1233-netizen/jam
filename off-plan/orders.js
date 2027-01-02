@@ -49,7 +49,11 @@ function down_(a,g){heist.loud=true;raise(2);g.sawMate=true;g.seen=true;g.from=a
 const guarded=g=>mates.some(a=>a.order==='crowd'&&able(a)&&a.held?.has(g)&&far2(a.at,g.at)<30&&Math.abs(a.at.y-g.at.y)<1)
 // whoever is after them, and when told to watch, hold or take somebody out also who is only looking
 // who only stays close never starts it: he shoots back once one of the two has been shot at
-function foeFor(a){if(a.order==='follow'&&!(heist.loud&&(thief.calm<7||a.calm<7)))return null;const f=foeOf(a);if(f||!heist.loud||!['watch','hold','take'].includes(a.order))return f;return a.order==='take'?a.goalOf&&prey(a.goalOf)&&far2(a.goalOf.at,a.at)<16&&clearLine(V(a.at.x,a.at.y+1.4,a.at.z),V(a.goalOf.at.x,a.goalOf.at.y+1.3,a.goalOf.at.z))?a.goalOf:null:folks.find(g=>armed(g)&&awake(g)&&!g.gone&&g.state==='search'&&far2(g.at,a.at)<13&&clearLine(V(a.at.x,a.at.y+1.4,a.at.z),V(g.at.x,g.at.y+1.3,g.at.z)))||null}
+function foeFor(a){const shotAt=heist.loud&&(thief.calm<7||a.calm<7);if(a.order==='follow'&&!shotAt)return null
+ // told to take somebody out while the shooting is on: that one
+ if(a.order==='take'&&heist.loud&&a.goalOf&&prey(a.goalOf)&&shotAt&&far2(a.goalOf.at,a.at)<16&&clearLine(V(a.at.x,a.at.y+1.4,a.at.z),V(a.goalOf.at.x,a.goalOf.at.y+1.3,a.goalOf.at.z)))return a.goalOf
+ // nobody is shot for standing there or looking round: only who is after one of us, and knows it is us
+ const f=foeOf(a);return f&&(shotAt||f.sawMate||f.eyes&&f.saw===lookNow())?f:null}
 const doOrder=(a,dt,t)=>({watch:watchBack,hold:holdSpot,crowd:holdCrowd,loot:dutchWork,take:veraWork})[a.order]?.(a,dt,t),busyMate=a=>['loot','take','crowd'].includes(a.order)
 // ---- the wheel: the partner in the middle, seven slips of paper round them
 const wheel=(()=>{const s=document.createElement('style');s.textContent=`#orders{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:0;visibility:hidden;font-family:Cut,sans-serif;color:#14171a;transition:opacity .09s,visibility 0s .09s}#orders.on{opacity:1;visibility:visible;transition:opacity .09s}#orders .who{position:absolute;left:50%;top:50%;width:25vh;height:25vh;margin:-12.5vh 0 0 -12.5vh;filter:drop-shadow(.5vh .6vh 0 #0b0d0eb8)}#orders .who svg{width:100%;height:100%;overflow:visible}#orders .who b{position:absolute;left:50%;bottom:-1.4vh;transform:translateX(-50%) rotate(-2deg);background:#f2ae1d;font:900 3.4vh/1 Cut;padding:.5vh 1.8vh .7vh;clip-path:polygon(0 8%,52% 0,100% 6%,97% 52%,100% 94%,46% 100%,2% 93%)}
