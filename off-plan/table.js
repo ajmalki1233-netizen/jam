@@ -1,5 +1,5 @@
 'use strict'
-// The planning table: the sheet, and the pen that points at it. Intel is not on it: see focus.js. Paper metres = plan metres * PS.
+// The planning table: the sheet, and a head that moves with the mouse, so that things on the table shift against each other. The stamp starts the job. Intel is not on it: see focus.js. Paper metres = plan metres * PS.
 const PS=.90/SHEET.span,SHX=SHEET.x0+SHEET.span/2,SHZ=SHEET.z0+SHEET.span*SHEET.H/SHEET.W/2,TOP=new THREE.Group,WALL=new THREE.Group,paperOf=(f,x,z,y=.0012)=>V((x-SHEETAT[f][0]-SHX)*PS,y+f*PILE,(z-SHEETAT[f][1]-SHZ)*PS),onPaper=(x,z,y)=>paperOf(plan.floor,x,z,y),fromPaper=v=>[v.x/PS+SHX+SHEETAT[plan.floor][0],v.z/PS+SHZ+SHEETAT[plan.floor][1]],PILE=.0035 // one sheet lies this much above the other
 scene.add(TOP);WALL.position.set(0,0,-.47);WALL.rotation.x=-.52;TOP.add(WALL);TOP.visible=false
 // ---- walking map: cells of a quarter metre, dearer near walls so a route keeps to the middle
@@ -37,8 +37,6 @@ function faces(){const hx=n=>'#'+INK[n].toString(16).padStart(6,'0'),list=[[0,-.
   const x1=new THREE.CanvasTexture(c);x1.colorSpace=THREE.NoColorSpace;x1.anisotropy=8;const p=new THREE.PlaneGeometry(.150,.1875,8,10),a=p.attributes.position;for(let i=0;i<a.count;i++){const u=a.getX(i)/.15,v=a.getY(i)/.1875;a.setZ(i,.004+.012*Math.max(0,-v+.1)**2+.004*u*u*(v<0?1:.3))}p.computeVertexNormals();const m=flatThing(p,'paper',paperMat(x1));m.position.set(x,y,.006);m.scale.setScalar(1.16);m.rotation.set(0,0,tilt);WALL.add(m);const q=set('pin',x+.004,y+.094,.014,0,1.35);WALL.add(q)}
  // red thread from pin to pin, a little slack
  const th=(a,b)=>{const p=[];for(let i=0;i<=10;i++){const t=i/10;p.push(V(lerp(a[0],b[0],t),lerp(a[1],b[1],t)-.012*4*t*(1-t),-(-.034)+.004*Math.sin(t*3.14)))}WALL.add(flatThing(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p),20,.0021,6),'route'))};const pinOf=i=>[list[i][1]+.004,list[i][2]+.094];th(pinOf(0),pinOf(1));th(pinOf(1),[list[2][1]-.074,list[2][2]-.045]);th([list[1][1]+.074,list[1][2]-.01],pinOf(2));th(pinOf(2),pinOf(3));for(const l of lamps)l.fresh=false}
-// ---- the pen
-const penHand=new THREE.Group;{const m=thing('penhand',inkMaterial({relief:true}));penHand.add(m);const b=V(.05,-.045,.52),a=V(.012,-.006,.085),d=b.clone().sub(a).normalize(),c=new THREE.CylinderGeometry(.075,.066,.7,24,1,true);c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0,1,0),d));const q=shape('penhand').boundingBox,e=flatThing(c,'teal',inkMaterial({plain:true,relief:true}));e.position.set(lerp(q.min.x,q.max.x,.62)/4000,(q.min.y+.3*(q.max.y-q.min.y))/4000,q.max.z/4000).addScaledVector(d,.27);penHand.add(e)}TOP.add(penHand)
 const sealMesh=set('seal',0,-1,0,.4,1);sealMesh.visible=false;const SEAL=V(.375,.002,.235)
 const ringMark=(()=>{const g=new THREE.RingGeometry(.0085,.0112,40);g.rotateX(-Math.PI/2);const m=flatThing(g,'route');m.layers.set(2);m.position.copy(onPaper(...PLAN.start,.002));TOP.add(m);return m})()
 // ---- one sheet for each floor: a hand lays the next one on top, and takes it off again
@@ -61,20 +59,22 @@ const TABLECAM={pos:V(0,.95,.42),to:V(0,0,-.117),fov:50}
 const WIDE=SHEET.span>60,CLOSE=Math.max(1,SHEET.span/50),NEAREST=Math.max(1.8,SHEET.span/26),view={z:1,want:1,x:0,z_:0,X:0,Z:0,far:+WIDE,own:false,away:false}
 const papX=x=>(x-SHX)*PS,papZ=z=>(z-SHZ)*PS,sheetOf=(f,x,z)=>[papX(x-SHEETAT[f][0]),papZ(z-SHEETAT[f][1])]
 const HEAD_AT=TABLECAM.pos.clone().sub(TABLECAM.to),eyeWay=V()
+// the head goes a little where the mouse goes and keeps its eyes on the plan
+const sway={x:0,y:0},SWAY=[.115,.075],eyeTurn=new THREE.Quaternion,turnM=new THREE.Matrix4,swayFrom=V(),NORTH=V(0,0,-1) // the sheet stays straight, only the depth moves
+function swayFrame(dt){sway.x=near(sway.x,still?0:mouse.x,5,dt);sway.y=near(sway.y,still?0:mouse.y,5,dt);turnM.lookAt(swayFrom.copy(TABLECAM.pos).add(V(sway.x*SWAY[0],0,-sway.y*SWAY[1])),TABLECAM.to,NORTH);eyeTurn.setFromRotationMatrix(turnM)}
 // from the point looked at to where the mouse meets the paper, as it would be without leaning in. Everything here shrinks with 1/z
-function armOf(m){eyeWay.set(m.x,m.y,.5).unproject(camera).sub(camera.position).normalize();const k=Math.min(4,HEAD_AT.y/Math.max(.05,-eyeWay.y));return[eyeWay.x*k+mouse.x*.012,HEAD_AT.z+eyeWay.z*k-mouse.y*.01]}
+function armOf(m){eyeWay.set(m.x,m.y,.5).unproject(camera).sub(camera.position).normalize();const k=Math.min(4,HEAD_AT.y/Math.max(.05,-eyeWay.y));return[eyeWay.x*k+sway.x*SWAY[0],HEAD_AT.z+eyeWay.z*k-sway.y*SWAY[1]]}
 const lookAtPlan=(x,z)=>{const s=1-1/view.z,c=TABLECAM.to;return[clamp(x,c.x+(papX(FAR[0])-c.x)*s,c.x+(papX(FAR[2])-c.x)*s),clamp(z,c.z+(papZ(FAR[1])-c.z)*s,c.z+(papZ(FAR[3])-c.z)*s)]}
 const leanTo=z=>view.want=clamp(z,1,NEAREST)
-function viewFrame(dt){const v=view,c=TABLECAM,flip=plan.flip||plan.want!==plan.floor;if(flip&&!plan.sealed&&v.z>1.01)v.away=true // the head comes up while a sheet is laid, then goes back to the same spot
+function viewFrame(dt){swayFrame(dt);const v=view,c=TABLECAM,flip=plan.flip||plan.want!==plan.floor;if(flip&&!plan.sealed&&v.z>1.01)v.away=true // the head comes up while a sheet is laid, then goes back to the same spot
  const to=plan.sealed||flip?1:v.want;let z=near(v.z,to,plan.sealed||v.away?12:8,dt);if(Math.abs(z-to)<(v.away?.012:.004)*to)z=to
  const a=armOf(mouse);if(!v.away){v.X+=a[0]*(1/v.z-1/z);v.Z+=a[1]*(1/v.z-1/z)}v.z=z
  if(!flip&&!plan.sealed&&!v.away){const k=dt*.95/z,K=(...l)=>l.some(n=>keys[n])?1:0;v.X+=k*(K('KeyD','ArrowRight')-K('KeyA','ArrowLeft'));v.Z+=k*(K('KeyS','ArrowDown')-K('KeyW','ArrowUp'))}
  const [x,y]=lookAtPlan(v.X,v.Z);if(!v.away&&!flip&&z===to||plan.pan)v.X=x,v.Z=y;if(!flip&&z===to)v.away=false
- camera.position.set(x+(HEAD_AT.x+mouse.x*.012)/z,c.to.y+HEAD_AT.y/z,y+(HEAD_AT.z-mouse.y*.01)/z);camera.quaternion.copy(eyeTurn);v.x=x;v.z_=y
+ camera.position.set(x+(HEAD_AT.x+sway.x*SWAY[0])/z,c.to.y+HEAD_AT.y/z,y+(HEAD_AT.z-sway.y*SWAY[1])/z);camera.quaternion.copy(eyeTurn);v.x=x;v.z_=y
  const l=lamps[0],s=1-1/z;if(l){l.to.set(lerp(0,x,s),0,lerp(.06,y,s));l.angle=lerp(1.12,Math.atan(1.35/z),s);l.dir=null} // a narrower lamp keeps the hand's shadow sharp
  if(WIDE){const far=+(z<CLOSE*.62);v.far=v.far<far?Math.min(far,v.far+dt*4):Math.max(far,v.far-dt*4);for(const s of sheets)s.m.material.uniforms.fade.value=v.far}
  nameFrame(dt);keyFrame()}
-const eyeTurn=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(TABLECAM.pos,TABLECAM.to,V(0,1,0)))
 // dragging the paper about with the other button
 function panBy(from,to){const a=armOf(from),b=armOf(to);view.X+=(a[0]-b[0])/view.z;view.Z+=(a[1]-b[1])/view.z}
 // ---- the names: tags of paper, always the same size to the eye. The goal and the way in come first, then the largest rooms; what does not fit waits until you lean in
@@ -100,6 +100,7 @@ const keyBox=document.querySelector('#key')
 function keyFrame(){if(keyBox.dataset.f!==String(plan.floor)){keyBox.dataset.f=plan.floor;for(const b of keyBox.querySelectorAll('button'))b.classList.toggle('on',+b.dataset.f===plan.floor)}}
 function openTable(){TOP.visible=true;Object.assign(view,{z:1,want:1,X:TABLECAM.to.x,Z:TABLECAM.to.z,far:+WIDE,own:false,away:false});plan.pan=null;scene.children.forEach(o=>{if(o!==TOP)o.visible=false});indoors(false);lamps.length=0;lamps.push({pos:V(-.02,.66,-.20),to:V(0,0,.06),angle:1.12,reach:3.2,near:.10,busy:true},{pos:V(.10,.66,.75),to:V(0,.12,-.47),angle:.62,reach:3,near:.2});U.fill.value.set(-.3,.9,.35).normalize();camera.fov=TABLECAM.fov;camera.updateProjectionMatrix();toFloor(floorOf(...PLAN.start));ringMark.position.copy(paperOf(floorOf(...PLAN.start),...PLAN.start,.002));for(const s of sheets){renderer.initTexture(s.tex);if(s.far)renderer.initTexture(s.far)}}
 function tableFrame(dt,t){const Z=view.z;flipFrame(dt);viewFrame(dt);camera.updateMatrixWorld();ground.constant=-.002-plan.floor*PILE;ray.setFromCamera(mouse,camera);const on=ray.ray.intersectPlane(ground,hitAt)
- if(on&&!plan.sealed){const g=plan.pen,old=g.clone();const tx=clamp(hitAt.x,-.62,.70),tz=clamp(hitAt.z,-.40,.42);g.x=near(g.x,tx,22,dt);g.z=near(g.z,tz,22,dt);g.y=near(g.y,(plan.flip?.11:.016)/(plan.flip?1:Z)+plan.floor*PILE,plan.flip?9:24,dt);plan.lean=near(plan.lean||0,clamp((g.x-old.x)/Math.max(dt,.001),-1,1),8,dt)}
- penHand.position.copy(plan.pen);penHand.scale.setScalar(1/Z);penHand.rotation.set(0,.42-plan.pen.x*.35+(plan.lean||0)*.06,(plan.lean||0)*-.05);ringMark.visible=!plan.flip&&plan.floor===floorOf(...PLAN.start);ringMark.scale.setScalar((1+.16*Math.sin(t*4.5))/Z);lampOver.rotation.z=Math.sin(t*.7)*.006}
+ if(on&&!plan.sealed){const g=plan.pen,tx=clamp(hitAt.x,-.62,.70),tz=clamp(hitAt.z,-.40,.42);g.x=near(g.x,tx,22,dt);g.z=near(g.z,tz,22,dt);}
+ // the stamp feels the mouse: it comes up and leans over, ready
+ {const s=on&&!plan.sealed&&Math.hypot(hitAt.x-.565,hitAt.z+.03)<.10;plan.stampK=near(plan.stampK||0,s?1:0,12,dt);if(s!==plan.stampOn){plan.stampOn=s;document.body.classList.toggle('onstamp',s);if(s)sfx('tick',null,.5)}}ringMark.visible=!plan.flip&&plan.floor===floorOf(...PLAN.start);ringMark.scale.setScalar((1+.16*Math.sin(t*4.5))/Z);lampOver.rotation.z=Math.sin(t*.7)*.006}
 pic.onload=faces;if(pic.complete&&pic.naturalWidth){pic.onload=null;faces()}

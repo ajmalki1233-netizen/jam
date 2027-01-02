@@ -18,7 +18,7 @@ function addFolk(kind,o){const armed=kind!=='civ',[face,hair,l]=CAST[o.who],body
  const g={kind,b,at:V(o.path[0][0],0,o.path[0][1]),yaw:o.path[0][2]||0,path:o.path,leg:0,wait:rnd(2),state:'walk',see:0,hp:kind==='civ'?1:kind==='cop'?4:3,cool:1,last:null,name:o.name,who:o.who,keys:o.keys,desk:o.desk,v:0}
  if(armed){giveGun(b,body==='heavy'?'shotgun':body==='coat'?'pistol':'revolver');b.gun.visible=kind==='cop';b.m.hold=kind==='cop'?'pistol':null;if(kind==='guard'&&BANK.night){b.torch=layer(hand(b,1,'torch'),1);b.m.hold='torch'}}
  const eye=g.eye=new THREE.Group,back=flatThing(EYE.back,'night'),pupil=flatThing(EYE.dot,'night');g.fill=flatThing(EYE.fill.clone(),'beam',eyeMat);g.hot=flatThing(EYE.fill.clone(),'route');[back,g.fill,g.hot,pupil].forEach((m,i)=>{m.position.z=i*.004;m.layers.set(2);eye.add(m)});eye.visible=false;HEIST.add(eye);folks.push(g);return g}
-function removeFolk(g){leave(g.b);HEIST.remove(g.eye);if(g.puddle){HEIST.remove(g.puddle);g.puddle.geometry.dispose()}}
+function removeFolk(g){leave(g.b);HEIST.remove(g.eye);g.fill.geometry.dispose();g.hot.geometry.dispose();if(g.puddle){HEIST.remove(g.puddle);g.puddle.geometry.dispose()}}
 // ---- what gives the thief away. At night being there is enough; by day only a mask, a gun, a bag or work on a lock, and staff rooms look odd
 const PUBLIC=new Set(MAP.public);Object.assign(CAST,MAP.cast)
 const chestOf=()=>V(thief.at.x,thief.at.y+(thief.low?.78:1.32),thief.at.z),headOf=()=>V(thief.at.x,thief.at.y+(thief.low?1.1:1.62),thief.at.z)
@@ -30,8 +30,9 @@ const awake=g=>g.state!=='down',armed=g=>g.kind!=='civ'
 const PHONES=MAP.phones,ALARMS=new Set(MAP.alarms)
 function toPhone(g){g.state='phone';g.route=null;g.talk=0;g.phone=PHONES.filter(p=>Math.hypot(p[0]-thief.at.x,p[1]-thief.at.z)>5).sort((a,b)=>farTo({x:a[0],z:a[1]},g.at)-farTo({x:b[0],z:b[1]},g.at))[0]||PHONES[0]}
 // ---- finding the way. One long search per picture at most; the public does not go through staff doors
-const nav={g:new Float32Array(GW*GH),from:new Int32Array(GW*GH),mark:new Int32Array(GW*GH),no:0,lock:new Uint8Array(GW*GH),free:1,used:0};for(const d of DOORS)if(d.lock&&d.lock!=='night')for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++)nav.lock[cellOf(d.x+i*CELL,d.z+j*CELL)]=d.lock==='staff'?1:d.lock==='steel'?2:3
-nav.set=(d,v)=>{for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++)nav.lock[cellOf(d.x+i*CELL,d.z+j*CELL)]=v}
+const nav={g:new Float32Array(GW*GH),from:new Int32Array(GW*GH),mark:new Int32Array(GW*GH),no:0,lock:new Uint8Array(GW*GH),free:1,used:0};
+// a locked door shuts its whole width, a roller door is three metres wide
+nav.set=(d,v)=>{const n=Math.max(3,Math.ceil(d.w/2/CELL));for(let j=-3;j<=3;j++)for(let i=-n;i<=n;i++)nav.lock[d.flat?cellOf(d.x+i*CELL,d.z+j*CELL):cellOf(d.x+j*CELL,d.z+i*CELL)]=v};for(const d of DOORS)if(d.lock&&d.lock!=='night')nav.set(d,d.lock==='staff'?1:d.lock==='steel'?2:3)
 // cars and the truck: 2 where a body cannot be, 1 just beside it. From beside a car you may walk on, never through it
 nav.car=new Uint8Array(GW*GH);nav.cars=new Set;nav.park=(b,on=true)=>{on?nav.cars.add(b):nav.cars.delete(b);nav.car.fill(0);for(const c of nav.cars)for(let z=c.z0-.5;z<=c.z1+.5;z+=CELL)for(let x=c.x0-.5;x<=c.x1+.5;x+=CELL){const k=cellOf(x,z),[X,Z]=spot(k),d=Math.hypot(X-clamp(X,c.x0,c.x1),Z-clamp(Z,c.z0,c.z1));if(d<.42)nav.car[k]=Math.max(nav.car[k],d<.24?2:1)}for(const g of folks)g.route=null}
 const carFree=c=>{if(!nav.car[c])return c;const [x,z]=spot(c);let b=-1,bd=1e9;for(let j=-14;j<15;j++)for(let i=-14;i<15;i++){const d=i*i+j*j;if(d>=bd)continue;const q=cellOf(x+i*CELL,z+j*CELL);if(cost[q]&&!nav.car[q]){bd=d;b=q}}return b}

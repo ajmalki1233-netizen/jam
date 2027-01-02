@@ -157,7 +157,7 @@ if(q.a<.5)discard; // no define of its own: a new kind of shader means a hitch o
 #endif
  o=vec4(c,float(k+1)/64.);
 #ifdef PERSON
- o2=vec4(n*.5+.5,1./255.);
+ o2=vec4(n*.5+.5,1./255.);if(swap[0].x<-1.5){o=vec4(.05,.06,.07,o.a);o2.xyz=vec3(.5,.5,1.);}
 #else
  o2=vec4(n*.5+.5,0.);
 #endif

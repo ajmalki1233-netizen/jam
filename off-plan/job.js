@@ -76,7 +76,7 @@ function reachFor(){const t=thief,A=t.at,D=(x,z)=>Math.hypot(x-A.x,z-A.z);if(t.d
  {const u=uniformReach(D);if(u)return u}
  if(!t.bags)for(const g of folks)if(!awake(g)&&g.b.limp.t>1.2&&D(g.at.x,g.at.z)<1.35&&facingMe(g.at.x,g.at.z))return{say:'Drag '+(armed(g)?g.name:'them')+' away',act:{at:bodyAt(g),grip:'lift',rest:.3},do:()=>{t.drag=g;t.low=false}}
  return liftReach(D)}
-function dropBag(){const t=thief;if(!t.bags||t.dead||hurlBag())return;const m=layer(thing('duffel'),1),x=t.at.x+Math.sin(t.yaw)*.55,z=t.at.z+Math.cos(t.yaw)*.55,p=push(V(x,0,z),.22);m.scale.setScalar(.8);m.position.set(p.x,0,p.z);m.rotation.y=rnd(6);HEIST.add(m);bagsDown.push({m,sack:t.sacks.pop()});t.bags=t.sacks.length;sfx('thump');hear(t.at,4)}
+function dropBag(){const t=thief;if(!t.bags||t.dead||hurlBag())return;const m=layer(thing('duffel'),1),x=t.at.x+Math.sin(t.yaw)*.55,z=t.at.z+Math.cos(t.yaw)*.55,p=push(V(x,0,z),.22);m.scale.setScalar(.8);m.position.set(p.x,rise(p.x,p.z),p.z);m.rotation.y=rnd(6);HEIST.add(m);bagsDown.push({m,sack:t.sacks.pop()});t.bags=t.sacks.length;sfx('thump');hear(t.at,4)}
 // by day: a shout that puts the public on the floor
 function shout(){const t=thief;if(t.dead||t.stun>0||BANK.night&&!folks.some(g=>g.kind==='civ'&&awake(g)))return;t.mask=true;sfx('shout');if(!BANK.night)sfx('panic');hear(t.at,11);for(const g of folks)if(g.kind==='civ'&&awake(g)&&g.at.distanceTo(t.at)<9&&(facingMe(g.at.x,g.at.z,1.3)||g.at.distanceTo(t.at)<3)&&clearLine(headOf(),V(g.at.x,g.at.y+1.4,g.at.z),true))comply(g)}
 // ---- one picture of the job
