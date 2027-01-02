@@ -25,7 +25,7 @@ function move(b,dt){const m=b.m||(b.m={vx:0,vz:0,low:0,aim:0,pitch:0,look:0,look
  if(m.hold!=='pistol')m.put=m.two=0
  if(m.hold==='pistol'&&b.gun)holdGun(b,dt,step,go,run,low)
  if(m.hold==='torch'){const h=p.hand[1];h.at=V(.235,p.hip.y+.245+step*.007*go,.265+low*.1);h.way=V(-.92,.10,.12+0);h.back=V(-.12,.12,1);h.pole=V(.55,-.9,-.35);p.curl[1]=[1.35,1.35,.75]}
- joltFrame(b,dt)}
+ if(b.cls)stanceFrame(b);joltFrame(b,dt)}
 const gripPistol=new THREE.Matrix4().makeBasis(V(0,-1,0),V(1,0,0),V(0,0,1)).setPosition(.022,-.030,.074).multiply(new THREE.Matrix4().makeRotationX(-.16)) // the gun sits in the right hand: its top is on the thumb side
 const gripTorch=new THREE.Matrix4().makeBasis(V(0,0,1),V(0,1,0),V(-1,0,0)).setPosition(0,-.030,.084)
 function hand(b,s,name){const t=thing(name,name==='torch'?stuff:stuff);t.matrixAutoUpdate=false;t.matrix.copy(name==='torch'?gripTorch:gripPistol);b.give(s,t);return t}
