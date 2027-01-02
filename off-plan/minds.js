@@ -19,7 +19,7 @@ const raise=n=>{heist.crime=Math.max(heist.crime||0,n)},crimeNow=()=>thief.grab|
 const lethal=()=>thief.mask||thief.aim>.1||heist.crime>=3&&thief.speed>2.4
 function resetMinds(){Object.assign(heist,{ident:0,told:0,idSign:-1,identNote:'',intro:'',missT:0,known:new Set,tips:[],crime:0,report:null,contactT:-1e9,contactAt:null,visitT:rnd(5,12),crowd:0,letOff:false,talkT:4,hintT:0});thief.stun=0;thief.stunSafe=0;for(const p of sweep())p.t=-1e9;for(const d of DOORS)d.noted=false;for(const s of TALK){s.t=0;s.on=false;s.e.classList.remove('on')}}
 // how wrong the thief looks to this one, 0 to 1 and more when they are already on edge
-function wrong(g){if(heist.base)return 0;const t=thief,L=lookNow(),r=g.at.distanceTo(t.at);if(g.saw===L)return 1.6
+function wrong(g){if(heist.base)return 0;const t=thief,L=lookNow(),r=g.at.distanceTo(t.at);if(g.saw===L)return 1.6;if(charmed(g))return 0
  let s=!armed(g)&&!g.path.staff&&trespass()?0:guilt(armed(g)?'guard':'civ',r)*plainly();if(armed(g)&&s<.8&&heist.known.has(L))s=Math.max(s,r<12?.8:.25)
  return s*(g.wary?1.5:1)*(heist.loud&&(t.mask||t.aim>.1)?2.2:1)}
 // ---- hearing. A noise reaches as far as `loud` metres in the open, less through walls; the farther off, the vaguer the place

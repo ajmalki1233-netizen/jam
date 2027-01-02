@@ -57,7 +57,7 @@ function warnFrame(g,s,dt){const d=g.at.distanceTo(thief.at);if(heist.over)retur
  if(!trespass()){still_(g,dt);if(d>.4&&d<12)face(g,thief.at,4,dt);if((g.okT+=dt)>2.2){calm(g);if(d<9)speech(g,'Thank you.',2)}return true}
  g.okT=0;if(s>0||d<2.5&&clearLine(V(g.at.x,g.at.y+1.6,g.at.z),chestOf())){g.lostT=0;g.last=thief.at.clone();g.warnT+=dt*(thief.speed>1?.7:1)}else if((g.lostT+=dt)>5){g.state='seek';g.wait=.4;g.route=null;g.seekT=0;g.see=.6;return true}
  g.see=.35+.64*Math.min(1,g.warnT/g.patience);if(!g.lastWord&&g.warnT>g.patience*.6){g.lastWord=true;sfx('huh',g.at);speech(g,'Last chance. Out.',3)}
- if(g.warnT>g.patience){sure(g,'saw');return true}
+ if(g.warnT>g.patience){if(perk('sk_regular')&&!g.regular){g.regular=true;g.warnT=0;g.lastWord=false;speech(g,'You again? One more minute, then out.',3);return true}excused(g)||sure(g,'saw');return true}
  if(d>2.1)return walkTo(g,[g.last.x,g.last.z],d>5?2:1.4,dt);still_(g,dt);face(g,thief.at,5,dt);return true}
 // ---- which kind of place this is, on a small tag in the corner. It speaks up when that changes, then keeps quiet
 const ZONES={open:['Open to all'],staff:['Staff only','They will ask you to leave'],guarded:['Guarded','They will draw at once'],shut:['Closed for the night','Do not be seen']};let zoneT=0,zoneWas='';
