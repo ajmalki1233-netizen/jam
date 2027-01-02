@@ -15,7 +15,7 @@ const games = [
     text: ['Freeze time, line up your hits, then let go and watch them all land at once.', 'Twelve waves of clockwork beasts stand between you and the end of the clock.'],
     keys: [['WASD', 'Move'], ['Mouse', 'Aim and fire'], ['Right click', 'Freeze, again to release'], ['Space', 'Dash']],
     cover: 'time-breaker.png', sets: { graphics: 1, volume: .45, shake: 1 } },
-  { id: 'off-plan', title: 'Off Plan', genre: 'Third-person heist', glow: '#8a5a12', updated: '2027-01-03.1', news: 'Your crew, tools and upgrades stay with your save, whatever happens on a job. Old saves get the crew and the basic tools back. Shots no longer hit thin air, and they go through windows.',
+  { id: 'off-plan', title: 'Off Plan', genre: 'Third-person heist', glow: '#8a5a12', updated: '2027-01-03.2', news: 'Your partner really guards the hostages now, the camera stays calm on stairs and in doorways, and the stray hand on the screen is gone.',
     text: ['Plan the job at the big table and draw your way in. Then walk it for real: find the keys, crack the vault, fill the bags, and get them to the truck.', 'Spend the money on better gear, or on finding out what the guards do. Go in quietly, or be ready for the police.'],
     keys: [['WASD', 'Move'], ['Shift', 'Run'], ['C', 'Sneak'], ['Space', 'Take cover'], ['Q', 'Take down'], ['E', 'Use, grab, take'], ['Right mouse', 'Aim'], ['Left mouse', 'Draw the plan, shoot'], ['R', 'Reload'], ['F', 'Everybody down'], ['G', 'Drop a bag'], ['T', 'Throw a coin'], ['Z', 'Throw smoke'], ['3', 'Your own trick'], ['1, 2', 'Orders for your crew']],
     cover: 'off-plan.webp', sets: { graphics: 1, volume: .8, music: .6, mouse: 1, shake: 1, invert: false }, size: 8817574 }
