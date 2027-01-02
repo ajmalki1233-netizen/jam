@@ -59,7 +59,7 @@ function walkTo(g,to,speed,dt){const x=g.at.x,z=g.at.z,left=Math.hypot(to[0]-x,t
  // a shut door in the way is opened, and shut again behind them
  for(const d of DOORS)if(d.block&&!d.wedge&&d.k!=='vault'&&d.open<.95&&Math.abs(d.x-x)<1.3&&Math.abs(d.z-z)<1.3&&((d.x-x)*dx+(d.z-z)*dz>-.05)&&(!d.key||keyOf(g)>=(d.key==='night'?.5:d.key==='staff'?1:2))){if(!d.want)sfx('door',V(d.x,1,d.z));d.want=1;d.shut=2.2}
  let k=Math.max(0,Math.cos(want-g.yaw))*Math.min(1,left/.5+.15);for(let i=-1;i<folks.length;i++){const o=i<0?thief:folks[i];if(o===g||i>=0&&!awake(o))continue;const ex=o.at.x-x,ez=o.at.z-z,e=Math.hypot(ex,ez);if(e<.75&&ex*Math.sin(g.yaw)+ez*Math.cos(g.yaw)>.2){g.at.x+=Math.cos(g.yaw)*dt*.7;g.at.z-=Math.sin(g.yaw)*dt*.7;k*=.6}}
- g.v=near(g.v,speed*k*(1-.5*(g.b.m.lame||0)),7,dt);const ox=x,oz=z;g.at.x+=Math.sin(g.yaw)*g.v*dt;g.at.z+=Math.cos(g.yaw)*g.v*dt;
+ /* not everybody on the street is equally quick on his feet */g.v=near(g.v,speed*k*(g.kind==='civ'&&speed>2?g.quick||(g.quick=rnd(.88,1.12)):1)*(1-.5*(g.b.m.lame||0)),7,dt);const ox=x,oz=z;g.at.x+=Math.sin(g.yaw)*g.v*dt;g.at.z+=Math.cos(g.yaw)*g.v*dt;
  // held by an open door: slip past the leaf
  g.slip=g.stuck>.4?.8:Math.max(0,(g.slip||0)-dt);push(g.at,.27,g.slip>0);g.stuck=Math.hypot(g.at.x-ox,g.at.z-oz)<g.v*dt*.3?(g.stuck||0)+dt:0;return false}
 const still_=(g,dt)=>{g.v=near(g.v,0,9,dt)},reached=g=>{const d=Math.hypot(g.last.x-g.at.x,g.last.z-g.at.z);return d<1.5&&clearLine(V(g.at.x,g.at.y+1.2,g.at.z),V(g.last.x,rise(g.last.x,g.last.z)+1.2,g.last.z),true)},face=(g,p,k,dt)=>{if(Math.hypot(p.x-g.at.x,p.z-g.at.z)>.3)g.yaw=turnTo(g.yaw,yawOf(p.x-g.at.x,p.z-g.at.z),k,dt)}
@@ -107,6 +107,7 @@ function folkFrame(g,dt,t){const b=g.b,m=b.m,shown=visible.has(g.room)||g.at.dis
  else if(g.state==='search')stop=searchFrame(g,s,dt,t)
  else if(g.state==='hunt')stop=huntFrame(g,s,dt,t)
  else if(g.state==='sent')stop=sentFrame(g,dt)
+ else if(g.state==='escort')stop=escortFrame(g,dt)
  // a glance at whoever walks past, then back to work
  if(g.state==='walk'&&!thief.dead){const x=thief.at.x-g.at.x,z=thief.at.z-g.at.z,a=angleTo(yawOf(x,z),g.yaw);if(x*x+z*z<9&&Math.abs(a)<1.25&&s>0){if((g.glance=(g.glance??2.2)-dt)>0)g.lookAt=clamp(a,-.95,.95)}else g.glance=Math.min(2.2,(g.glance??2.2)+dt*.3)}
  settle(g.at,wasX);if(stop&&g.state!=='hunt')still_(g,dt);if(g.flinch>0){g.flinch-=dt;g.v*=.4}g.eye.visible=false;b.g.visible=shown&&!g.gone;b.seenFrom(camera.position);if(!b.g.visible){b.g.position.copy(g.at);m.vz=g.v;m.ph=(m.ph+g.v*dt*.7)%1;m.aim=near(m.aim,g.state==='hunt'?g.aim||0:0,9,dt);return}

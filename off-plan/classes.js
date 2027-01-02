@@ -3,8 +3,8 @@
 const CLASSES={
  bull:{name:'The Bull',body:'c_bull',head:['head_bull','tache_bull'],suit:'sea',dye:'black',hand:1.06,stance:{out:.17,shrug:.03},build:{chest:[1.15,1.17],waist:[1.20,1.22],neck:1.24,arm:1.17,fore:1.10,leg:1.15}},
  cat:{name:'The Cat',body:'c_cat',head:['head_cat','hair_cat'],suit:'charcoal',dye:'black',hand:.84,lady:true,cloth:'scarf',stance:{out:.02},build:{chest:[.86,.90],waist:[.80,.84],neck:.84,arm:.80,fore:.82,leg:.86}},
- ear:{name:'The Ear',body:'c_ear',head:['head_ear','hair_ear','loupe'],suit:'sea',dye:'white',cloth:'skirt',hand:.93,stance:{stoop:.20,tilt:.10},build:{chest:[.95,.98],waist:[.95,1.02],neck:.92,arm:.92,fore:.94,leg:.97,hump:.020}},
- face:{name:'The Face',body:'c_face',head:['head_face','hair_face'],suit:'cream',dye:'black',hand:.93,stance:{},build:{chest:[1.02,1],waist:[.95,.93],neck:1,arm:.96,fore:.97,leg:.95}},
+ ear:{name:'The Ear',body:'c_ear',head:['head_ear','hair_ear','loupe'],suit:'sea',dye:'white',cloth:'skirt',hand:.93,stance:{out:.05,stoop:.20,tilt:.10},build:{chest:[.95,.98],waist:[.95,1.02],neck:.92,arm:.92,fore:.94,leg:.97,hump:.020}},
+ face:{name:'The Face',body:'c_face',head:['head_face','hair_face'],suit:'cream',dye:'black',hand:.93,stance:{out:.035},build:{chest:[1.02,1],waist:[.95,.93],neck:1,arm:.96,fore:.97,leg:.95}},
  conjurer:{name:'The Conjurer',body:'c_conjurer',head:['head_conjurer','hair_conjurer','tophat'],suit:'charcoal',dye:'black',hand:.85,lady:true,stance:{out:.03},build:{chest:[.88,.92],waist:[.83,.86],neck:.86,arm:.84,fore:.86,leg:.88}},
  major:{name:'The Major',body:'c_major',head:['head_major','patch','hair_major','tache_major'],suit:'sea',dye:'white',cloth:'skirt',hand:.97,stance:{tall:.05},build:{chest:[1.03,1.02],waist:[.99,.98],neck:1,arm:1,fore:1,leg:.98}}}
 function takeClassModels(){for(const k in propData)if(/^(c_|neck_|head_|hair_|tache_|patch|loupe|tophat)/.test(k)&&!peopleData[k])peopleData[k]=propData[k]}takeClassModels();const classReady=id=>!!CLASSES[id]&&!!peopleData[CLASSES[id].body] // Body looks for the light copies there
